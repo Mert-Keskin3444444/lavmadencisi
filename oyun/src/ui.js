@@ -3,16 +3,17 @@ import { createHud } from './ui/hud.js';
 import { createRing } from './ui/ring.js';
 import { createFloats, createToasts, createBanner } from './ui/feedback.js';
 import { createModals, createPanels } from './ui/panels.js';
+import { createRankPanel } from './ui/rankpanel.js';
 import { createTitle } from './ui/title.js';
 import { createTutorial } from './ui/tutorial.js';
 
 export { fmt, pct, clock } from './ui/format.js';
 
-export function createUI({ root, actions = {}, getState }) {
+export function createUI({ root, actions = {}, getState, rank = null }) {
   root.classList.add('lm'); root.lang = 'tr';
   const mqR = window.matchMedia?.('(prefers-reduced-motion: reduce)'), mqT = window.matchMedia?.('(pointer: coarse)');
   const ctx = {
-    root, actions, getState, w: innerWidth, h: innerHeight, big: true, reduced: false, touch: !!mqT?.matches, ringR: 90,
+    root, actions, getState, rank, w: innerWidth, h: innerHeight, big: true, reduced: false, touch: !!mqT?.matches, ringR: 90,
     click() { actions.click?.(); },
     toast: (t, k) => toasts.toast(t, k),
     onSetting(k, v) { if (k === 'reducedMotion') setReduced(v); },
@@ -21,7 +22,7 @@ export function createUI({ root, actions = {}, getState }) {
   };
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
   const danger = lay('edge e-danger'), frost = lay('edge e-frost'), ringL = lay('ring-l'), floatL = lay('float-l');
-  const open = { settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
+  const open = { rank: () => createRankPanel(ctx, modals), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
   const ring = createRing(ctx, ringL);
   const float = createFloats(ctx, floatL);
   const hud = createHud(ctx, root, open);

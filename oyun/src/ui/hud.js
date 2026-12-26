@@ -34,6 +34,7 @@ export function createHud(ctx, parent, open) {
   // ---- top right
   const tr = el('div', 'tr');
   const mk = (ic, label, fn, c = '') => { const b = el('button', 'ibtn ' + c, icon(ic)); b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', () => { ctx.click(); fn(); }); tr.append(b); return b; };
+  if (ctx.rank) mk('rank', 'Sıralama', () => open.rank());
   mk('trophy', 'Başarımlar', () => open.achievements(), 'wide');
   mk('stats', 'İstatistikler', () => open.stats(), 'wide');
   mk('gear', 'Ayarlar', () => open.settings(), 'wide');

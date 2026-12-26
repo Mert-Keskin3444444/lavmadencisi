@@ -16,6 +16,7 @@ export function createTitle(ctx, parent, open) {
       const row = el('div', 'ti-r');
       const set = el('button', 'btn ghost', `${icon('gear')}<span>Ayarlar</span>`);
       set.addEventListener('click', () => { ctx.click(); open.settings(); });
+      if (ctx.rank) { const r = el('button', 'btn ghost', `${icon('rank')}<span>Sıralama</span>`); r.addEventListener('click', () => { ctx.click(); open.rank(); }); row.append(r); }
       row.append(set);
       if (old) { const a = el('button', 'btn ghost', `${icon('trophy')}<span>Başarımlar</span>`); a.addEventListener('click', () => { ctx.click(); open.achievements(); }); row.append(a); }
       b.append(play, row);

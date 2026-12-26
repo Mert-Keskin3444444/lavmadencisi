@@ -7,6 +7,7 @@ import { createUI } from './ui.js';
 import { createGame } from './game.js';
 import { readSave } from './save.js';
 import { POS } from './config.js';
+import { createRank } from './rank.js';
 import { createAdapter } from './quality.js';
 
 const $ = id => document.getElementById(id);
@@ -59,7 +60,8 @@ async function main() {
   // a tier chosen by hand is compiled first and switched to when ready
   game.onSetting = (k, val) => { if (k !== 'quality') return; auto = val === 'auto'; const q = auto ? firstTier(renderer) : val; adapter = makeAdapter(q); world.prepare(q).then(() => { if ((auto ? firstTier(renderer) : state.settings.quality) === q) setTier(q); adapter.pause(1); }); };
 
-  const ui = createUI({ root: $('ui'), actions: game.actions, getState: () => state });
+  const rank = createRank({ getScore: () => { const s = game.getSnapshot(); return { earned: s.life.earned, play: s.life.playTime, best: s.bestWin, layer: s.bestLayer }; } });
+  const ui = createUI({ root: $('ui'), actions: game.actions, getState: () => state, rank });
   game.ui = ui;
 
   const start = data => {
@@ -124,7 +126,13 @@ async function main() {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); game.actions.pause(true); });
   canvas.addEventListener('webglcontextrestored', () => { resize(); game.actions.pause(false); });
 
-  let last = performance.now(), t = 0;
+  let last = performance.now(), t = 0, invited = false, mark = '';
+  setInterval(() => {
+    if (document.hidden || state.phase === 'title') return;
+    const m = state.layer + '/' + game.getSnapshot().bestWin; if (mark && m !== mark) rank.submit(true); mark = m;
+    rank.tick();
+    if (!invited && !rank.state.name && state.phase === 'play' && state.layer > 0 && !state.erupting) { invited = true; ui.toast('İsmini seç, sıralamaya gir: üstteki kürsüye dokun', 'info'); }
+  }, 5000);
   const step = (dt, draw = true) => {
     t += dt; aim();
     const blocked = ui.isBlocking() || state.paused;
@@ -144,7 +152,7 @@ async function main() {
     if (auto) { if (state.phase === 'cinematic') adapter.pause(0.5); adapter.frame(raw); state.fps = adapter.fps; }
     step(Math.min(raw, 0.05));
   };
-  if (/[?&]test\b/.test(location.search)) window.__lm = { game, world, field, fx, ui, audio, step, setTier, renderer, camera, manual: false, get adapter() { return adapter; }, get tier() { return [tier, scale]; }, pick(x, y) { const a = mx, b = my, l = lift, py = planeY, P = { ...game.pointer }; mx = x; my = y; lift = 0; planeY = null; const R = restX; restX = -99; aim(); restX = R; const r = { x: game.pointer.x, z: game.pointer.z }; mx = a; my = b; lift = l; planeY = py; Object.assign(game.pointer, P); return r; }, liftAt(x, y) { const a = mx, b = my; mx = x; my = y; const l = fingerLift(); mx = a; my = b; return l; } };
+  if (/[?&]test\b/.test(location.search)) window.__lm = { rank, game, world, field, fx, ui, audio, step, setTier, renderer, camera, manual: false, get adapter() { return adapter; }, get tier() { return [tier, scale]; }, pick(x, y) { const a = mx, b = my, l = lift, py = planeY, P = { ...game.pointer }; mx = x; my = y; lift = 0; planeY = null; const R = restX; restX = -99; aim(); restX = R; const r = { x: game.pointer.x, z: game.pointer.z }; mx = a; my = b; lift = l; planeY = py; Object.assign(game.pointer, P); return r; }, liftAt(x, y) { const a = mx, b = my; mx = x; my = y; const l = fingerLift(); mx = a; my = b; return l; } };
   if (playing) game.start(); else ui.start(() => { audio.unlock(); game.start(); });
   if (!/[?&]manual\b/.test(location.search)) requestAnimationFrame(loop);
   // the shaders of the lowest tier are compiled in the background, so a later drop never hitches
