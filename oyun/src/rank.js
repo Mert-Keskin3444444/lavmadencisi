@@ -91,9 +91,20 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
     state.status = seen.size ? 'updating' : 'loading'; touch();
     busy = (async () => {
       try {
-        const res = await Promise.all(relays.map(u => visit(u, { kinds: [KIND], '#t': [TAG], limit: 500 })));
-        const has = new Map(), any = res.some(r => r.reached), old = new Set();
-        for (const r of res) { const s = new Set(); has.set(r.url, s); for (const ev of r.got) { const rec = readRecord(ev, clock()); if (!rec || old.has(rec.ev.id)) continue; s.add(rec.ev.id); const cur = seen.get(rec.id); if (cur && cur.ev.id === rec.ev.id) continue; if (cur && cur.at >= rec.at) continue; if (!await valid(ev)) { s.delete(rec.ev.id); old.add(rec.ev.id); continue; } take(rec); } }
+        const has = new Map(), bad = new Set();
+        // every answer goes on the board as it arrives, so one slow relay does not hold back the list
+        const read = async r => {
+          const s = new Set(); has.set(r.url, s);
+          for (const ev of r.got) {
+            const rec = readRecord(ev, clock()); if (!rec || bad.has(rec.ev.id)) continue;
+            const cur = seen.get(rec.id), known = cur?.ev.id === rec.ev.id;
+            if (!known && !(cur && cur.at >= rec.at) && !await valid(ev)) { bad.add(rec.ev.id); continue; }
+            s.add(rec.ev.id); if (!known) take(rec);
+          }
+          if (s.size) { state.status = 'updating'; touch(); }
+          return r;
+        };
+        const res = await Promise.all(relays.map(u => visit(u, { kinds: [KIND], '#t': [TAG], limit: 500 }).then(read))), any = res.some(r => r.reached);
         state.status = any ? 'ready' : seen.size ? 'stale' : 'error'; state.count = sorted('earned').length;
         if (any) heal(res.filter(r => r.reached), has);
       } catch { state.status = seen.size ? 'stale' : 'error'; }
