@@ -1,0 +1,86 @@
+import { el, cls } from './ui/dom.js';
+import { createHud } from './ui/hud.js';
+import { createRing } from './ui/ring.js';
+import { createFloats, createToasts, createBanner } from './ui/feedback.js';
+import { createModals, createPanels } from './ui/panels.js';
+import { createRankPanel } from './ui/rankpanel.js';
+import { createTitle } from './ui/title.js';
+import { createTutorial } from './ui/tutorial.js';
+
+export { fmt, pct, clock } from './ui/format.js';
+
+export function createUI({ root, actions = {}, getState, rank = null }) {
+  root.classList.add('lm'); root.lang = 'tr';
+  const mqR = window.matchMedia?.('(prefers-reduced-motion: reduce)'), mqT = window.matchMedia?.('(pointer: coarse)');
+  const ctx = {
+    root, actions, getState, rank, w: innerWidth, h: innerHeight, big: true, reduced: false, touch: !!mqT?.matches, ringR: 90,
+    click() { actions.click?.(); },
+    toast: (t, k) => toasts.toast(t, k),
+    onSetting(k, v) { if (k === 'reducedMotion') setReduced(v); },
+    sync,
+    afterReset() { title.refresh(); },
+  };
+  const lay = (c) => { const e = el('div', c); root.append(e); return e; };
+  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), ringL = lay('ring-l'), floatL = lay('float-l');
+  const open = { rank: () => createRankPanel(ctx, modals), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
+  const ring = createRing(ctx, ringL);
+  const float = createFloats(ctx, floatL);
+  const hud = createHud(ctx, root, open);
+  const tutL = lay('tut-l');
+  const tut = createTutorial(ctx, tutL, hud);
+  const noteL = lay('note-l');
+  const banner = createBanner(ctx, noteL), toasts = createToasts(ctx, noteL);
+  const titleL = lay('title-l'), modalL = lay('modal-l');
+  const modals = createModals(ctx, modalL, sync);
+  const panels = createPanels(ctx, modals);
+  const title = createTitle(ctx, titleL, open);
+  let reducedSet = null, titled = false;
+
+  function setReduced(v) { reducedSet = v; ctx.reduced = !!v || !!mqR?.matches; cls(root, 'rm', ctx.reduced); }
+  function sync() {
+    const m = modals.stack.length > 0;
+    hud.hud.inert = m || title.on; titleL.inert = m;
+    cls(root, 'titled', title.on); cls(root, 'modal-on', m);
+    if (m) hud.stopHold();
+  }
+  function resize() {
+    ctx.w = innerWidth; ctx.h = innerHeight; ctx.big = ctx.w > 700 && ctx.h > 480;
+    ctx.ringR = Math.max(44, Math.min(124, 1.62 * Math.min(ctx.h * 0.057, ctx.w / 20.5) * 1.22));
+    ring.size(ctx.w, ctx.h); requestAnimationFrame(tut.place);
+  }
+  addEventListener('resize', resize); resize();
+  addEventListener('pointerdown', (e) => { ctx.touch = e.pointerType === 'touch'; cls(root, 'touch', ctx.touch); cls(root, 'kb', false); }, true);
+  addEventListener('blur', () => hud.stopHold());
+  root.addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow')) cls(root, 'kb', true);
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (!modals.escape() && !title.on && canPause()) panels.pause(); return; }
+    if (title.on && !modals.stack.length && (e.key === 'Enter' || e.key === ' ') && e.target?.tagName !== 'BUTTON') { e.preventDefault(); title.enter(); return; }
+    if (modals.stack.length || title.on || e.target?.tagName === 'INPUT') return;
+    if (e.key === 'p' || e.key === 'P') { if (canPause()) panels.pause(); return; }
+    if (getState().phase === 'cinematic') return;
+    if (hud.key(e)) e.preventDefault();
+  });
+  const canPause = () => { const p = getState().phase; return p === 'play' || p === 'done'; };
+  setReduced(getState()?.settings?.reducedMotion);
+
+  return {
+    update(dt) {
+      const s = getState(); if (!s) return;
+      if (s.settings && !!s.settings.reducedMotion !== !!reducedSet) setReduced(!!s.settings.reducedMotion);
+      const cine = s.phase === 'cinematic' || (s.phase === 'title' && !title.on && !titled);
+      cls(root, 'cine', cine);
+      ring.update(s, dt); hud.update(s, dt); tut.update(s); toasts.update(dt); banner.update(dt); modals.update(s);
+      const lv = s.erupting ? 3 : s.anger > 0.9 ? 2 : s.anger > 0.75 ? 1 : 0;
+      if (danger._l !== lv) { danger._l = lv; danger.dataset.l = lv; }
+      cls(frost, 'on', s.frost > 0.15);
+    },
+    float, toast: toasts.toast, banner: banner.show,
+    showMutatorChoice: panels.mutators, showLayerDone: panels.layerDone, showOffline: panels.offline, showWin: panels.win,
+    hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); tut.show(null); },
+    start(cb) { titled = true; title.start(cb); },
+    tutorial: tut.show,
+    isBlocking: () => modals.stack.length > 0,
+  };
+}

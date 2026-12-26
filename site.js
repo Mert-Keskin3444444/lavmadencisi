@@ -2,6 +2,7 @@
   const $ = id => document.getElementById(id), root = document.documentElement;
   const adres = document.querySelector('link[rel=canonical]').href;
   const sahne = $('sahne'), R = window.REKLAM || {};
+  const EN = document.documentElement.lang === 'en', d = (tr, en) => (EN ? en : tr);
   let cerceve = null;
 
   // ---------- oyun ----------
@@ -14,7 +15,7 @@
     if (!cerceve) {
       cerceve = document.createElement('iframe');
       cerceve.src = 'oyun/index.html';
-      cerceve.title = 'Lav Madencisi 3D';
+      cerceve.title = d('Lav Madencisi 3D', 'Lava Miner 3D');
       cerceve.allow = 'autoplay; fullscreen';
       cerceve.addEventListener('load', () => cerceve.contentWindow?.focus());
       sahne.append(cerceve);
@@ -38,7 +39,7 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('tam') && !kucuk()) tam(false); });
 
   // ---------- paylaşım ----------
-  const soz = 'Volkanın içinde maden kazıyorum. Lav Madencisi 3D, tarayıcıda ücretsiz:';
+  const soz = d('Volkanın içinde maden kazıyorum. Lav Madencisi 3D, tarayıcıda ücretsiz:', 'I am digging treasure out of a volcano. Lava Miner 3D, free in your browser:');
   const u = encodeURIComponent(adres), s = encodeURIComponent(soz);
   $('dugmeler').insertAdjacentHTML('beforeend', [
     ['WhatsApp', `https://wa.me/?text=${s}%20${u}`],
@@ -49,8 +50,8 @@
   ].map(([ad, l]) => `<a class="btn" target="_blank" rel="noopener" href="${l.replace(/&/g, '&amp;')}">${ad}</a>`).join(''));
   $('kopyala').addEventListener('click', async e => {
     const b = e.currentTarget;
-    try { await navigator.clipboard.writeText(adres); b.textContent = 'Kopyalandı'; } catch { b.textContent = adres; }
-    setTimeout(() => { b.textContent = 'Bağlantıyı kopyala'; }, 2500);
+    try { await navigator.clipboard.writeText(adres); b.textContent = d('Kopyalandı', 'Copied'); } catch { b.textContent = adres; }
+    setTimeout(() => { b.textContent = d('Bağlantıyı kopyala', 'Copy link'); }, 2500);
   });
 
   // ---------- reklam ----------
@@ -75,7 +76,7 @@
       i.className = 'adsbygoogle'; i.style.display = 'block';
       Object.assign(i.dataset, { adClient: R.adsense, adSlot: birim, adFormat: 'auto', fullWidthResponsive: 'true' });
       kutu.append(i); window.adsbygoogle.push({});
-    } else kutu.textContent = 'Reklam buraya gelecek (yalnızca #reklam önizlemesinde görünür)';
+    } else kutu.textContent = d('Reklam buraya gelecek (yalnızca #reklam önizlemesinde görünür)', 'Ad goes here (only visible in the #reklam preview)');
   }
   const goster = () => alanlar.forEach(a => a.classList.toggle('goster', location.hash === '#reklam'));
   goster(); addEventListener('hashchange', goster);

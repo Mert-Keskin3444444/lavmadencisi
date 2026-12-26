@@ -28,7 +28,7 @@ header a.l:hover{color:var(--gold)}
 #sahne picture::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#16081c 14%,#16081ccc 32%,#16081c00 58%),linear-gradient(0deg,#16081ccc,#16081c00 26%)}
 .kapak{position:absolute;inset:0;display:grid;align-items:center}
 .kapak .in>div{width:min(520px,44vw);display:grid;justify-items:start;gap:20px}
-h1 img{width:100%;margin-left:-3%}
+h1{width:100%}h1 img{width:100%;margin-left:-3%}
 .kapak p{font-size:clamp(18px,1.7vw,22px);line-height:1.4;font-weight:600;max-width:27em}
 #oyna{font-size:30px;min-height:76px;padding:0 44px;border-radius:20px;border-width:4px;box-shadow:0 8px 0 var(--deep),0 0 60px #ff7a1f99;background:linear-gradient(#fff2a4,#ffc02b 45%,#ff7a1f)}
 #oyna svg{width:30px;height:30px}
@@ -83,7 +83,7 @@ footer span{margin-right:auto}
 .metin{padding:48px 0 80px;max-width:70ch!important}.metin h1{font-size:clamp(32px,5vw,48px);line-height:1.05}.metin h2{font-size:24px;margin:32px 0 8px}
 
 @media(max-width:760px){
- header a.l{display:none}
+ header a.l:not(.dil){display:none}
  #sahne{min-height:560px;max-height:none}
  #sahne picture img{width:100%;object-position:38% 50%}
  #sahne picture::after{background:linear-gradient(0deg,#16081c 6%,#16081cd9 30%,#16081c00 58%),linear-gradient(#16081ccc,#16081c00 40%)}
