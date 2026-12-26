@@ -8,6 +8,7 @@ import { createGame } from './game.js';
 import { readSave } from './save.js';
 import { POS } from './config.js';
 import { createRank } from './rank.js';
+import { startLive } from './live.js';
 import { createAdapter } from './quality.js';
 
 const $ = id => document.getElementById(id);
@@ -133,6 +134,7 @@ async function main() {
   portal?.bind({ pause() { inAd = true; drop(); audio.suspend(); clearTimeout(adGuard); adGuard = setTimeout(adEnd, 120000); }, resume: adEnd });
   const adBreak = () => { const p = state.runs + '/' + state.layer; if (!portal || state.phase !== 'play' || p === place) return; place = p; portal.adBreak(); };
 
+  startLive(() => state.phase !== 'title');
   let last = performance.now(), t = 0, invited = false, mark = '';
   setInterval(() => {
     if (document.hidden || state.phase === 'title') return;

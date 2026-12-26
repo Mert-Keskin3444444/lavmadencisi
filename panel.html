@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Canlı oyuncu</title>
+<style>
+@font-face { font-family: "Baloo 2"; src: url(fonts/baloo-2-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 400 800; unicode-range: U+0100-0130, U+0132-0151; }
+@font-face { font-family: "Baloo 2"; src: url(fonts/baloo-2-latin-wght-normal.woff2) format("woff2"); font-weight: 400 800; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100svh; display: grid; place-content: center; justify-items: center; text-align: center; padding: 1.5rem; background: #1b0a18; color: #fff3e6; font: 600 1.1rem/1.4 "Baloo 2", system-ui, sans-serif; }
+#n { font-size: clamp(7rem, 38vw, 15rem); font-weight: 800; line-height: 1; color: #ffc83a; font-variant-numeric: tabular-nums; }
+#l { font-size: 1.6rem; font-weight: 700; }
+#p { margin-top: 1.4rem; color: #d9b8c8; }
+#s { margin-top: .3rem; color: #d9b8c8; font-size: 1rem; max-width: 30rem; }
+</style>
+</head>
+<body>
+<div id="n" aria-live="polite">…</div>
+<div id="l">oyuncu şu an oynuyor</div>
+<div id="p"></div>
+<div id="s" role="status">Bağlanıyor</div>
+<script type="module">
+import * as lib from './oyun/vendor/noble/secp256k1.js';
+import { OWNER, RELAYS, KIND, TAG, GONE, unseal, skew } from './oyun/src/live.common.js';
+const $ = i => document.getElementById(i), K = 'lm-panel';
+const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } } };
+const right = k => { try { return /^[0-9a-f]{64}$/.test(k) && lib.etc.bytesToHex(lib.schnorr.getPublicKey(lib.etc.hexToBytes(k))) === OWNER; } catch { return false; } };
+const key = [location.hash.slice(1), mem.get(K)].find(k => k && right(k));
+if (!key) { $('n').textContent = '🔒'; $('l').textContent = 'Bu sayfa özel'; $('s').textContent = ''; }
+else {
+  mem.set(K, key); const sk = lib.etc.hexToBytes(key), players = new Map(), seen = new Set(), up = new Set(), off = await skew(import.meta.url), start = Date.now();
+  let peak = {}; try { peak = JSON.parse(mem.get(K + '-peak')) ?? {}; } catch { /* start over */ }
+  const now = () => Date.now() / 1000 + off;
+  const draw = () => {
+    const t = now(); for (const [s, p] of players) if (t - p.at > GONE + 60) players.delete(s);
+    const n = [...players.values()].filter(p => !p.x && t - p.at < GONE).length, day = new Date().toLocaleDateString('tr-TR');
+    if (peak.day !== day) peak = { day, n: 0 }; if (n > peak.n) { peak.n = n; mem.set(K + '-peak', JSON.stringify(peak)); }
+    const settling = !n && Date.now() - start < 50000;
+    $('n').textContent = !up.size && !n ? '…' : n; document.title = `${n} oyuncu`; $('p').textContent = `Bugün panel açıkken en çok: ${peak.n}`;
+    $('s').textContent = !up.size ? 'Bağlantı kurulamadı, yeniden deneniyor' : settling ? 'Sayılıyor, ilk sayı bir dakikaya kadar sürebilir' : 'Canlı, kendiliğinden yenilenir';
+  };
+  const dial = (u, wait = 2000) => {
+    let w; const again = () => setTimeout(() => dial(u, Math.min(wait * 2, 60000)), wait); try { w = new WebSocket(u); } catch { return again(); }
+    w.onopen = () => { wait = 2000; w.send(JSON.stringify(['REQ', 'c', { kinds: [KIND], '#t': [TAG], since: Math.floor(now()) - GONE }])); };
+    w.onclose = () => { up.delete(u); draw(); again(); };
+    w.onmessage = async m => {
+      let d; try { d = JSON.parse(m.data); } catch { return; }
+      if (d[0] === 'EOSE') { up.add(u); draw(); } if (d[0] === 'CLOSED') w.close();
+      const ev = d[2]; if (d[0] !== 'EVENT' || seen.has(ev?.id)) return;
+      if (seen.size > 20000) seen.clear(); seen.add(ev.id);
+      const b = await unseal(lib, sk, ev), at = Math.min(ev.created_at, now()); if (!b) return;
+      const p = players.get(b.s); if (!p || at > p.at || (at === p.at && b.x)) { players.set(b.s, { at, x: b.x === 1 }); draw(); }
+    };
+  };
+  RELAYS.forEach(u => dial(u)); setInterval(draw, 3000);
+}
+</script>
+</body>
+</html>
