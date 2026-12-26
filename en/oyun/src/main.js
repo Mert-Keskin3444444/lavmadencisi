@@ -122,9 +122,16 @@ async function main() {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true);
   addEventListener('resize', () => { resize(); adapter.pause(0.5); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); fx.flush?.(); audio.suspend(); } else { audio.resume(); last = performance.now(); adapter.pause(1); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); fx.flush?.(); audio.suspend(); } else { if (!inAd) audio.resume(); last = performance.now(); adapter.pause(1); } });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); game.actions.pause(true); });
   canvas.addEventListener('webglcontextrestored', () => { resize(); game.actions.pause(false); });
+
+  // Portal builds (tools/gamemonetize.mjs) define window.PORTAL before this module; on our own site it is absent and nothing changes.
+  // Ads only at natural breaks: after Play, on reaching a new layer and after a volcano restart.
+  const portal = window.PORTAL; let inAd = false, adGuard = 0, place = '';
+  const adEnd = () => { clearTimeout(adGuard); if (!inAd) return; inAd = false; audio.resume(); last = performance.now(); adapter.pause(1); };
+  portal?.bind({ pause() { inAd = true; drop(); audio.suspend(); clearTimeout(adGuard); adGuard = setTimeout(adEnd, 120000); }, resume: adEnd });
+  const adBreak = () => { const p = state.runs + '/' + state.layer; if (!portal || state.phase !== 'play' || p === place) return; place = p; portal.adBreak(); };
 
   let last = performance.now(), t = 0, invited = false, mark = '';
   setInterval(() => {
@@ -135,7 +142,8 @@ async function main() {
   }, 5000);
   const step = (dt, draw = true) => {
     t += dt; aim();
-    const blocked = ui.isBlocking() || state.paused;
+    adBreak();
+    const blocked = ui.isBlocking() || state.paused || inAd;
     if (blocked) game.hold(); else game.update(dt);
     if (!blocked) { field.update(dt); fx.update(dt, t); }
     world.update(blocked ? dt * 0.35 : dt, t);
