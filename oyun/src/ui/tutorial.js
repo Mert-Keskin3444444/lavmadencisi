@@ -1,0 +1,65 @@
+import { el, cls } from './dom.js';
+import { icon } from './icons.js';
+
+const T = {
+  move: ['Kepçeyi gezdir', 'Fareyi oynat, kepçe seni takip eder.', 'Parmağını sürükle, kepçe seni takip eder.', 'scoop', 'hand'],
+  dig: ['Basılı tut ve kaz', 'Yığının üstünde fareyi basılı tut, kepçe iner.', 'Yığının üstünde parmağını basılı tut, kepçe iner.', 'press', 'hand'],
+  release: ['Yeşilde bırak', 'Halka tepedeki yeşile gelince bırak: kusursuz yük fazladan kazandırır.', null, 'gate', 'ptr'],
+  unload: ['Huniye taşı', 'Kepçeyi sağdaki huninin üstüne getir, yük kendiliğinden boşalır.', 'Şimdi huniye dokun, kepçe gidip yükü boşaltır.', 'hopper', 'ptr'],
+  heat: ['Sıcağa dikkat', 'Alt yay dolarsa yükün erir. Fazla bekleme, kepçe havadayken soğur.', null, 'heat', 'ptr'],
+  upgrade: ['İlk yükseltmen', 'Paran yetiyor! Parlayan karta tıkla, basılı tutarsan üst üste alırsın.', 'Paran yetiyor! Parlayan karta dokun, basılı tutarsan üst üste alırsın.', 'card', 'ptr'],
+  anger: ['Volkan kızıyor', 'Bu çubuk dolunca lav bombaları yağar. Yerdeki halkalardan uzak dur!', null, 'anger', 'ptr'],
+  vein: ['Parlayan damar', 'Işığın altını kaz: oradaki maden beş kat değerli.', null, 'spot', 'ptr'],
+  erupt: ['Halkalardan kaç!', 'Bomba halkanın ortasına düşer. Sıkışırsan Q ile Buz Dalgası her şeyi dondurur.', 'Bomba halkanın ortasına düşer. Sıkışırsan Buz Dalgasına dokun, her şey donar.', 'skill', 'ptr'],
+  robot: ['Robot devrildi', 'Üstüne tıkla, hemen ayağa kalksın.', 'Üstüne dokun, hemen ayağa kalksın.', 'spot', 'ptr'],
+};
+
+const FIXED = { card: 1, anger: 1, skill: 1 };
+
+export function createTutorial(ctx, parent, hud) {
+  const tip = el('div', 'tut'), ptr = el('div', 'tut-p', '<div class="tp-in"></div>'), pin = ptr.firstChild;
+  tip.setAttribute('role', 'status'); tip.setAttribute('aria-live', 'polite');
+  parent.append(ptr, tip);
+  let step = null, d = null, sx = -1, sy = -1, rot = 0, fx = 0, fy = 0;
+  // Only called when the step or the window changes, never per frame.
+  function place() {
+    if (!d || !FIXED[d[3]]) return;
+    let t = d[3] === 'skill' ? hud.skills.frost.b : hud.anger;
+    if (d[3] === 'card') { const s = ctx.getState(); t = (Object.values(hud.cards).find((c) => s.upgrades?.[c.u.id]?.can) || hud.cards.scoop).b; }
+    const r = t.getBoundingClientRect();
+    fx = r.left + r.width / 2; fy = d[3] !== 'anger' ? r.top - 6 : r.bottom + 6; rot = d[3] !== 'anger' ? 90 : -90;
+    ptr.style.transform = `translate3d(${fx}px,${fy}px,0) rotate(${rot}deg)`;
+  }
+  return {
+    get step() { return step; },
+    show(id) {
+      id = T[id] ? id : null;
+      if (id === step) return;
+      step = id; d = id ? T[id] : null; sx = -1;
+      cls(tip, 'on', !!d); cls(ptr, 'on', !!(d && d[3]));
+      if (!d) return;
+      const body = ctx.touch && d[2] ? d[2] : d[1];
+      tip.innerHTML = `<b>${d[0]}</b><span>${body}</span>`;
+      const ic = d[4] === 'hand' && !ctx.touch ? 'mouse' : d[4];
+      pin.innerHTML = ic ? icon(ic) : ''; ptr.className = `tut-p p-${d[3]} i-${ic}${d[3] ? ' on' : ''}`; ptr._c_on = !!d[3];
+      if (!ctx.reduced) tip.animate?.([{ transform: 'translateY(24px) scale(.9)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.02)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' });
+      requestAnimationFrame(place);
+    },
+    place,
+    update(s) {
+      if (!d || !d[3] || FIXED[d[3]]) return;
+      if (d[3] === 'gate') cls(ptr, 'on', s.lowered && s.fill < 0.9);
+      const p = d[3] === 'spot' ? s.tutAt : d[3] === 'hopper' ? s.hopperScreen : s.scoopScreen; if (!p) return;
+      const x = Math.round(p.x), y = Math.round(p.y); if (x === sx && y === sy) return;
+      sx = x; sy = y;
+      const R = ctx.ringR;
+      let tx = x, ty = y, a = 0;
+      if (d[3] === 'gate') { tx = x - R * 0.72; ty = y - R * 1.36; a = 48; }
+      else if (d[3] === 'heat') { tx = x - R * 1.35; ty = y + R * 1.1; a = -38; }
+      else if (d[3] === 'spot' || d[3] === 'hopper') { ty = y - (d[3] === 'spot' ? 22 : 8); a = 90; }
+      else { tx = x + R * 1.12; ty = y + R * 0.75; }
+      tx = Math.max(24, Math.min(ctx.w - 24, tx)); ty = Math.max(24, Math.min(ctx.h - 24, ty));
+      ptr.style.transform = `translate3d(${tx}px,${ty}px,0) rotate(${a}deg)`;
+    },
+  };
+}

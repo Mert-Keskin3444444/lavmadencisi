@@ -1,0 +1,83 @@
+import * as T from 'three';
+import { LAYERS, POS } from './config.js';
+import './world/shadow.js';
+import { U, litMaterial } from './world/lit.js';
+import { noiseTexture, damp, clamp } from './world/util.js';
+import { createThemes } from './world/themes.js';
+import { createTerrain, SUN } from './world/terrain.js';
+import { createLava } from './world/lava.js';
+import { createProps, deckHeight } from './world/props.js';
+import { createCrane } from './world/crane.js';
+import { createRobots, createMiner } from './world/crew.js';
+import { createSignature } from './world/signature.js';
+import { createAtmos } from './world/atmos.js';
+import { createPost } from './world/post.js';
+import { createRig } from './world/rig.js';
+import { createWarmer } from './world/warm.js';
+export { litMaterial };
+
+function envMap(renderer) {
+  const s = new T.Scene(), box = new T.BoxGeometry(1, 1, 1), put = (c, k, x, y, z, a, b, d) => { const m = new T.Mesh(box, new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide, toneMapped: false })); m.position.set(x, y, z); m.scale.set(a, b, d); s.add(m); };
+  put('#5a3a68', .55, 0, 0, 0, 40, 24, 40); put('#ff5a18', 2.4, 0, -11, 0, 34, .5, 34); put('#fff0d8', 11, -9, 10, 10, 11, .4, 7); put('#9fc4ff', 5, 14, 5, -12, .4, 8, 12); put('#ffb878', 4.5, 6, 2, 19, 13, 4, .3); put('#d08aff', 3, -19, 3, -4, .3, 7, 9);
+  const g = new T.PMREMGenerator(renderer), t = g.fromScene(s, .03).texture; g.dispose(); s.traverse((o) => o.material?.dispose()); box.dispose(); return t;
+}
+
+export function createWorld({ renderer, scene, camera, quality = 'high' }) {
+  renderer.info.autoReset = false; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = T.PCFShadowMap;
+  U.uNoise.value = noiseTexture(512);
+  const MN = 48, md = new Uint8Array(MN * MN * 4), mt = new T.DataTexture(md, MN, MN, T.RGBAFormat); mt.magFilter = mt.minFilter = T.LinearFilter; mt.needsUpdate = true; U.uMound.value = mt;
+  const post = createPost(renderer, scene, camera);
+  scene.background = new T.Color('#2a1238'); scene.fog = new T.Fog('#4a1d3c', 46, 110);
+  scene.environment = envMap(renderer); scene.environmentIntensity = .55;
+  const sun = new T.DirectionalLight('#ffe6cc', 2.4); sun.position.copy(SUN).multiplyScalar(34); sun.target.position.set(1.5, 0, -.5); scene.add(sun, sun.target); sun.castShadow = quality !== 'low';
+  Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 15, bottom: -15, near: 6, far: 66 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .075; sun.shadow.radius = 2.2; sun.shadow.mapSize.set(2048, 2048);
+  const hemi = new T.HemisphereLight('#8a7cff', '#a0301a', .6); scene.add(hemi);
+  const themes = createThemes({ sun, hemi, scene, post });
+  const terrain = createTerrain(scene), lava = createLava(scene), props = createProps(scene, terrain), crane = createCrane(scene, terrain), robots = createRobots(scene), miner = createMiner(scene), atmos = createAtmos(scene, terrain), sig = createSignature(scene, terrain), rig = createRig(camera, post, lava);
+  let q = quality, every = 2, frame = 0, anger = 0, angerT = 0, frost = 0, frostT = 0, lvl = 0, lvlT = 0, pool = 0, time = 0, field = null, row = 0, wide = 1.6;
+
+  const setColors = (i) => { const L = LAYERS[i] || LAYERS[1], c = [...L.colors, L.gem]; props.setColors(c); robots.setColors(c); sig.set(i); };
+  const applyQ = () => {
+    terrain.setQuality(q); atmos.setQuality(q); post.setQuality(q);
+    const sh = q !== 'low', size = q === 'medium' ? 1024 : q === 'ultra' ? 3072 : 2048; every = q === 'ultra' ? 1 : q === 'high' ? 2 : 3;
+    renderer.shadowMap.enabled = sh; sun.castShadow = sh;
+    if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    renderer.shadowMap.needsUpdate = sh;
+  };
+  const warmer = createWarmer({ renderer, scene, camera, sun, hemi, target: post.anyTarget, supported: post.supported });
+  // compile() here also sets up the light state, without it the first shadow pass would build its programs for zero lights and again a frame later
+  const warm = () => { renderer.setRenderTarget(post.target()); renderer.compile(scene, camera); renderer.shadowMap.needsUpdate = q !== 'low'; const vis = lava.col.visible; lava.col.visible = true; sig.warmAll(true); lava.col.scale.setScalar(.01); renderer.render(scene, camera); lava.col.visible = vis; sig.warmAll(false); renderer.setRenderTarget(null); post.warm(); };
+  const sampleMound = () => { // one row per frame: lets the lava glow hug the mineral mound
+    const F = POS.field, z = F.cz + ((row + .5) / MN - .5) * F.size, o = row * MN * 4; for (let i = 0; i < MN; i++) md[o + i * 4] = clamp((field.heightAt(F.cx + ((i + .5) / MN - .5) * F.size, z) + .35) / 1.4) * 255; if (++row >= MN) { row = 0; } if (row % 12 === 0) mt.needsUpdate = true;
+  };
+  // own depth material for instanced casters: sharing one with plain meshes makes three look up its program again on every switch
+  const instDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); scene.traverse((o) => { if (o.isInstancedMesh && o.castShadow) o.customDepthMaterial = instDepth; });
+  themes.set(1, true); setColors(1); applyQ();
+
+  const world = {
+    update(dt, t) {
+      time += dt; const a = Math.max(angerT, rig.angerBoost); anger = damp(anger, a, 2.5, dt); frost = damp(frost, frostT, 3.2, dt); if (frostT === 0 && frost < .004) frost = 0; lvl = damp(lvl, lvlT, 1.6, dt);
+      U.uTime.value = time % 3600; U.uFlow.value += dt * (1 + anger * 1.9) * (1 - frost * .97); U.uAnger.value = anger * (1 - frost * .8); U.uFrost.value = frost; const y = POS.lavaY + lvl + rig.lavaBoost + Math.sin(time * .8) * .025 * (1 - frost); U.uLavaY.value = y; lava.lake.position.y = y;
+      post.frost.value = frost; post.anger.value = U.uAnger.value;
+      const flick = 1 + Math.sin(time * 3.1) * .03 + Math.sin(time * 7.7) * .02 * (1 + anger * 2); themes.update(dt, U.uAnger.value, frost, flick);
+      const Sc = U.uScoop.value; Sc.w = damp(Sc.w, pool, 8, dt);
+      crane.update(dt, time); props.update(dt, time); robots.update(dt, time); sig.update(time); miner.update(dt, time, crane.pos, anger); rig.update(dt, time, anger > .55 ? (anger - .55) * 2.2 : 0);
+      if (field) sampleMound();
+      if (sun.castShadow && ++frame % every === 0) renderer.shadowMap.needsUpdate = true;
+    },
+    render() { post.render(time); },
+    resize(w, h, pr = 1) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.resize(w, h, pr); rig.aspect(w / h); scene.fog.near = rig.dist + 9; scene.fog.far = rig.dist + 75; },
+    setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.ready(n)) warm(); }, // hitch-free once prepare(n) has finished
+    setTheme(i, now) { themes.set(i, now); setColors(i); },
+    heightAt(x, z) { const d = deckHeight(x, z); return d === null ? terrain.gridH(x, z) : d; },
+    crane: { bucket: crane.bucket, set(s) { pool = 1; crane.set(s); }, setScale: crane.setScale }, robots, miner: { cheer: miner.cheer, scared: miner.scared, root: miner.root },
+    refinery: props.refinery, belt: props.belt, hopper: props.hopper,
+    setAnger(a) { angerT = clamp(a); }, setFrost(f) { frostT = clamp(f); }, setLavaLevel(v) { lvlT = clamp(v, 0, .9); },
+    shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale: rig.finale, get cinematic() { return rig.busy; },
+    // optional extras: attachField(field) adds the lava rim around the mound, warmup() pre-compiles everything in the scene
+    attachField(f) { field = f; U.uMoundOn.value = f ? 1 : 0; if (f) { for (row = 0; ;) { sampleMound(); if (row === 0) break; } mt.needsUpdate = true; } }, uniforms: U,
+    async warmup(onProgress) { await warmer.prepare(q, 30, onProgress); warm(); }, prepare: warmer.prepare, ready: warmer.ready,
+  };
+  const sz = renderer.getSize(new T.Vector2()); world.resize(sz.x || 1280, sz.y || 720, renderer.getPixelRatio()); world.update(.0001, 0);
+  return world;
+}
