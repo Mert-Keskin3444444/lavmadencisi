@@ -81,6 +81,8 @@ footer{background:var(--deep);padding:36px 0;font-size:16px}
 footer .in{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
 footer span{margin-right:auto}
 .metin{padding:48px 0 80px;max-width:70ch!important}.metin h1{font-size:clamp(32px,5vw,48px);line-height:1.05}.metin h2{font-size:24px;margin:32px 0 8px}
+.metin h1{margin-bottom:12px}.metin p+p,.tablo+p,.metin img,.metin ul,.tablo{margin-top:14px}.metin img{border-radius:14px}.metin ul{padding-left:22px}.metin li{margin:6px 0}.metin a.btn{margin-top:20px}.rl{margin:14px 0}
+.tablo{overflow-x:auto}th,td{white-space:nowrap}thead th,tbody th{white-space:normal}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:2px solid #4a2342}thead th{color:var(--gold)}
 
 @media(max-width:760px){
  header a.l:not(.dil){display:none}

@@ -195,6 +195,17 @@ export function createPanels(ctx, modals) {
     return r;
   }
 
+  // Game portals do not allow outgoing links, so their builds (window.PORTAL) get no share button.
+  function share(text) {
+    if (window.PORTAL) return null;
+    const url = 'https://mert-keskin3444444.github.io/lavmadencisi/en/';
+    return btn('Share your score', 'ghost', async (b) => {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      let ok = true; try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { ok = false; }
+      txt(b.firstChild, ok ? 'Copied' : 'Could not copy'); setTimeout(() => txt(b.firstChild, 'Share your score'), 2200);
+    });
+  }
+
   function layerDone(info, cb, stay) {
     info = info || {};
     const s = getState(), i = info.layer ?? s.layer ?? 0, L = LAYERS[i] || LAYERS[0], N = LAYERS[i + 1];
@@ -212,7 +223,9 @@ export function createPanels(ctx, modals) {
       const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
       warn = el('p', 'lead'); b.append(warn);
       const f = el('div', 'md-f'), g = btn('', '', () => m.close()); go = g.firstChild;
-      nb = btn('Descend', 'go big', () => { m.close(true); next(); }, true); f.append(g, nb); b.append(f);
+      nb = btn('Descend', 'go big', () => { m.close(true); next(); }, true);
+      const sh = share(info.time ? `Lava Miner: ${L.name} cleared in ${typeof info.time === 'number' ? clock(info.time) : info.time}. Can you beat it?` : `Lava Miner: ${L.name} cleared. Can you do it?`);
+      f.append(g, ...(sh ? [sh] : []), nb); b.append(f);
       upd(s);
     }, update: upd });
   }
@@ -234,6 +247,7 @@ export function createPanels(ctx, modals) {
       const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
       const f = el('div', 'md-f'); const pr = info.canPrestige ?? getState().canPrestige;
       f.append(btn('Keep digging', pr ? 'ghost' : 'go big', () => m.close(), !pr));
+      const sh = share(info.time ? `Lava Miner: the Heart of the Volcano is mine! My finish time: ${typeof info.time === 'number' ? clock(info.time) : info.time}. Can you beat it?` : 'Lava Miner: the Heart of the Volcano is mine! Can you do it?'); if (sh) f.append(sh);
       if (pr) f.append(btn('Erupt the volcano', 'go big', () => { m.close(); prestige(); }, true));
       b.append(f);
     } });

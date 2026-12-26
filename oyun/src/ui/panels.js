@@ -195,6 +195,17 @@ export function createPanels(ctx, modals) {
     return r;
   }
 
+  // Game portals do not allow outgoing links, so their builds (window.PORTAL) get no share button.
+  function share(text) {
+    if (window.PORTAL) return null;
+    const url = 'https://mert-keskin3444444.github.io/lavmadencisi/';
+    return btn('Skorunu paylaş', 'ghost', async (b) => {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      let ok = true; try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { ok = false; }
+      txt(b.firstChild, ok ? 'Kopyalandı' : 'Kopyalanamadı'); setTimeout(() => txt(b.firstChild, 'Skorunu paylaş'), 2200);
+    });
+  }
+
   function layerDone(info, cb, stay) {
     info = info || {};
     const s = getState(), i = info.layer ?? s.layer ?? 0, L = LAYERS[i] || LAYERS[0], N = LAYERS[i + 1];
@@ -212,7 +223,9 @@ export function createPanels(ctx, modals) {
       const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
       warn = el('p', 'lead'); b.append(warn);
       const f = el('div', 'md-f'), g = btn('', '', () => m.close()); go = g.firstChild;
-      nb = btn('Aşağı in', 'go big', () => { m.close(true); next(); }, true); f.append(g, nb); b.append(f);
+      nb = btn('Aşağı in', 'go big', () => { m.close(true); next(); }, true);
+      const sh = share(info.time ? `Lav Madencisi: ${L.name} temizlendi, süre ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : `Lav Madencisi: ${L.name} temizlendi. Sen yapabilir misin?`);
+      f.append(g, ...(sh ? [sh] : []), nb); b.append(f);
       upd(s);
     }, update: upd });
   }
@@ -234,6 +247,7 @@ export function createPanels(ctx, modals) {
       const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
       const f = el('div', 'md-f'); const pr = info.canPrestige ?? getState().canPrestige;
       f.append(btn('Kazmaya devam et', pr ? 'ghost' : 'go big', () => m.close(), !pr));
+      const sh = share(info.time ? `Lav Madencisi: Volkanın Kalbi benim! Bitirme sürem ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : 'Lav Madencisi: Volkanın Kalbi benim! Sen yapabilir misin?'); if (sh) f.append(sh);
       if (pr) f.append(btn('Volkanı patlat', 'go big', () => { m.close(); prestige(); }, true));
       b.append(f);
     } });
