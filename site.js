@@ -1,4 +1,6 @@
 {
+  // isimsiz günlük ziyaret sayısı, bkz. gizlilik.html
+  import(new URL('oyun/src/stats.js', document.currentScript.src)).then(m => m.count('z')).catch(() => {});
   const $ = id => document.getElementById(id), root = document.documentElement;
   const adres = document.querySelector('link[rel=canonical]').href;
   const sahne = $('sahne'), R = window.REKLAM || {};

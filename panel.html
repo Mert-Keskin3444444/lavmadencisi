@@ -5,16 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Canlı oyuncu</title>
+<title>Oyun istatistikleri</title>
 <style>
 @font-face { font-family: "Baloo 2"; src: url(fonts/baloo-2-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 400 800; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA; }
 @font-face { font-family: "Baloo 2"; src: url(fonts/baloo-2-latin-wght-normal.woff2) format("woff2"); font-weight: 400 800; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
 * { box-sizing: border-box; margin: 0; }
 body { min-height: 100svh; display: grid; place-content: center; justify-items: center; text-align: center; padding: 1.5rem; background: #1b0a18; color: #fff3e6; font: 600 1.1rem/1.4 "Baloo 2", system-ui, sans-serif; }
-#n { font-size: clamp(7rem, 38vw, 15rem); font-weight: 800; line-height: 1; color: #ffc83a; font-variant-numeric: tabular-nums; }
+#n { font-size: clamp(5rem, 24vw, 9rem); font-weight: 800; line-height: 1; color: #ffc83a; font-variant-numeric: tabular-nums; }
 #l { font-size: 1.6rem; font-weight: 700; }
 #p { margin-top: 1.4rem; color: #d9b8c8; }
 #s { margin-top: .3rem; color: #d9b8c8; font-size: 1rem; max-width: 30rem; }
+#st { margin-top: 2rem; width: min(34rem, 100%); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font-size: 1.2rem; font-weight: 700; padding: 1.4rem 0 .3rem; }
+th, td { padding: .35rem .5rem; text-align: right; border-bottom: 1px solid #4a2540; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: #d9b8c8; font-size: .95rem; }
+#big td { font-size: 1.7rem; font-weight: 800; color: #ffc83a; }
+#h { margin-top: .8rem; color: #d9b8c8; font-size: .95rem; text-align: left; }
 </style>
 </head>
 <body>
@@ -22,9 +30,14 @@ body { min-height: 100svh; display: grid; place-content: center; justify-items: 
 <div id="l">oyuncu şu an oynuyor</div>
 <div id="p"></div>
 <div id="s" role="status">Bağlanıyor</div>
+<div id="st" hidden>
+<table id="big"><caption>Özet</caption><thead><tr><th></th><th>Ziyaretçi</th><th>Oynayan</th></tr></thead><tbody></tbody></table>
+<table id="days"><caption>Son 30 gün</caption><thead><tr><th>Gün</th><th>Ziyaretçi</th><th>Oynayan</th><th>Yeni</th></tr></thead><tbody></tbody></table>
+<p id="h"></p>
+</div>
 <script type="module">
 import * as lib from './oyun/vendor/noble/secp256k1.js';
-import { OWNER, RELAYS, KIND, TAG, GONE, unseal, skew } from './oyun/src/live.common.js';
+import { OWNER, RELAYS, KIND, TAG, GONE, STAT, STAT_TAG, dayOf, unseal, skew } from './oyun/src/live.common.js';
 const $ = i => document.getElementById(i), K = 'lm-panel';
 const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } } };
 const right = k => { try { return /^[0-9a-f]{64}$/.test(k) && lib.etc.bytesToHex(lib.schnorr.getPublicKey(lib.etc.hexToBytes(k))) === OWNER; } catch { return false; } };
@@ -56,6 +69,52 @@ else {
     };
   };
   RELAYS.forEach(u => dial(u)); setInterval(draw, 3000);
+
+  // ---------- günlük sayılar ----------
+  // days: what this browser already knows (relays may forget old records); a day never goes down
+  const DAY = 86400, FIRST = Date.parse('2026-12-28T00:00:00+03:00') / 1000, CK = K + '-gunler', fresh = {}, got = new Set();
+  let memo = {}; try { memo = JSON.parse(mem.get(CK)) ?? {}; } catch { /* start over */ } memo.days ??= {};
+  const zero = () => ({ z: 0, o: 0, zn: 0, on: 0, en: 0 });
+  const add = async ev => {
+    if (!ev || got.has(ev.id) || !(ev.created_at >= FIRST && ev.created_at < now() + 600)) return; got.add(ev.id);
+    const b = await unseal(lib, sk, ev, STAT); if (!b) return;
+    const d = fresh[dayOf(ev.created_at)] ??= zero(); d[b.w]++; if (b.n === 1) d[b.w + 'n']++; if (b.w === 'z' && b.l === 'en') d.en++;
+  };
+  // one relay, newest first, page by page back to `since`; true when it was read to the end
+  const read = (u, since) => new Promise(done => {
+    let w, id = 0, page = [], until = 0, t; const end = r => { clearTimeout(t); try { w?.close(); } catch { /* closed */ } done(r); };
+    const ask = () => { clearTimeout(t); t = setTimeout(() => end(false), 15000); page = []; w.send(JSON.stringify(['REQ', 'g' + ++id, { kinds: [STAT], '#t': [STAT_TAG], since, limit: 500, ...(until && { until }) }])); };
+    try { w = new WebSocket(u); } catch { return end(false); } t = setTimeout(() => end(false), 15000);
+    w.onopen = ask; w.onerror = w.onclose = () => end(false);
+    w.onmessage = async m => {
+      let d; try { d = JSON.parse(m.data); } catch { return; } if (d[1] !== 'g' + id) return;
+      if (d[0] === 'CLOSED') return end(false);
+      if (d[0] === 'EVENT' && Number.isInteger(d[2]?.created_at)) page.push(d[2]);
+      if (d[0] !== 'EOSE') return;
+      const mine = page; clearTimeout(t); w.send(JSON.stringify(['CLOSE', 'g' + id])); for (const ev of mine) await add(ev);
+      if (!mine.length) return end(true);
+      const low = Math.min(...mine.map(e => e.created_at)); if (until && low >= until) { until = low - 1; } else until = low;
+      if (until < since || w.readyState !== 1) return end(until < since); ask();
+    };
+  });
+  const row = (cells, el = 'td') => { const r = document.createElement('tr'); cells.forEach((c, i) => { const x = document.createElement(i ? el : 'th'); if (!i) x.scope = 'row'; x.textContent = typeof c === 'number' ? c.toLocaleString('tr-TR') : c; r.append(x); }); return r; };
+  const show = ok => {
+    for (const [k, f] of Object.entries(fresh)) { const c = memo.days[k] ??= zero(); for (const i in f) c[i] = Math.max(c[i] ?? 0, f[i]); }
+    mem.set(CK, JSON.stringify(memo));
+    const t = now(), at = i => memo.days[dayOf(t - i * DAY)] ?? zero(), sum = (n, k) => { let s = 0; for (let i = 0; i < n; i++) s += at(i)[k]; return s; }, all = k => Object.values(memo.days).reduce((s, d) => s + (d[k] ?? 0), 0);
+    $('big').tBodies[0].replaceChildren(row(['Bugün', at(0).z, at(0).o]), row(['Dün', at(1).z, at(1).o]), row(['Son 7 gün, günlük toplam', sum(7, 'z'), sum(7, 'o')]), row(['Bugüne kadar, günlük toplam', all('z'), all('o')]), row(['Bugüne kadar, farklı kişi', all('zn'), all('on')]));
+    const rows = []; for (let i = 0; i < 30 && t - i * DAY >= FIRST; i++) { const d = at(i); rows.push(row([new Date((t - i * DAY) * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'short' }), d.z, d.o, d.zn])); }
+    $('days').tBodies[0].replaceChildren(...rows);
+    $('h').textContent = (ok ? '' : 'Şu an sunuculara ulaşılamadı, son bilinen sayılar gösteriliyor. ') + `Sayım 28 Aralık 2026'da başladı. Bir tarayıcı günde bir kez sayılır, "yeni" ilk kez gelenlerdir. Ziyaretlerin ${all('en').toLocaleString('tr-TR')} tanesi İngilizce sayfadan. Bu paneli açtığın tarayıcı sayılmaz.`;
+    $('st').hidden = false;
+  };
+  let wide = 0;
+  const pull = async () => {
+    // a relay can miss records, so the first look and then one a day goes back to the start; the others only cover today
+    const deep = Date.now() - wide > DAY * 1000, res = await Promise.all(RELAYS.map(u => read(u, deep ? FIRST : Math.floor(now()) - 3600)));
+    if (deep && res.some(Boolean)) wide = Date.now(); show(res.some(Boolean)); setTimeout(pull, 60000);
+  };
+  pull();
 }
 </script>
 </body>
