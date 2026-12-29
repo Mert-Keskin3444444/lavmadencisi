@@ -12,9 +12,9 @@ export async function box(lib, sk, pub) {
   const x = lib.getSharedSecret(sk, lib.etc.hexToBytes('02' + pub)).slice(1), h = await crypto.subtle.digest('SHA-256', x);
   return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
-// every signal has a new key, so only the owner can tell which ones come from the same player
-export async function seal(lib, body, at, kind = KIND, tags = [['t', TAG]]) {
-  const sk = lib.utils.randomSecretKey(), key = await box(lib, sk, OWNER), iv = crypto.getRandomValues(new Uint8Array(12));
+// every signal has a new key (play time: one key per browser and day), so only the owner can tell which ones come from the same player
+export async function seal(lib, body, at, kind = KIND, tags = [['t', TAG]], sk = lib.utils.randomSecretKey()) {
+  const key = await box(lib, sk, OWNER), iv = crypto.getRandomValues(new Uint8Array(12));
   const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc(JSON.stringify(body))));
   const ev = { pubkey: lib.etc.bytesToHex(lib.schnorr.getPublicKey(sk)), created_at: at, kind, tags, content: b64(iv) + '.' + b64(c) };
   const id = new Uint8Array(await crypto.subtle.digest('SHA-256', enc(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]))));
@@ -22,7 +22,7 @@ export async function seal(lib, body, at, kind = KIND, tags = [['t', TAG]]) {
 }
 export async function unseal(lib, sk, ev, kind = KIND) {
   if (ev?.kind !== kind || typeof ev.content !== 'string' || ev.content.length > 200 || !/^[0-9a-f]{64}$/.test(ev.pubkey)) return null;
-  try { const [iv, c] = ev.content.split('.'), d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(iv) }, await box(lib, sk, ev.pubkey), un(c)))); return kind === STAT ? (d.w === 'z' || d.w === 'o' ? d : null) : typeof d.s === 'string' && d.s.length <= 24 ? d : null; } catch { return null; }
+  try { const [iv, c] = ev.content.split('.'), d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(iv) }, await box(lib, sk, ev.pubkey), un(c)))); return kind === STAT ? (d.w === 'z' || d.w === 'o' || (d.w === 't' && d.m > 0 && d.m <= 86400 && /^\d{4}-\d\d-\d\d$/.test(d.d)) ? d : null) : typeof d.s === 'string' && d.s.length <= 24 ? d : null; } catch { return null; }
 }
 // relays refuse signals from a wrong clock, so the time comes from our own site
 export async function skew(url) {

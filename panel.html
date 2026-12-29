@@ -18,10 +18,11 @@ body { min-height: 100svh; display: grid; place-content: center; justify-items: 
 #st { margin-top: 2rem; width: min(34rem, 100%); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 caption { text-align: left; font-size: 1.2rem; font-weight: 700; padding: 1.4rem 0 .3rem; }
-th, td { padding: .35rem .5rem; text-align: right; border-bottom: 1px solid #4a2540; }
+th, td { padding: .35rem .3rem; text-align: right; border-bottom: 1px solid #4a2540; }
 th:first-child, td:first-child { text-align: left; }
 thead th { color: #d9b8c8; font-size: .95rem; }
-#big td { font-size: 1.7rem; font-weight: 800; color: #ffc83a; }
+#big td { font-size: clamp(1.05rem, 4.4vw, 1.5rem); font-weight: 800; color: #ffc83a; }
+#each { margin-top: .6rem; text-align: left; }
 #h { margin-top: .8rem; color: #d9b8c8; font-size: .95rem; text-align: left; }
 </style>
 </head>
@@ -31,8 +32,9 @@ thead th { color: #d9b8c8; font-size: .95rem; }
 <div id="p"></div>
 <div id="s" role="status">Bağlanıyor</div>
 <div id="st" hidden>
-<table id="big"><caption>Özet</caption><thead><tr><th></th><th>Ziyaretçi</th><th>Oynayan</th></tr></thead><tbody></tbody></table>
-<table id="days"><caption>Son 30 gün</caption><thead><tr><th>Gün</th><th>Ziyaretçi</th><th>Oynayan</th><th>Yeni</th></tr></thead><tbody></tbody></table>
+<table id="big"><caption>Özet</caption><thead><tr><th></th><th>Ziyaretçi</th><th>Oynayan</th><th>Toplam süre</th><th>Kişi başı</th></tr></thead><tbody></tbody></table>
+<p id="each"></p>
+<table id="days"><caption>Son 30 gün</caption><thead><tr><th>Gün</th><th>Ziyaretçi</th><th>Oynayan</th><th>Yeni</th><th>Toplam süre</th><th>Kişi başı</th></tr></thead><tbody></tbody></table>
 <p id="h"></p>
 </div>
 <script type="module">
@@ -74,10 +76,12 @@ else {
   // days: what this browser already knows (relays may forget old records); a day never goes down
   const DAY = 86400, FIRST = Date.parse('2026-12-28T00:00:00+03:00') / 1000, CK = K + '-gunler', fresh = {}, got = new Set();
   let memo = {}; try { memo = JSON.parse(mem.get(CK)) ?? {}; } catch { /* start over */ } memo.days ??= {};
-  const zero = () => ({ z: 0, o: 0, zn: 0, on: 0, en: 0 });
+  const zero = () => ({ z: 0, o: 0, zn: 0, on: 0, en: 0, t: {} });
   const add = async ev => {
     if (!ev || got.has(ev.id) || !(ev.created_at >= FIRST && ev.created_at < now() + 600)) return; got.add(ev.id);
     const b = await unseal(lib, sk, ev, STAT); if (!b) return;
+    // play time: a running total per browser and day, the largest one counts
+    if (b.w === 't') { if (b.d >= dayOf(FIRST) && b.d <= dayOf(now() + 600)) { const t = (fresh[b.d] ??= zero()).t, p = ev.pubkey.slice(0, 12); t[p] = Math.max(t[p] ?? 0, Math.round(b.m)); } return; }
     const d = fresh[dayOf(ev.created_at)] ??= zero(); d[b.w]++; if (b.n === 1) d[b.w + 'n']++; if (b.w === 'z' && b.l === 'en') d.en++;
   };
   // one relay, newest first, page by page back to `since`; true when it was read to the end
@@ -99,13 +103,16 @@ else {
   });
   const row = (cells, el = 'td') => { const r = document.createElement('tr'); cells.forEach((c, i) => { const x = document.createElement(i ? el : 'th'); if (!i) x.scope = 'row'; x.textContent = typeof c === 'number' ? c.toLocaleString('tr-TR') : c; r.append(x); }); return r; };
   const show = ok => {
-    for (const [k, f] of Object.entries(fresh)) { const c = memo.days[k] ??= zero(); for (const i in f) c[i] = Math.max(c[i] ?? 0, f[i]); }
+    for (const [k, f] of Object.entries(fresh)) { const c = memo.days[k] ??= zero(); c.t ??= {}; for (const i in f) if (i !== 't') c[i] = Math.max(c[i] ?? 0, f[i]); for (const p in f.t) c.t[p] = Math.max(c.t[p] ?? 0, f.t[p]); }
     mem.set(CK, JSON.stringify(memo));
     const t = now(), at = i => memo.days[dayOf(t - i * DAY)] ?? zero(), sum = (n, k) => { let s = 0; for (let i = 0; i < n; i++) s += at(i)[k]; return s; }, all = k => Object.values(memo.days).reduce((s, d) => s + (d[k] ?? 0), 0);
-    $('big').tBodies[0].replaceChildren(row(['Bugün', at(0).z, at(0).o]), row(['Dün', at(1).z, at(1).o]), row(['Son 7 gün, günlük toplam', sum(7, 'z'), sum(7, 'o')]), row(['Bugüne kadar, günlük toplam', all('z'), all('o')]), row(['Bugüne kadar, farklı kişi', all('zn'), all('on')]));
-    const rows = []; for (let i = 0; i < 30 && t - i * DAY >= FIRST; i++) { const d = at(i); rows.push(row([new Date((t - i * DAY) * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'short' }), d.z, d.o, d.zn])); }
+    const secs = ds => ds.flatMap(d => Object.values(d.t ?? {})), len = s => s < 60 ? `${s} sn` : s < 3600 ? `${Math.floor(s / 60)} dk` : `${Math.floor(s / 3600)} sa ${Math.floor(s % 3600 / 60)} dk`;
+    const time = ds => { const a = secs(ds), s = a.reduce((x, y) => x + y, 0); return a.length ? [len(s), len(Math.round(s / a.length))] : ['-', '-']; }, week = [...Array(7).keys()].map(at);
+    const today = secs([at(0)]).sort((a, b) => b - a); $('each').textContent = today.length ? 'Bugün oynayanlar tek tek: ' + today.slice(0, 40).map(len).join(', ') + (today.length > 40 ? ` ve ${today.length - 40} kişi daha` : '') : '';
+    $('big').tBodies[0].replaceChildren(row(['Bugün', at(0).z, at(0).o, ...time([at(0)])]), row(['Dün', at(1).z, at(1).o, ...time([at(1)])]), row(['Son 7 gün, günlük toplam', sum(7, 'z'), sum(7, 'o'), ...time(week)]), row(['Bugüne kadar, günlük toplam', all('z'), all('o'), ...time(Object.values(memo.days))]), row(['Bugüne kadar, farklı kişi', all('zn'), all('on'), '', '']));
+    const rows = []; for (let i = 0; i < 30 && t - i * DAY >= FIRST; i++) { const d = at(i); rows.push(row([new Date((t - i * DAY) * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'short' }), d.z, d.o, d.zn, ...time([d])])); }
     $('days').tBodies[0].replaceChildren(...rows);
-    $('h').textContent = (ok ? '' : 'Şu an sunuculara ulaşılamadı, son bilinen sayılar gösteriliyor. ') + `Sayım 28 Aralık 2026'da başladı. Bir tarayıcı günde bir kez sayılır, "yeni" ilk kez gelenlerdir. Ziyaretlerin ${all('en').toLocaleString('tr-TR')} tanesi İngilizce sayfadan. Bu paneli açtığın tarayıcı sayılmaz.`;
+    $('h').textContent = (ok ? '' : 'Şu an sunuculara ulaşılamadı, son bilinen sayılar gösteriliyor. ') + `Sayım 28 Aralık 2026'da başladı. Bir tarayıcı günde bir kez sayılır, "yeni" ilk kez gelenlerdir. Ziyaretlerin ${all('en').toLocaleString('tr-TR')} tanesi İngilizce sayfadan. Süre 29 Aralık 2026'da ölçülmeye başladı: yalnız oyun ekrandayken işler, 2 dakika dokunulmazsa durur, 5 saniyeden kısa oynamalar yazılmaz. Kişi başı, bir kişinin bir günde ortalama oynadığı süredir. Bu paneli açtığın tarayıcı sayılmaz.`;
     $('st').hidden = false;
   };
   let wide = 0;
