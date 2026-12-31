@@ -57,7 +57,8 @@ test('daily tasks: same first day as always, then goals grow slowly and never st
   for (const [a, b] of [[0, 9], [9, 45], [45, 400], [400, 4000]]) assert.ok(dailyScale(b) > dailyScale(a)); assert.ok(dailyScale(400) < 5, 'no task becomes hours of work');
   for (let d = 1; d < 29; d++) for (const set of [0, 1, 5]) { const k = `2027-02-${String(d).padStart(2, '0')}`, t = dailyTasks(k, { days: d * 9, set, used: () => true }); assert.equal(new Set(t.map(x => x.id)).size, 3); for (const x of t) assert.ok(DAILY_IDS.includes(x.id) && Number.isInteger(x.goal) && x.goal >= 1 && x.goal < 1e6); }
   for (let d = 1; d < 29; d++) for (const x of dailyTasks(`2027-02-${String(d).padStart(2, '0')}`)) assert.ok(!['ults', 'magnets', 'dynamites', 'robotFixes'].includes(x.id), 'a new player is only asked for what they know');
-  let last = 0; for (let n = 1; n < 2000; n++) { const e = dailyEssence(n, 1e6); assert.ok(e >= last); last = e; } assert.deepEqual([1, 2, 3, 6, 7, 10, 13].map(n => dailyEssence(n)), [1, 1, 2, 2, 3, 4, 5]);
+  const amount = (n, l) => Math.round(10 ** dailyEssence(n, l)); let last = 0; for (let n = 1; n < 2000; n++) { const e = dailyEssence(n, 6); assert.ok(e >= last); last = e; } assert.deepEqual([1, 2, 3, 6, 7, 10, 13].map(n => amount(n)), [1, 1, 2, 2, 3, 4, 5]);
+  assert.equal(amount(1, 6), 10001); assert.equal(amount(100, 3), 134); assert.ok(Math.abs(dailyEssence(4, 5000) - (5000 - 2 + 0.30103)) < 1e-4, 'far beyond the end of a plain number');
 });
 
 test('daily tasks: streak, extra sets on the same day, next day, reload', () => {
@@ -76,8 +77,16 @@ test('a day finished in 2.0 goes on with extra tasks after the update', () => {
 
 test('the new things are told once each, in the right moment, and not to a newcomer', () => {
   const g = make({ life: { deliveries: 5 }, tut: 8 }), tips = []; g.g.ui = new Proxy({}, { get: (o, k) => (k === 'tutorial' ? (x) => tips.push(x) : () => {}) }); g.run(20); assert.ok(!tips.some(x => ['star', 'ring', 'stars'].includes(x)), tips.join());
-  const u = g.S.upgrades.crane; Object.defineProperty(g.S.upgrades, 'crane', { value: { ...u, level: 23, goal: 25, star: 0 }, writable: true, enumerable: true }); g.run(3); assert.equal(g.S.tutCard, 'crane'); assert.ok(tips.includes('star'), tips.join());
-  g.run(60); assert.equal(tips.filter(x => x === 'star').length, 1, 'once'); g.S.treeOpen = 2; g.L.perfects = 1e5; g.L.deliveries = 1e5; g.L.veins = 1e4; g.run(80);
+  g.g.debug.up.crane = 23; g.g.debug.refresh(); g.run(3); assert.equal(g.S.tutCard, 'crane'); assert.ok(tips.includes('star'), tips.join());
+  g.run(60); assert.equal(tips.filter(x => x === 'star').length, 1, 'once'); Object.assign(g.g.debug.tree, { might: 60, swift: 60 }); g.g.debug.refresh(); assert.ok(g.S.treeOpen > 1); g.L.perfects = 1e5; g.L.deliveries = 1e5; g.L.veins = 1e4; g.run(80);
   assert.equal(tips.filter(x => x === 'ring').length, 1); assert.equal(tips.filter(x => x === 'stars').length, 1); assert.equal(g.g.getSnapshot().tut, 15); g.run(60); assert.equal(tips.filter(x => ['star', 'ring', 'stars'].includes(x)).length, 3);
-  const n = make(), first = []; n.g.ui = new Proxy({}, { get: (o, k) => (k === 'tutorial' ? (x) => first.push(x) : () => {}) }); n.L.deliveries = 0; n.S.upgrades.scoop.goal = 1; n.run(20); assert.ok(!first.some(x => ['star', 'ring', 'stars'].includes(x)), first.join());
+  const n = make(), first = []; n.g.ui = new Proxy({}, { get: (o, k) => (k === 'tutorial' ? (x) => first.push(x) : () => {}) }); n.L.deliveries = 0; n.run(20); assert.ok(!first.some(x => ['star', 'ring', 'stars'].includes(x)), first.join());
+});
+
+test('beyond the end of a plain number: 10^5000 earned, 10^4000 Magma Essence', () => {
+  const g = make({ life: { deliveries: 1e5, lgEarned: 5000, lgEssence: 4000, essenceTotal: 1e300, earned: 1e300, dailies: 60, dailyBest: 40 }, big: { u: 4998, e: 3999, m: 50, r: 50, s: 5 }, layer: 40, bestLayer: 60, runs: 900, tut: 15 }); g.run(1);
+  const row = id => g.stars.rows.find(r => r.id === id); assert.equal(row('zeros').have, 5000); assert.ok(row('zeros').goal > 5000 && row('essence').goal > 4000); assert.ok(Number.isFinite(g.stars.percent));
+  const before = g.L.lgEssence, e = g.S.essence; g.said.length = 0; for (const t of g.S.daily.tasks) g.L[t.id] += t.goal; g.run(1); assert.equal(g.S.daily.set, 1);
+  assert.ok(g.L.lgEssence > before && Math.abs(g.L.lgEssence - before - Math.log10(1.01)) < 0.002, 'one percent of the total on the first day'); assert.ok(g.S.essence > e && Number.isFinite(g.S.essence)); assert.ok(g.said.some(x => /Magma Özü/.test(x) && !/NaN|∞/.test(x)), g.said.join());
+  const s = sanitize(JSON.parse(JSON.stringify(g.g.getSnapshot()))), h = make(s); h.run(1); assert.deepEqual(h.stars.rows.map(r => r.star), g.stars.rows.map(r => r.star)); assert.equal(h.S.daily.streak, 1);
 });
