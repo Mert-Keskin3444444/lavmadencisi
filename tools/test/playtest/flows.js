@@ -1,6 +1,6 @@
 // NODE_PATH=$(npm root -g) node tools/test/playtest/flows.js [name[,name]] : checks flows on the real page, prints FAIL lines
 const { open } = require('./h.js');
-const only = process.argv[2], S0 = (o = {}) => ({ v: 1, t: Date.now(), money: 0, tut: 8, runTime: 60, up: {}, ...o });
+const only = process.argv[2], S0 = (o = {}) => ({ v: 1, t: Date.now(), money: 0, tut: 8, runTime: 60, up: {}, life: { earned: 5000, deliveries: 2 }, ...o });
 let bad = 0; const ok = (c, m, x) => { console.log(c ? '  ok  ' : 'FAIL  ', m, c ? '' : JSON.stringify(x)); if (!c) bad++; };
 const play = async g => { await g.ev(() => bot.btn('Devam et') !== 'ok' && bot.btn('Oyna')); await g.p.waitForTimeout(550); await g.ev(() => bot.step(0.3)); };
 const clickBtn = (g, t) => g.ev(t => bot.btn(t), t), wait = (g, s) => g.ev(s => bot.step(s), s);

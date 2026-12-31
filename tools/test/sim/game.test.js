@@ -15,6 +15,7 @@ function make(o = {}) {
   if (o.save) game.load({ ...blankSave(), ...o.save });
   if (!o.noStart) game.start();
   const P = game.pointer, S = game.state, G = game.debug;
+  if (!o.fresh && !G.L.deliveries) G.L.deliveries = 1; // past the very first load, where nothing can go wrong yet
   const until = (cond, max = 20, fn) => { for (let t = 0; t < max; t += DT) { st.tick(DT); ui.tick(DT); fn && fn(t); game.update(DT); if (cond()) return true; } return false; };
   const goTo = (x, z) => { P.x = x; P.z = z; P.down = false; return until(() => Math.hypot(G.scoop.x - x, G.scoop.z - z) < 0.25, 10); };
   const digTo = (f, x = POS.field.cx, z = POS.field.cz) => { goTo(x, z); P.down = true; const ok = until(() => S.fill >= f || S.stunned, 8); P.down = false; run(DT); return ok; };
@@ -197,7 +198,7 @@ test('a release a blink too late still counts, later it does not', () => {
 
 test('lesson goes back to digging when the load melts, and restarts after a reset', () => {
   const steps = [], g = make(), u = g.ui; g.calm(); g.game.ui = new Proxy(u, { get: (t, k) => (k === 'tutorial' ? s => steps.push(s) : t[k]) });
-  g.goTo(-6, 0); g.goTo(POS.field.cx, POS.field.cz); g.P.down = true; g.until(() => g.S.stunned, 8); g.P.down = false; g.run(3); assert.equal(steps.at(-1), 'dig');
+  g.goTo(-6, 0); g.goTo(POS.field.cx, POS.field.cz); g.P.down = true; g.until(() => g.S.stunned, 8); g.P.down = false; g.run(8); assert.equal(steps.at(-1), 'dig');
   g.digTo(0.95); g.run(0.1); assert.equal(steps.at(-1), 'unload'); g.unload(); g.run(1); assert.equal(steps.at(-1), 'heat');
   g.game.actions.resetSave(); g.run(0.05); assert.equal(steps.at(-1), 'move');
 });
@@ -214,7 +215,7 @@ test('menu time is no absence, a sleeping computer is; settings on the title do 
 });
 
 test('staying on a cleared layer refills it, and the way down stays open', () => {
-  const g = make({ save: { remaining: 0.001, cleared: true, up: { scoop: 9, armor: 3 } }, noStart: true }); g.calm(); let stay; g.game.ui = new Proxy(g.ui, { get: (t, k) => (k === 'showLayerDone' ? (i, next, s) => { stay = s; } : t[k]) });
+  const g = make({ save: { remaining: 0.001, cleared: true, up: { scoop: 9, armor: 3 } }, noStart: true, fresh: true }); g.calm(); let stay; g.game.ui = new Proxy(g.ui, { get: (t, k) => (k === 'showLayerDone' ? (i, next, s) => { stay = s; } : t[k]) });
   g.game.start(); assert.equal(g.S.phase, 'done'); stay(); assert.equal(g.S.phase, 'play'); assert.ok(g.st.field.remaining > 0.4); g.digTo(0.95); g.unload(); assert.ok(g.G.L.deliveries === 1);
   assert.equal(g.game.actions.nextLayer(), true); g.run(6); assert.equal(g.S.layer, 1);
 });

@@ -229,7 +229,7 @@ export function createEvents(g) {
     ax: 0, az: 0,
     lava: () => tide.up,
     canDump: () => !(S.gate && !S.gate.open),
-    robotWork: () => (has('solo') ? 0 : has('shift') ? 4 : has('sleepy') ? 1.4 : 1),
+    robotWork: () => (has('solo') ? 0 : has('shift') ? 2.6 : has('sleepy') ? 1.4 : 1), // shift: they carry 4 times, but the bombs keep part of the crew on the ground
     // ---------- hooks ----------
     onLift(f) { // a scoop leaves the ground with f of its room filled
       if (f < 0.6) return; if (S.spring?.in) score('spring'); if (S.pole?.in) score('pole');
