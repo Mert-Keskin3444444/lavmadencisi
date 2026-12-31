@@ -1,17 +1,18 @@
 import { el, txt } from './dom.js';
 import { icon } from './icons.js';
-import { fmt, clock } from './format.js';
+import { clock } from './format.js';
 import { layerAt } from '../config.js';
 import { NAME_MAX, COUNTRIES } from '../rank.js';
-import { zeros } from '../numbers.js';
+import { count, fmtLg, zerosLg } from '../numbers.js';
 
+const STEP = 100; // rows that come in at a time while the player scrolls down
 const TABS = [['earned', 'Toplam kazanç'], ['deep', 'En derin'], ['speed', 'En hızlı bitiriş']];
 
 const LANG = 'tr'; let names; try { names = new Intl.DisplayNames([LANG], { type: 'region' }); } catch { /* old browser: the codes stay */ }
 const landName = (c) => { try { return names?.of(c) || c; } catch { return c; } };
 
 export function createRankPanel(ctx, modals) {
-  const rank = ctx.rank; let out, tab = 'earned', mineOnly = false, landB, drawn = -1, edit = !rank.state.name, me, list, note = '', wait = false, meKey = '';
+  const rank = ctx.rank; let out, tab = 'earned', mineOnly = false, room = STEP, eye = null, landB, drawn = -1, edit = !rank.state.name, me, list, note = '', wait = false, meKey = '';
   const btn = (label, c, fn) => { const b = el('button', 'btn ' + c, `<span>${label}</span>`); b.addEventListener('click', () => { ctx.click(); fn(b); }); return b; };
 
   function drawMe() {
@@ -35,13 +36,16 @@ export function createRankPanel(ctx, modals) {
   }
   function row(r, place) {
     const li = el('li', (place <= 3 ? 'p' + place : '') + (r.id === rank.state.id ? ' me' : '')), p = el('span', 'rk-p'), w = el('span', 'rk-w'), b = el('b'), sm = el('small'), v = el('span', 'rk-v');
-    p.textContent = place; b.textContent = r.name; b.dir = 'auto'; if (r.land) { const t = el('span', 'rk-c', r.land); t.title = landName(r.land); w.classList.add('has-c'); w.append(t); } if (r.earned >= 1e100) li.classList.add('googol'); sm.textContent = tab === 'speed' ? `${fmt(r.earned)} kazanç` : tab === 'earned' && r.earned >= 1e6 ? `${zeros(r.earned)} sıfır, Katman ${r.deep + 1}` : layerAt(r.deep).name; v.textContent = tab === 'speed' ? clock(r.best) : tab === 'deep' ? `Katman ${r.deep + 1}` : fmt(r.earned);
+    b.textContent = r.name; b.dir = 'auto'; if (r.land) { const t = el('span', 'rk-c', r.land); t.title = landName(r.land); w.classList.add('has-c'); w.append(t); } p.textContent = count(place); if (r.lg >= 100) { li.classList.add('googol'); li.style.setProperty('--tier', Math.floor(r.lg / 100) - 1); } sm.textContent = tab === 'speed' ? `${fmtLg(r.lg)} kazanç` : tab === 'earned' && r.lg >= 6 ? `${count(zerosLg(r.lg))} sıfır, Katman ${count(r.deep + 1)}` : layerAt(r.deep).name; v.textContent = tab === 'speed' ? clock(r.best) : tab === 'deep' ? `Katman ${count(r.deep + 1)}` : fmtLg(r.lg);
     w.append(b, sm); li.append(p, w, v); return li;
   }
+  // the list has no last row on the screen: before you reach the end the next hundred are there
+  function watch(o) { eye?.disconnect(); eye = null; if (typeof IntersectionObserver !== 'function') { room = Infinity; return; } eye = new IntersectionObserver((q) => { if (q.some((x) => x.isIntersecting)) { room += STEP; const at = scroller()?.scrollTop; drawList(); if (at != null) scroller().scrollTop = at; } }, { rootMargin: '600px' }); eye.observe(o.lastElementChild); }
+  const scroller = () => { let e = list; while (e && !(e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e; };
   function drawList() {
-    const s = rank.state, d = rank.board(tab, mineOnly ? s.land : ''); if (!s.land) mineOnly = false; landB.hidden = !s.land; if (s.land) { txt(landB, mineOnly ? 'Tüm dünyayı göster' : `Yalnızca ${landName(s.land)}`); landB.setAttribute('aria-pressed', mineOnly); } list.textContent = '';
+    const s = rank.state, d = rank.board(tab, mineOnly ? s.land : '', room); if (!s.land) mineOnly = false; landB.hidden = !s.land; if (s.land) { txt(landB, mineOnly ? 'Tüm dünyayı göster' : `Yalnızca ${landName(s.land)}`); landB.setAttribute('aria-pressed', mineOnly); } list.textContent = '';
     if (d.rows.length) {
-      const o = el('ol', 'rk'); d.rows.forEach((r, i) => o.append(row(r, i + 1))); list.append(o);
+      const o = el('ol', 'rk'); d.rows.forEach((r, i) => o.append(row(r, i + 1))); list.append(o); if (d.total > d.rows.length) watch(o); else { eye?.disconnect(); eye = null; }
       if (d.mine && d.mine.place > d.rows.length) { const own = el('ol', 'rk rk-own'); own.append(row(d.mine.row, d.mine.place)); list.append(own); }
       if (s.status === 'stale') list.append(el('p', 'note', 'Bağlanamadık. Bu, elimizdeki son liste.'));
       return;
@@ -54,9 +58,9 @@ export function createRankPanel(ctx, modals) {
   return modals.open({ id: 'rank', title: 'Dünya sıralaması', ic: 'rank', cls: 'mid', build(b, m) {
     me = el('div'); list = el('div');
     const seg = el('div', 'seg rk-tabs'); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', 'Sıralama türü');
-    const tb = TABS.map(([id, l]) => { const x = el('button', '', l); x.setAttribute('role', 'radio'); x.addEventListener('click', () => { ctx.click(); tab = id; mark(); drawList(); }); seg.append(x); return x; });
+    const tb = TABS.map(([id, l]) => { const x = el('button', '', l); x.setAttribute('role', 'radio'); x.addEventListener('click', () => { ctx.click(); tab = id; room = STEP; mark(); drawList(); }); seg.append(x); return x; });
     const mark = () => tb.forEach((x, i) => { x.classList.toggle('on', TABS[i][0] === tab); x.setAttribute('aria-checked', TABS[i][0] === tab); });
-    mark(); landB = el('button', 'rk-out rk-fl'); landB.addEventListener('click', () => { ctx.click(); mineOnly = !mineOnly; drawList(); }); b.append(me, seg, landB, list);
+    mark(); landB = el('button', 'rk-out rk-fl'); landB.addEventListener('click', () => { ctx.click(); mineOnly = !mineOnly; room = STEP; drawList(); }); b.append(me, seg, landB, list);
     out = el('button', 'rk-out', 'Sıralamadan çık'); out.addEventListener('click', async () => { ctx.click(); out.disabled = true; const ok = await rank.leave(); out.disabled = false; if (ok) { edit = true; note = ''; } else note = 'Sıralamadan çıkamadın, tekrar dene.'; drawMe(); drawList(); }); b.append(out);
     drawMe(); drawList(); rank.submit(true); rank.refresh();
   }, update() { if (drawn !== rank.state.version) { drawn = rank.state.version; drawMe(); drawList(); } } });

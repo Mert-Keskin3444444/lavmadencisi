@@ -1,11 +1,12 @@
 import { POS, UPGRADES, SKILLS, MUTATORS, BOOSTS, HEART, MAX_LAYER, STAR, layerAt, lgMass, lgValue, priceOf, lgPrice, lgSum, levelsFor, starOf } from './config.js';
 import { nodeOf, ringIds, ringNeed, treeFx, lgNode, bounded } from './magma.js';
 import { SAVE_VERSION, readSave, writeSave, clearSave, sanitize, blankSave, encodeSave } from './save.js';
-import { unit, lg, lgAdd, pow, coinU, treeU, handU, crewU, coin, fmt, fmtLg, roadNeed, roadStepLg, zeroName } from './numbers.js';
+import { unit, lg, lgAdd, pow, coinU, treeU, handU, crewU, coin, essence, fmt, fmtLg, zerosLg, roadNeed, roadStepLg, zeroName } from './numbers.js';
 import { createEvents } from './events.js';
 import { COUNT } from './atlas.js';
 import { createPower, POWER_ACH, ULT } from './power.js';
-import { dayKey, dayBefore, dailyTasks, dailyText } from './daily.js';
+import { dayKey, dayBefore, dailyTasks, dailyText, dailyEssence, setPay, DAY } from './daily.js';
+import { createStars, starText, metalUp } from './ach.js';
 
 export const TUNE = {
   cap0: 10, capGrow: 1.13, hover: 4.7, low: 3.1,
@@ -104,7 +105,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     phase: 'title', mutator: null, runs: 0, runTime: 0, upgrades: {}, skills: {}, tree: {}, scoopScreen: { x: 0, y: 0, visible: false },
     achievements: ACH.map(a => ({ id: a[0], name: a[1], desc: a[2], done: false })), settings: blankSave().settings, stats: {}, fps: 60, armorNeed: null,
     cleared: false, won: false, paused: false, perfect: false, sweet: TUNE.sweet, digging: false, lowered: false, danger: false, tutAt: { x: 0, y: 0 }, bestLayer: 0, boost: null, boostLeft: 0,
-    daily: { tasks: [], done: 0, streak: 0, all: false }, fresh: 0,
+    daily: { tasks: [], done: 0, streak: 0, all: false, set: 0, reward: 1, next: [] }, stars: null, fresh: 0,
   };
   for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, cost: u.cost, lgCost: 0, can: false, open: !u.opens, star: 0, from: 0, goal: STAR, value: '', next: '', unit: '', note: '' };
   for (const s of SKILLS) state.skills[s.id] = { unlocked: s.layer === 0, cd: 0, cdMax: s.cooldown, active: 0 };
@@ -123,7 +124,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const scoop = { x: 2.6, y: TUNE.hover, z: 2.2, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0 };
   const craneArg = { x: 0, y: 0, z: 0, sway: { x: 0, z: 0 }, heat: 0, stunned: false, open: 0 };
   const chest = { on: false, x: 0, y: 0, z: 0, hp: 1, next: 0, hidden: false, extra: false }, chestArg = { x: 0, y: 0, z: 0, on: false, shake: 0 };
-  let boostT = 0, boostId = '', chestHit = 0, daily = { d: '', t: [], streak: 0, last: '' };
+  let boostT = 0, boostId = '', chestHit = 0, daily = { d: '', t: [], streak: 0, last: '', n: 0 };
   const boosted = id => boostT > 0 && boostId === id;
   const vein = { on: false, x: 0, y: 0, z: 0, r: TUNE.veinR, budget: 0, total: 1, t: 2.5, royal: false };
   const veinArg = { x: 0, y: 0, z: 0, r: 1, on: false, color: '#ffffff' };
@@ -259,29 +260,33 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     unit.U = U; unit.H = H; unit.M = M; unit.E = E; refresh(); preview();
     return true;
   }
-  function achCount() { let n = 0; for (const a of state.achievements) if (a.done) n++; return n; }
+  function achCount() { stars.sync(); return stars.percent; } // percent of extra income from all achievements and stars
 
   function describe() {
     const T = TUNE, U = state.upgrades;
     const set = (id, value, next, unit, note) => {
       const u = U[id], l = up[id]; u.level = l; u.star = starOf(l); u.from = u.star * STAR; u.goal = u.from + STAR; u.lgCost = lgPrice(UP[id], l); u.cost = priceOf(UP[id], l, unit.U); u.value = value; u.next = next; u.unit = unit; u.note = note; u.open = bestLayer >= (UP[id].opens || 0);
     };
-    const pct = v => '%' + Math.round(v * 100), times = l => (l < 2 ? tenth(10 ** l) : 'x' + fmtLg(l)), S = id => starOf(up[id] + 1) * L2;
-    set('scoop', fmtLg(D.lgCap), fmtLg(D.lgCap - lgCard('scoop', T.capGrow) + lgCard('scoop', T.capGrow, up.scoop + 1)), 'taşıma', 'Her seferde daha çok maden');
+    const pct = (v, d = 0) => '%' + (v * 100).toFixed(d).replace('.', ','), times = l => (l < 2 ? tenth(10 ** l) : 'x' + fmtLg(l)), S = id => starOf(up[id] + 1) * L2;
+    // a level must be seen to help: when two values read alike, percentages get more digits and factors show what the level adds
+    const two = (a, b) => { let d = 0; while (d < 4 && pct(a, d) === pct(b, d)) d++; return [pct(a, d), pct(b, d)]; };
+    const adds = g => { const v = Math.expm1(g * Math.LN10); return '+' + pct(v, clamp((v >= 0.01) - Math.floor(Math.log10(v * 100)), 0, 12)); };
+    const grow = (id, f, a, b, unit, note) => { const x = f(a), y = f(b); set(id, x, x === y && b > a ? adds(b - a) : y, unit, note); };
+    grow('scoop', fmtLg, D.lgCap, D.lgCap - lgCard('scoop', T.capGrow) + lgCard('scoop', T.capGrow, up.scoop + 1), 'taşıma', 'Her seferde daha çok maden');
     const hand = l => Math.max(0, l - T.craneTop) * Math.log10(T.craneHand) + starOf(l) * L2;
-    if (up.crane >= T.craneTop) set('crane', times(hand(up.crane)), times(hand(up.crane + 1)), 'gelir', 'Vinç son hızda. Artık her seviyede elle taşıdığın yük daha çok para eder');
+    if (up.crane >= T.craneTop) grow('crane', times, hand(up.crane), hand(up.crane + 1), 'gelir', 'Vinç son hızda. Artık her seviyede elle taşıdığın yük daha çok para eder');
     else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'hız', 'Daha hızlı taşır, daha hızlı kazar');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
     const hold = l => Math.log10(1 + T.armorCool * l) + starOf(l) * L2;
-    if (up.armor >= 40) set('armor', times(hold(up.armor)), times(hold(up.armor + 1)), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
-    else set('armor', pct(1 - 10 ** -hold(up.armor)), pct(1 - 10 ** -hold(up.armor + 1)), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
+    if (up.armor >= 40) grow('armor', times, hold(up.armor), hold(up.armor + 1), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
+    else set('armor', ...two(1 - 10 ** -hold(up.armor), 1 - 10 ** -hold(up.armor + 1)), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     state.model = model();
     const crew = l => Math.max(0, l - robotMax()) * Math.log10(T.model) + starOf(l) * L2;
-    if (up.robots >= robotMax()) set('robots', times(crew(up.robots)), times(crew(up.robots + 1)), 'güç', 'Platform doldu. Artık her alımda bütün ekip bir üst modele geçer');
+    if (up.robots >= robotMax()) grow('robots', times, crew(up.robots), crew(up.robots + 1), 'güç', 'Platform doldu. Artık her alımda bütün ekip bir üst modele geçer');
     else set('robots', String(D.robots), String(D.robots + 1), 'robot', 'Kendi kendine maden taşır');
-    set('belt', fmtLg(D.lgCarry), fmtLg(D.lgCarry - lgCard('belt', T.robotGrow) + lgCard('belt', T.robotGrow, up.belt + 1)), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
-    set('refinery', 'x' + fmtLg(lgCard('refinery', T.refGrow)), 'x' + fmtLg(lgCard('refinery', T.refGrow, up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
-    const soft = (id, unit, note) => set(id, times(lgSoft(id, 0.1)), times(lgSoft(id, 0.1, up[id] + 1)), unit, note);
+    grow('belt', fmtLg, D.lgCarry, D.lgCarry - lgCard('belt', T.robotGrow) + lgCard('belt', T.robotGrow, up.belt + 1), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
+    grow('refinery', l => 'x' + fmtLg(l), lgCard('refinery', T.refGrow), lgCard('refinery', T.refGrow, up.refinery + 1), 'değer', 'Her maden daha pahalıya satılır');
+    const soft = (id, unit, note) => grow(id, times, lgSoft(id, 0.1), lgSoft(id, 0.1, up[id] + 1), unit, note);
     soft('storm', 'hortum', 'Lav Hortumu daha çok kazandırır'); soft('vein', 'damar', 'Parlayan damarlar daha çok para eder'); soft('focus', 'kusursuz', 'Kusursuz yükün ödülü büyür'); soft('luck', 'sandık', 'Sandıklardan daha çok para çıkar');
     // the tree: every open ring, and the way to the next one
     let open = 1; const sum = r => ringIds(r).reduce((n, id) => n + (tree[id] || 0), 0); while (sum(open - 1) >= ringNeed(open - 1)) open++;
@@ -289,7 +294,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     for (let r = 0; r < open; r++) for (const id of ringIds(r)) {
       const n = nodeOf(id), l = tree[id] || 0, q = state.tree[id] ||= {}; q.level = l; q.star = starOf(l); q.from = q.star * STAR; q.goal = q.from + STAR; q.lgCost = lgPrice(n, l); q.cost = priceOf(n, l, unit.E);
       const early = n.top && l < n.top, v = m => (early ? (id === 'crew' ? String(m) : id === 'chain' ? `+${m} sn` : id === 'cool' ? pct(1 - 0.93 ** m) : pct(id === 'arcane' ? 1 - bounded(n, m) : 1 + bounded(n, m))) : times(lgNode(n, m)));
-      q.value = v(l); q.next = early && l + 1 > n.top ? times(lgNode(n, l + 1)) : v(l + 1); q.unit = early ? UNIT[id] : UNIT[n.kind];
+      q.value = v(l); q.next = early && l + 1 > n.top ? times(lgNode(n, l + 1)) : v(l + 1); q.unit = early ? UNIT[id] : UNIT[n.kind]; if (!early && q.next === q.value) q.next = adds(lgNode(n, l + 1) - lgNode(n, l));
     }
     state.armorNeed = needArmor() && (state.cleared || state.progress > 0.4) ? below().armor : null;
   }
@@ -645,29 +650,34 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
 
   // ---------- daily tasks ----------
+  // The first three of a day keep the streak. After them come extra sets (daily.n counts the finished sets of today), a little harder and better paid each time.
+  const extraSet = today => (daily.last === today ? Math.max(1, daily.n || 0) : 0), daySum = row => treeU(dailyEssence(row, L.lgEssence));
+  function newTasks(today, set) { daily.t = dailyTasks(today, { days: L.dailies, set, used: id => L[id] > 0 }).map(t => ({ ...t, base: L[t.id] || 0, done: false })); }
   function stepDaily() {
-    const today = dayKey(now());
-    if (daily.d !== today) { daily.d = today; daily.t = dailyTasks(today).map(t => ({ ...t, base: L[t.id] || 0, done: false })); }
+    const today = dayKey(now()), fresh = daily.d !== today;
+    if (fresh) { daily.d = today; daily.n = 0; }
+    let set = extraSet(today);
+    if (fresh || daily.t.every(t => t.done)) newTasks(today, set);
     let n = 0, won = false;
     for (const t of daily.t) {
       if (!t.done && (L[t.id] || 0) - t.base >= t.goal && state.phase !== 'title') {
-        t.done = won = true; const v = Math.max(1, Math.round(chestBase() * TUNE.taskPay)); earn(v, 'bonus');
-        sfx('achievement', 0.8); UI.toast(`Günün görevi tamam: ${dailyText(t.id, t.goal)}. +${coin(v)}`, 'win');
+        t.done = won = true; const v = Math.max(1, Math.round(chestBase() * TUNE.taskPay * setPay(L.dailies, set))); earn(v, 'bonus');
+        sfx('achievement', 0.8); UI.toast(DAY.done(set, dailyText(t.id, t.goal), coin(v)), 'win');
       }
       if (t.done) n++;
     }
     if (won && n === daily.t.length) {
-      daily.streak = daily.last === dayBefore(today) ? daily.streak + 1 : 1; daily.last = today; L.dailies++; L.dailyBest = Math.max(L.dailyBest, daily.streak);
-      const e = dailyEssence(daily.streak); giveEssence(treeU(lg(e)));
-      fx.confetti(); sfx('survive'); UI.banner('Günün görevleri bitti!', `+${e} Magma Özü. Yarın yenileri gelir`, 'win', 3.4);
+      if (!set) { daily.streak = daily.last === dayBefore(today) ? daily.streak + 1 : 1; daily.last = today; L.dailies++; L.dailyBest = Math.max(L.dailyBest, daily.streak); }
+      const e = daySum(set ? 1 : daily.streak); giveEssence(e);
+      fx.confetti(); sfx('survive'); UI.banner(set ? DAY.extra : DAY.all, set ? DAY.extraSub(essence(e)) : DAY.allSub(essence(e), daily.streak), 'win', 3.4);
+      daily.n = set = set + 1; newTasks(today, set); n = 0;
     }
     if (won) { afford(); save(); }
     const alive = daily.last === today || daily.last === dayBefore(today), s = state.daily;
-    s.tasks = daily.t.map(t => ({ text: dailyText(t.id, t.goal), have: Math.min(t.goal, Math.max(0, t.done ? t.goal : (L[t.id] || 0) - t.base)), goal: t.goal, done: t.done }));
-    s.done = n; s.all = n === daily.t.length; s.streak = alive ? daily.streak : 0; s.reward = dailyEssence(s.all ? s.streak : s.streak + 1);
+    s.tasks = daily.t.map(t => ({ id: t.id, text: dailyText(t.id, t.goal), have: Math.min(t.goal, Math.max(0, t.done ? t.goal : (L[t.id] || 0) - t.base)), goal: t.goal, done: t.done }));
+    s.done = n; s.set = set; s.all = set > 0; s.streak = alive ? daily.streak : 0; s.reward = daySum(set ? 1 : s.streak + 1);
+    const first = s.streak + 1; s.next = [0, 1, 2, 3].map(i => ({ day: first + i, e: daySum(first + i) })); // what the next days in a row are worth
   }
-  // 1 a day, 2 from the third day in a row, 3 from the seventh
-  const dailyEssence = n => (n >= 7 ? 3 : n >= 3 ? 2 : 1);
 
   // ---------- vein ----------
   function stepVein(dt) {
@@ -1111,7 +1121,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     Object.assign(s, {
       v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: whole(purse, unit.U), essence: whole(state.essence, unit.E), runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics],
       up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: whole(sum, unit.U), runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, bestWin,
-      ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last },
+      ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last, n: daily.n || 0 },
     });
     for (const k of SKILLS) s.cd[k.id] = state.skills[k.id].cd;
     Object.assign(s, pw.save());
@@ -1123,15 +1133,16 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     settleAll(); clearHazards(); resetRun(); cineCb = null; cineEnd = 0; owed = 0;
     unit.E = 0; if (s.big) { unit.U = s.big.u; unit.E = s.big.e; s.money = s.big.m; s.runEarned = s.big.r; s.essence = s.big.s; }
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
-    runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; clicks = early = 0;
+    runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; endId = ''; endT = 6; clicks = early = 0;
     Object.assign(up, s.up); Object.assign(tree, s.tree); for (const k of LIFE) L[k] = fin(s.life[k], 0);
     L.lgEarned = Math.max(L.lgEarned, lg(L.earned)); L.lgDelivery = Math.max(L.lgDelivery, lg(L.bestDelivery)); L.lgEssence = Math.max(L.lgEssence, lg(L.essenceTotal)); // saves from before these had a logarithm
     ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); state.relics = [...ev.relics];
     setRoad(); setFresh();
     for (const a of state.achievements) a.done = s.ach.includes(a.id);
+    stars.reset();
     for (const k of SKILLS) state.skills[k.id].cd = s.cd[k.id];
     Object.assign(state.settings, s.settings); audio.setMusic(state.settings.music); audio.setSfx(state.settings.sfx);
-    refresh(); fit(); applyLayer(s.cleared ? Math.max(s.remaining, 0) : s.remaining, true); anger = s.anger; pw.load(s); refresh(); fit(); preview(); stats(); game.savedAt = s.t; stepDaily();
+    refresh(); fit(); applyLayer(s.cleared ? Math.max(s.remaining, 0) : s.remaining, true); anger = s.anger; pw.load(s); stars.quiet(); refresh(); fit(); preview(); stats(); game.savedAt = s.t; stepDaily();
     return true;
   }
   function away(sec) {
@@ -1163,14 +1174,22 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     s['Toplam kazanç'] = fmtLg(L.lgEarned); s['Bu turdaki kazanç'] = coin(runEarned); s['Oynama süresi'] = clock(L.playTime); s['Teslimat'] = fmt(L.deliveries);
     s['Kusursuz kepçe'] = fmt(L.perfects); s['En uzun kusursuz seri'] = fmt(L.bestStreak); s['En yüksek kombo'] = fmt(L.bestCombo); s['En büyük teslimat'] = fmtLg(L.lgDelivery);
     s['Kazılan damar'] = fmt(L.veins); s['Temiz atlatılan patlama'] = `${fmt(L.cleanEruptions)} / ${fmt(L.eruptions)}`; s['Tamir edilen robot'] = fmt(L.robotFixes); s['Vurulma sayısı'] = fmt(L.hits); s['Eriyen kepçe'] = fmt(L.overheats);
-    s['Volkan patlatma'] = fmt(state.runs); s['En hızlı bitiriş'] = bestWin ? clock(bestWin) : 'henüz yok'; s['Başarım bonusu'] = `+%${achCount()} kazanç`;
+    s['Volkan patlatma'] = fmt(state.runs); s['En hızlı bitiriş'] = bestWin ? clock(bestWin) : 'henüz yok'; s['Başarım bonusu'] = `+%${fmt(achCount())} kazanç`;
     s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest); s['Bulunan hazine'] = `${ev.relics.size} / ${COUNT}`; s['Yenilen bekçi'] = fmt(L.bosses);
   }
-  const achCtx = { L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; } };
+  const achCtx = {
+    L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; },
+    get zeros() { return zerosLg(L.lgEarned); }, get formTop() { return state.forms.length; }, get essence() { return Math.max(0, L.lgEssence); },
+  };
+  const stars = state.stars = createStars(achCtx, state.achievements);
   function checkAch() {
     let any = false;
     for (let i = 0; i < ACH.length; i++) if (!state.achievements[i].done && ACH[i][3](achCtx)) {
       state.achievements[i].done = any = true; sfx('achievement', 0.8); UI.toast(`Başarım: ${ACH[i][1]} (+%1 kazanç)`, 'win');
+    }
+    for (const w of stars.news()) {
+      any = true; if (w.gain) { sfx('achievement', 0.8); UI.toast(starText(w.title, w.star, w.gain), 'win'); }
+      if (w.star % 5 === 0) { fx.confetti(); UI.banner(...metalUp(w), 'win', 3); } // a row of five is full, the next metal begins
     }
     if (any) refresh();
   }
@@ -1192,9 +1211,23 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (tut === 7 && !state.erupting) tut = 8;
     if (tut >= 5 && L.robotFixes === 0) for (const r of robots) if (r.down) { s = 'robot'; tutAt(r.x, r.y + 1.4, r.z); break; }
     if (introT > 0) introT -= dt; else if ((!s || s === 'chest' || s === 'vein') && state.ult.ready && L.ults === 0 && !state.erupting) s = 'ult'; // the chest waits, and the tornado digs it up too
+    if (!s && tut >= 8 && introT <= 0 && !state.erupting && !state.danger) s = endless(dt);
     if (lessonT > 0 && !(state.erupting && lesson !== 'late')) { lessonT -= dt; if (lesson === 'more' && state.lowered && state.fill > 0.5) lessonT = 0; if (lesson === 'hold' && state.fill > 0.3) lessonT = 0; if (lessonT > 0) s = lesson; if (lesson === 'hold') tutAt(pile.x, pile.y, pile.z); }
     show(s);
   }
+  // The things without an end, each explained once, the first time it matters. `tut` goes on past 8 with one bit for each, so the save needs no new field.
+  const ENDLESS = [
+    [1, 'star', () => { for (const id in state.upgrades) { const u = state.upgrades[id]; if (u.goal > 0 && u.level > 0 && u.goal - u.level <= 3) { state.tutCard = id; return true; } } return false; }],
+    [2, 'ring', () => state.treeOpen > 1],
+    [4, 'stars', () => stars.total >= 12],
+  ];
+  function endless(dt) {
+    if ((endT -= dt) > 0) { if (endId === 'star' && !ENDLESS[0][2]()) { endT = 30; endId = ''; } return endId || null; }
+    if (endId) { endId = ''; endT = 30; return null; } // a pause before the next one
+    for (const [bit, id, when] of ENDLESS) if (!((tut - 8) & bit) && when()) { tut += bit; endId = id; endT = 9; return id; }
+    endT = 0.5; return null;
+  }
+  let endId = '', endT = 6;
   const pile = { x: FLD.cx, y: 2, z: FLD.cz };
   // answers a mistake where it happens; each one a few times at most
   function teach(id, sec) { if (state.phase !== 'play' || L.playTime > 900 || (lessonN[id] || 0) >= 3) return; lessonN[id] = (lessonN[id] || 0) + 1; lesson = id; lessonT = sec; }

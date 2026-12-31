@@ -64,3 +64,25 @@ test('a relay that never answers does not hold back the list', async () => {
   assert.equal(b.board('earned').rows[0]?.name, 'Hızlı'); assert.equal(b.state.status, 'updating');
   await all; assert.equal(b.state.status, 'ready');
 });
+
+// ---- since 2.1: no ceiling
+const deepS = (z, layer, play) => ({ earned: 10 ** Math.min(300, z), lg: z, play, best: 1500, layer });
+test('earnings past 1e308 and any layer keep their order', async () => {
+  const net = { a: relay() }, w = 3600, who = [['Bin', deepS(1000, 900, 400 * w)], ['Az', deepS(290, 250, 60 * w)], ['Çok', deepS(5123.5, 4100, 2000 * w)], ['Yeni', S(5000)], ['Kıl', deepS(5123.6, 4099, 2000 * w)]];
+  let last; for (const [n, s] of who) { last = player(net, s); assert.equal(await last.r.join(n), ''); } await last.r.refresh();
+  assert.deepEqual(last.r.board('earned').rows.map(r => r.name), ['Kıl', 'Çok', 'Bin', 'Az', 'Yeni']); assert.deepEqual(last.r.board('deep').rows.map(r => r.name).slice(0, 3), ['Çok', 'Kıl', 'Bin']);
+  const top = last.r.board('earned').rows[0]; assert.equal(top.lg, 5123.6); assert.equal(top.deep, 4099); assert.ok(Number.isFinite(top.earned));
+});
+test('a claim faster than anyone can play is not believed', async () => {
+  const net = { a: relay() }, x = player(net, deepS(9e6, 8e6, 3600)); await x.r.join('Hile'); await x.r.refresh(); const r = x.r.board('earned').rows[0]; assert.ok(r.lg < 400 && r.deep < 100, r.lg + ' ' + r.deep);
+});
+test('the best survives a reload past 1e308', async () => {
+  const net = { a: relay() }, x = player(net, deepS(4000, 3000, 4e6)); await x.r.join('Can'); const again = player(net, S(7, 4e6), x.mem, x.time); x.time.t += 500; await again.r.submit(true); await again.r.refresh(); assert.equal(again.r.board('earned').rows[0].lg, 4000);
+});
+test('a relay that hands out a hundred at a time still gives the whole list', async () => {
+  const net = { a: relay() }, time = { t: 1.8e9 }; for (let i = 0; i < 130; i++) { time.t += i % 3; await player(net, S(100 + i), memory(), time).r.join('Oyuncu ' + i); }
+  const all = [...net.a.db.values()].sort((a, b) => b.created_at - a.created_at); let asked = 0;
+  const paged = u => { const ws = { close() {}, send(t) { const m = JSON.parse(t); if (m[0] !== 'REQ') return; asked++; setTimeout(() => { for (const e of all.filter(e => e.created_at <= (m[2].until ?? Infinity)).slice(0, 100)) ws.onmessage({ data: JSON.stringify(['EVENT', 's', e]) }); ws.onmessage({ data: '["EOSE","s"]' }); }, 1); } }; setTimeout(() => ws.onopen(), 1); return ws; };
+  const o = createRank({ getScore: () => S(1), relays: ['p'], socket: paged, store: memory, clock: () => time.t }); await o.refresh();
+  assert.equal(o.board('earned').total, 130); assert.equal(o.board('earned').rows.length, 100); assert.equal(o.board('earned', '', 200).rows.length, 130); assert.ok(asked <= 5, 'asked ' + asked);
+});

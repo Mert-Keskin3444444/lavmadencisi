@@ -12,6 +12,8 @@ export const MODES = [1, 10, 100, 'next', 'max'];
 const NAMES = { 1: 'x1', 10: 'x10', 100: 'x100', next: icon('star'), max: 'MAX' };
 const SAYS = { 1: t('Birer birer al', 'Buy one at a time'), 10: t('Onar onar al', 'Buy ten at a time'), 100: t('Yüzer yüzer al', 'Buy a hundred at a time'), next: t('Sıradaki yıldıza kadar al', 'Buy up to the next star'), max: t('Paran yettiği kadar al', 'Buy as many as you can afford') };
 export const STARS = ['#e79a5c', '#cfdcf2', '#ffd23f', '#4fe596', '#63d3ff', '#b88cff', '#ff5f86', '#ff8a2a']; // bronze, silver, gold, emerald, ice, violet, ruby, sun; then around again with a second rim
+// a small card has room for one word
+const SHORT = { armor: t('Zırh', 'Armor'), belt: t('Motor', 'Motor'), storm: t('Hortum', 'Tornado'), vein: t('Damar', 'Veins'), focus: t('Kusursuz', 'Perfect'), luck: t('Sandık', 'Chests') };
 // every digit up to a million, short after that
 export const level = (n) => (n < 1000 ? String(n) : n < 1e6 ? String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, EN ? ',' : '.') : fmt(n));
 
@@ -33,7 +35,7 @@ export function createCards(ctx, juice, { shake, pop }) {
   UPGRADES.forEach((u, i) => {
     const b = el('button', 'card', `<span class="cd-glow"></span><span class="cd-ic">${icon(u.id === 'storm' ? 'tornado' : u.id)}</span><span class="cd-tx"><span class="cd-nm">${u.name}</span><span class="cd-l2"><span class="cd-lv"></span><span class="cd-st">${icon('star')}<b></b></span></span></span><span class="cd-v"><span class="v0"></span>${icon('arrow')}<span class="v1"></span><span class="vu"></span></span><span class="cd-g"><span class="track"><span class="fillb"></span></span><span class="cd-k"></span><span class="cd-gn"></span></span><span class="cost"><span class="co-n"></span><span class="co-k"></span></span>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}<span class="need"></span><span class="cd-w"></span><span class="cd-sh"><i></i></span><span class="cd-up"></span>`);
     const q = (c) => b.querySelector(c);
-    const c = cd[u.id] = { b, u, lv: q('.cd-lv'), v0: q('.v0'), v1: q('.v1'), vu: q('.vu'), v: q('.cd-v'), cn: q('.co-n'), ck: q('.co-k'), need: q('.need'), ic: q('.cd-ic'), w: q('.cd-w'), up: q('.cd-up'), glow: q('.cd-glow'), st: q('.cd-st'), sn: q('.cd-st b'), f: q('.fillb'), gn: q('.cd-gn'), k: q('.cd-k'), sh: q('.cd-sh i'), level: -1, star: -1, can: false };
+    const c = cd[u.id] = { b, u, nm: q('.cd-nm'), lv: q('.cd-lv'), v0: q('.v0'), v1: q('.v1'), vu: q('.vu'), v: q('.cd-v'), cn: q('.co-n'), ck: q('.co-k'), need: q('.need'), ic: q('.cd-ic'), w: q('.cd-w'), up: q('.cd-up'), glow: q('.cd-glow'), st: q('.cd-st'), sn: q('.cd-st b'), f: q('.fillb'), gn: q('.cd-gn'), k: q('.cd-k'), sh: q('.cd-sh i'), level: -1, star: -1, can: false };
     list.push(c);
     b.addEventListener('pointerdown', (e) => { if (e.button > 0) return; hold = u.id; holdT = 0.38; holdN = 0; buy(u.id); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (hold === u.id) hold = null; });
@@ -69,18 +71,19 @@ export function createCards(ctx, juice, { shake, pop }) {
     const k = 2 ** Math.min(n, 60); cls(c.up, 'two', true); txt(c.up, 'x' + (k < 1e4 ? k : fmt(k))); rise(c.up, 1000);
   }
 
+  let tight = 0; // 0 roomy card, 1 small, 2 smallest
   // the price of what one press buys: as many levels as the money allows, one at the least
   const price = (id, st) => { const m = MODES[modeI]; if (m !== 1) return actions.quote(id, m); one.cost = st.cost; return one; }, one = { n: 1, cost: 0 };
   // written from its power of ten: next to a very large purse the plain number of an old card would round to 0
-  const tag = (u, st, p) => { const l = lgSum(u, st.level, p.n); return l < 15 ? coin(p.cost) : fmtLg(l); };
+  const tag = (u, st, p) => { const l = lgSum(u, st.level, p.n), x = l < 15 ? coin(p.cost) : fmtLg(l); return tight && x.length > 9 ? x.replace(/([.,]\d)\d/, '$1') : x; };
 
-  let shown = 0, tight = 0;
+  let shown = 0;
   function update(s) {
     let n = 0, free; for (const c of list) if (!c.b._c_soon) n++;
     free = 6 - n; for (const c of list) cls(c.b, 'gone', c.b._c_soon && free-- <= 0); // the first six keep their place, later ones take none until they open
     if ((n = Math.max(6, n)) !== shown) { shown = n; box.style.setProperty('--n', n); box.style.setProperty('--h', Math.ceil(n / 2)); cls(box, 'many', n > 6); ctx.lay++; }
     const w = ctx.big || ctx.tall && n < 7 ? 999 : ctx.w / (ctx.tall ? Math.ceil(n / 2) : n), how = w < 72 ? 2 : w < 127 ? 1 : 0; // small cards write 300K instead of 300.000, the smallest only the number
-    if (tight !== how) { tight = how; for (const c of list) c.level = -1; }
+    if (tight !== how) { tight = how; for (const c of list) { c.level = -1; txt(c.nm, tight && SHORT[c.u.id] || c.u.name); } }
     const up = [], fit = ((ctx.w / ctx.em - (ctx.big ? 17 : 0)) / (ctx.big ? n : Math.ceil(n / 2)) - 3.1) / 0.57; // letters of "19,5K > 22K" that fit side by side; with more of them only the next value stays
     for (const id in cd) {
       const c = cd[id], st = s.upgrades?.[id]; if (!st) continue;
@@ -88,7 +91,7 @@ export function createCards(ctx, juice, { shake, pop }) {
         c.model = s.model;
         if (c.level >= 0 && st.level > c.level) { pop(c.b, 1.045); pop(c.ic, 1.3); }
         c.level = st.level; const l = tight && st.level >= 1e4 ? fmt(st.level) : level(st.level);
-        txt(c.lv, tight > 1 && !(id === 'robots' && s.model > 0) ? l : id === 'robots' ? (s.model > 0 ? `${tight ? 'M' : 'Model '}${level(s.model + 1)}` : t(`${l} adet`, `${l} owned`)) : st.level < (tight ? 1e3 : 1e4) ? t(`Sv. ${l}`, `Lv. ${l}`) : l);
+        txt(c.lv, tight > 1 && !(id === 'robots' && s.model > 0) ? l : id === 'robots' ? (s.model > 0 ? `${tight ? 'M' : 'Model '}${s.model < (tight ? 999 : 9999) ? level(s.model + 1) : fmt(s.model + 1)}` : t(`${l} adet`, `${l} owned`)) : st.level < (tight ? 1e3 : 1e4) ? t(`Sv. ${l}`, `Lv. ${l}`) : l);
       }
       bar(c.f, (st.level - st.from) / Math.max(1, st.goal - st.from), 60); if (c.goal !== st.goal) txt(c.gn, level(c.goal = st.goal));
       const star = st.star;

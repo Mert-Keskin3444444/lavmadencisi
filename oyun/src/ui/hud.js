@@ -2,7 +2,7 @@ import { SKILLS, MUTATORS, BOOSTS, layerAt } from '../config.js';
 import { el, txt, cls, attr, bar } from './dom.js';
 import { icon, VOLCANO_FACE } from './icons.js';
 import { fmt, pct } from './format.js';
-import { zeros } from '../numbers.js';
+import { unit, coin, essence, count, zerosLg } from '../numbers.js';
 import { createOrb } from './orb.js';
 import { createCards } from './cards.js';
 import { createBossBar } from './boss.js';
@@ -46,9 +46,9 @@ export function createHud(ctx, parent, open, juice) {
   const mk = (ic, label, fn, c = '') => { const b = el('button', 'ibtn ' + c, icon(ic)); b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', () => { ctx.click(); fn(); }); tr.append(b); return b; };
   if (ctx.rank) mk('rank', 'Sıralama', () => open.rank());
   const dl = mk('daily', 'Günün görevleri', () => open.daily(), 'wide day'), dlN = el('b', 'dl-n'); dl.append(dlN);
-  mk('trophy', 'Başarımlar', () => open.achievements(), 'wide');
+  const trophy = mk('trophy', 'Başarımlar', () => open.achievements(), 'wide');
   const fmB = mk('evolve', 'Makinenin evrimi', () => open.forms(), 'form');
-  mk('pause', 'Duraklat', () => open.pause());
+  const pauseB = mk('pause', 'Duraklat', () => open.pause());
 
   // ---- bottom
   const bottom = el('div', 'bottom');
@@ -99,7 +99,7 @@ export function createHud(ctx, parent, open, juice) {
   // newcomer has earned in total, and -1 for everyone who has been below the first layer: they see it all.
   const OPEN = { scoop: 1, crane: 30, armor: 75, robots: 110, refinery: 170 }, parts = [];
   const part = (e, when) => parts.push({ e, when, on: null });
-  for (const id in cd) part(cd[id].b, (s, f) => { const u = s.upgrades?.[id]; return u?.level > 0 || (u?.open != null ? u.open : id === 'belt' ? s.upgrades?.robots?.level > 0 || f > 2500 : f >= (OPEN[id] ?? 0)); });
+  for (const id in cd) part(cd[id].b, (s, f) => { const u = s.upgrades?.[id]; return u?.level > 0 || (cd[id].u.opens ? !!u?.open : id === 'belt' ? s.upgrades?.robots?.level > 0 || f > 2500 : f >= (OPEN[id] ?? 0)); });
   for (const id in sk) part(sk[id].b, (s, f) => (id === 'frost' ? f >= 200 || s.erupting : f === Infinity));
   part(pres, (s, f) => f === Infinity);
   part(modes, (s, f) => f >= 1200);
@@ -116,20 +116,21 @@ export function createHud(ctx, parent, open, juice) {
     }
   }
 
-  let shown = null, moneyT = 0, lastMoney = 0, spent = 0, spentT = 0, formI = -2, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
+  let shown = null, shownU = 0, moneyT = 0, lastMoney = 0, spent = 0, spentT = 0, formI = -2, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
   const mutIc = mut.querySelector('.mu-ic'), mutL = mut.querySelector('.c-l');
 
   function updMoney(s, dt) {
     const target = s.money || 0;
+    if (shownU !== unit.U) { const k = 10 ** (shownU - unit.U); if (shown !== null) shown = k < 1 ? shown * k : target; lastMoney = k < 1 ? lastMoney * k : target; spent = k < 1 ? spent * k : 0; shownU = unit.U; } // the money changed its unit, not its worth
     if (shown === null) shown = target;
     if (shown !== target) {
       const d = target - shown;
       shown = Math.abs(d) < Math.max(0.5, Math.abs(target) * 0.0004) ? target : shown + d * Math.min(1, dt * 9);
       if (d < 0 && target < shown * 0.98) shown = target + (shown - target) * Math.max(0, 1 - dt * 14);
     }
-    if ((moneyT -= dt) <= 0) { moneyT = 0.045; const t = fmt(shown, true); txt(mN, t); cls(money, 'long', t.length > 6); cls(money, 'xlong', t.length > 8); }
+    if ((moneyT -= dt) <= 0) { moneyT = 0.045; const t = coin(shown, true); txt(mN, t); cls(money, 'long', t.length > 6); cls(money, 'xlong', t.length > 8); }
     if (target < lastMoney) { spent += lastMoney - target; if (spentT <= 0) spentT = 0.18; }
-    if (spentT > 0 && (spentT -= dt) <= 0) { txt(mC, '-' + fmt(spent)); spent = 0; if (!ctx.reduced) mC.animate?.([{ transform: 'translateY(0) scale(.7)', opacity: 0 }, { transform: 'translateY(30%) scale(1.1)', opacity: 1, offset: 0.2 }, { transform: 'translateY(55%) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateY(130%) scale(.9)', opacity: 0 }], { duration: 760, easing: 'ease-out' }); }
+    if (spentT > 0 && (spentT -= dt) <= 0) { txt(mC, '-' + coin(spent)); spent = 0; if (!ctx.reduced) mC.animate?.([{ transform: 'translateY(0) scale(.7)', opacity: 0 }, { transform: 'translateY(30%) scale(1.1)', opacity: 1, offset: 0.2 }, { transform: 'translateY(55%) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateY(130%) scale(.9)', opacity: 0 }], { duration: 760, easing: 'ease-out' }); }
     lastMoney = target;
   }
   // the ore of a load lands in the box
@@ -146,13 +147,13 @@ export function createHud(ctx, parent, open, juice) {
   function updSlow(s) {
     updParts(s);
     txt(dlN, s.daily.all ? '✓' : `${s.daily.done}/${s.daily.tasks.length}`); cls(dl, 'alldone', s.daily.all);
-    txt(mS, s.moneyPerSec > 0 ? `+${fmt(s.moneyPerSec)} / sn` : 'Kaz ve kazan');
-    const z = zeros(s.earned || 0); cls(money, 'z', z >= 6); txt(mZ, `${z} sıfır`);
+    txt(mS, s.moneyPerSec > 0 ? `+${coin(s.moneyPerSec)} / sn` : 'Kaz ve kazan');
+    const z = zerosLg(s.lgEarned || 0); cls(money, 'z', z >= 6); txt(mZ, `${count(z)} sıfır`);
     if (autoOn !== !!s.settings.auto) { autoOn = !!s.settings.auto; cls(auto, 'on', autoOn); attr(auto, 'aria-checked', autoOn); }
     cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
     if (formI !== (s.form ?? -1) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); cls(ctx.root, 'has-form', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI); pop(fmB, 1.25); } }
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
-    txt(essB, fmt(s.essence || 0));
+    let eT = essence(s.essence || 0); if (!ctx.big && eT.length > 7) eT = eT.replace(/[.,]\d+/, ''); txt(essB, eT); cls(ess, 'long', eT.length > 3); cls(ess, 'xlong', eT.length > 6);
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
     if (mut._m !== s.mutator) {
       mut._m = s.mutator; const m = MUTATORS.find((x) => x.id === s.mutator);
@@ -169,10 +170,10 @@ export function createHud(ctx, parent, open, juice) {
 
     cards.update(s);
     cls(pres, 'ready', s.canPrestige);
-    txt(prL, s.canPrestige ? `+${fmt(s.essenceGain || 0)} Magma Özü` : 'Katman 3’te açılır');
+    const gT = essence(s.essenceGain || 0); txt(prL, s.canPrestige ? `+${gT}${gT.length > 4 ? ' Öz' : ' Magma Özü'}` : 'Katman 3’te açılır');
     txt(prV, s.canPrestige ? 'Güçlen, baştan başla' : 'Derine in, güçlen');
     txt(prC, s.canPrestige ? 'PATLAT' : 'KİLİTLİ');
-    attr(pres, 'aria-label', s.canPrestige ? `Volkanı patlat, ${fmt(s.essenceGain || 0)} Magma Özü kazan` : 'Volkanı patlat, Katman 3’te açılır');
+    attr(pres, 'aria-label', s.canPrestige ? `Volkanı patlat, ${essence(s.essenceGain || 0)} Magma Özü kazan` : 'Volkanı patlat, Katman 3’te açılır');
 
     for (const id in sk) {
       const k = sk[id], st = s.skills?.[id];
@@ -247,7 +248,7 @@ export function createHud(ctx, parent, open, juice) {
   }
 
   return {
-    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres, orb,
+    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres, orb, ess, trophy, pause: pauseB,
     size() { orb.size(); sizeCombo(); },
     gain(text) { gain = text; gainAt = performance.now(); },
     stopHold() { cards.stop(); },
