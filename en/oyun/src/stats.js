@@ -1,7 +1,8 @@
 // Anonymous daily counts for the owner's private panel: 'z' = opened the site, 'o' = started playing.
 // The browser itself remembers that it was counted today, so no visitor number ever leaves the device.
 import { RELAYS, STAT, STAT_TAG, STAT_D, dayOf, seal, skew } from './live.common.js';
-export const ours = () => location.hostname === 'mert-keskin3444444.github.io' || /[?&]live\b/.test(location.search);
+const HOSTS = ['mert-keskin3444444.github.io']; // our addresses, see tools/adres.mjs
+export const ours = () => HOSTS.includes(location.hostname) || /[?&]live\b/.test(location.search);
 const busy = new Set();
 
 export async function count(what) {

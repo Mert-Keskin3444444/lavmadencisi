@@ -41,6 +41,7 @@ async function yaz(en) {
 <html lang="${t('tr', 'en')}">
 <head>
 <meta charset="utf-8">
+<script src="${p}oyun/src/tasi.js"></script>
 <title>${baslik}</title>
 <meta name="description" content="${ozet}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
