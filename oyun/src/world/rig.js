@@ -51,7 +51,7 @@ export function createRig(camera, post, lava) {
   const P = V3(), L = V3(), v = V3(), w = V3(), at = V3(), A = V3(), rP = V3(), rL = V3(), vP = V3(), vL = V3(), oP = V3(), oL = V3(), tP = V3(), tL = V3(), aim = V3(), hill = new T.Vector3(F.cx, 1, F.cz);
   const box = (x, y, z, a, b, c, o) => { for (const i of [-1, 1]) for (const j of [0, 1]) for (const k of [-1, 1]) o.push(new T.Vector3(x + i * a, y + j * b, z + k * c)); return o; };
   const seen = [[-9.5, 0, 1.5], [-9.2, 0, 4], [10, 0, 1.5], [10.9, 1.6, 6], [10, 0, -3], [-9.5, 0, -3]].map((a) => new T.Vector3(...a)), foe = box(F.cx, 0, -7.8, 6.5, 9, .8, []); for (const [x, y, z] of [[-8.4, 0, F.cz], [4, 0, F.cz], [F.cx, 0, 6.8], [H.x + 1.9, H.y, H.z], [H.x, .8, 5.6]]) foe.push(new T.Vector3(x, y, z));
-  let trauma = 0, allow = 1, calm = false, px = 0, py = 0, sx = 0, sy = 0, asp = 1.78, cine = null, shot = null, bossOn = 0, bk = 0, bv = 0, rf = 0, vf = 0, rr = 0, vr = 0, free = 0, oF = 0, tF = 0, tR = 0, oR = 0, hitK = 0, hitT = 1, age = 0, prev = 0, side = 1;
+  let trauma = 0, allow = 1, calm = false, px = 0, py = 0, sx = 0, sy = 0, asp = 1.78, cine = null, shot = null, bossOn = 0, duelOn = false, stormOn = false, bk = 0, bv = 0, rf = 0, vf = 0, rr = 0, vr = 0, free = 0, oF = 0, tF = 0, tR = 0, oR = 0, hitK = 0, hitT = 1, age = 0, prev = 0, side = 1;
 
   // moves the camera back and sideways along a fixed direction until all points just fill the given window (in -1..1)
   function fit(o, dir, f, pts, x0, x1, y0, y1) {
@@ -68,7 +68,8 @@ export function createRig(camera, post, lava) {
   const handOver = () => { free = 1; };
   const endShot = () => { const s = shot; if (!s) return; shot = null; const f = s.done; s.done = null; f?.(); };
   const cam = {
-    boss(on) { bossOn = on ? 1 : 0; },
+    boss(on) { duelOn = !!on; bossOn = duelOn ? 1 : stormOn ? .5 : 0; },
+    storm(on) { stormOn = !!on; cam.boss(duelOn); }, // half way to that framing: while the tornado runs the scoop hangs so high that the panels would cover it
     play(name, p, sec, done) {
       const o = ORBIT[name] || (name === 'arrive' ? { d: 3.2 } : name === 'ult' ? ULT : null); if (!o || cine) { done?.(); return; }
       const old = shot; shot = null; if (old || free) handOver();
