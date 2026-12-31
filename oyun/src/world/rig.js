@@ -47,7 +47,8 @@ gl_FragColor=vec4(c,1.);
 }
 
 export function createRig(camera, post, lava) {
-  const V3 = () => new T.Vector3(), play = { p: new T.Vector3(...POS.camera.pos), l: new T.Vector3(...POS.camera.look), f: POS.camera.fov }, duel = { p: V3(), l: V3(), f: POS.camera.fov }, pit = throat(lava.col.parent);
+  const V3 = () => new T.Vector3(), play = { p: new T.Vector3(...POS.camera.pos), l: new T.Vector3(...POS.camera.look), f: POS.camera.fov }, duel = { p: V3(), l: V3(), f: POS.camera.fov }, pit = throat(lava.col.parent); pit.userData.soon = true; // the flight into the mine may begin the moment the game opens
+ 
   const P = V3(), L = V3(), v = V3(), w = V3(), at = V3(), A = V3(), rP = V3(), rL = V3(), vP = V3(), vL = V3(), oP = V3(), oL = V3(), tP = V3(), tL = V3(), aim = V3(), hill = new T.Vector3(F.cx, 1, F.cz);
   const box = (x, y, z, a, b, c, o) => { for (const i of [-1, 1]) for (const j of [0, 1]) for (const k of [-1, 1]) o.push(new T.Vector3(x + i * a, y + j * b, z + k * c)); return o; };
   const seen = [[-9.5, 0, 1.5], [-9.2, 0, 4], [10, 0, 1.5], [10.9, 1.6, 6], [10, 0, -3], [-9.5, 0, -3]].map((a) => new T.Vector3(...a)), foe = box(F.cx, 0, -7.8, 6.5, 9, .8, []); for (const [x, y, z] of [[-8.4, 0, F.cz], [4, 0, F.cz], [F.cx, 0, 6.8], [H.x + 1.9, H.y, H.z], [H.x, .8, 5.6]]) foe.push(new T.Vector3(x, y, z));

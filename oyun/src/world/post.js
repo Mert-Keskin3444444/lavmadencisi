@@ -125,7 +125,7 @@ void main(){vec2 c=texture2D(t,u).rg;float W=1.,s=c.x;for(int i=0;i<4;i++){vec2 
       const f = api.flash.value; fv.value += (fever - fv.value) * Math.min(1, dt * 9); if (!fever && fv.value < .003) fv.value = 0; if (fv.value) fc.value.copy(U.uLavaB.value).lerp(warmC, .55).multiplyScalar(1.5);
       if (hitK > 0) { hitT += dt; const a = hitK * Math.pow(Math.max(0, 1 - hitT / .38), 2.2); if (a > f.w) f.set(hitC.r, hitC.g, hitC.b, a); if (hitT > .38) hitK = 0; }
     },
-    target: () => (low ? null : hdr), anyTarget: () => mips[0], passes: [[first], [down], [upM], [smear], [beam], [glue], [lens], [shade], [soft], [plain, true], [rich, true]], // true: draws to the screen
+    target: () => (low ? null : hdr), anyTarget: () => mips[0], passes: [[first], [down], [upM], [smear, false, 'high'], [beam, false, 'high'], [glue, false, 'high'], [lens, false, 'high'], [shade, false, 'high'], [soft, false, 'high'], [plain, true, 'medium'], [rich, true, 'high']], // material, drawn to the screen, only used in this quality (high stands for ultra too)
     setQuality(q) { low = q === 'low' || !ok; HQ = q === 'high' || q === 'ultra'; if (!low) alloc(HQ ? 4 : 2, HQ); },
     resize(w, h, pr) {
       W = Math.max(2, Math.floor(w * pr)); H = Math.max(2, Math.floor(h * pr)); asp.value = w / h; un.shp.value = pr < Math.min(1.5, globalThis.devicePixelRatio || 1) - .01 ? .35 : 0; if (hdr) hdr.setSize(W, H); let a = W, c = H; const half = (n) => Math.max(2, n >> 1);
@@ -148,6 +148,6 @@ void main(){vec2 c=texture2D(t,u).rg;float W=1.,s=c.x;for(int i=0;i<4;i++){vec2 
       if (HQ) pass(glue, air[0].texture, mips[1], false);
       un.b.value = mips[1].texture; un.tm.value = t; un.px.value.set(1 / W, 1 / H); un.heat.value.set(1.1 / H / asp.value, 1.1 / H); quad.material = HQ ? rich : plain; renderer.setRenderTarget(null); renderer.autoClear = true; quad.render(renderer); renderer.autoClear = auto;
     },
-    warm() { if (low) return; tex.value = mips[1].texture; un.b.value = un.ao.value = un.ry.value = mips[1].texture; for (const m of [first, down, upM, smear, beam, glue]) { quad.material = m; renderer.setRenderTarget(mips[0]); quad.render(renderer); } quad.material = plain; renderer.setRenderTarget(null); quad.render(renderer); if (HQ) for (const m of [shade, soft, lens, rich]) { quad.material = m; quad.render(renderer); } },
+    warm(few) { if (low) return; tex.value = mips[1].texture; un.b.value = un.ao.value = un.ry.value = mips[1].texture; for (const m of [first, down, upM, ...(HQ || !few ? [smear, beam, glue, shade, soft, lens] : [])]) { quad.material = m; renderer.setRenderTarget(mips[0]); quad.render(renderer); } renderer.setRenderTarget(null); for (const m of few ? [HQ ? rich : plain] : [plain, rich]) { quad.material = m; quad.render(renderer); } }, // few: only those of this quality. A pass drawn to the screen by mistake would be compiled a second time
   });
 }

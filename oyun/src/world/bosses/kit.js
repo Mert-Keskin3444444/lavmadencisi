@@ -93,20 +93,22 @@ export class Sculpt {
 
   // ---------- packing ----------
   // every triangle joins the nearest of `cells` seeds: these are the pieces the body breaks into
-  build(cells = 84) {
+  build(cells) { const it = this.pack(cells); let s; do s = it.next(); while (!s.done); return s.value; }
+  // the same in small steps, for building during play
+  *pack(cells = 84) {
     const parts = this.parts; let n = 0; for (const p of parts) n += p.n; const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), ch = new Int16Array(n * 4), F = n / 3, cen = new Float32Array(F * 3), r = rng(this.seed * 7 + 3);
-    let o = 0; for (const p of parts) { pos.set(p.pos, o * 3); o += p.n; } for (let f = 0; f < F; f++) for (let q = 0; q < 3; q++) cen[f * 3 + q] = (pos[f * 9 + q] + pos[f * 9 + 3 + q] + pos[f * 9 + 6 + q]) / 3;
+    let o = 0; for (const p of parts) { pos.set(p.pos, o * 3); o += p.n; } yield; for (let f = 0; f < F; f++) for (let q = 0; q < 3; q++) cen[f * 3 + q] = (pos[f * 9 + q] + pos[f * 9 + 3 + q] + pos[f * 9 + 6 + q]) / 3;
     // occupancy grid for contact shadows between the parts
     const GX = 40, GY = 32, GZ = 32, S = .42, grid = new Uint8Array(GX * GY * GZ), cell = (x, y, z) => { const i = Math.floor(x / S + GX / 2), j = Math.floor((y + 1) / S), k = Math.floor(z / S + GZ / 2); return i < 0 || j < 0 || k < 0 || i >= GX || j >= GY || k >= GZ ? -1 : (k * GY + j) * GX + i; };
     for (let f = 0; f < F; f++) { const i = cell(cen[f * 3], cen[f * 3 + 1], cen[f * 3 + 2]); if (i >= 0 && grid[i] < 255) grid[i]++; }
     const solid = (x, y, z) => { const i = cell(x, y, z); return i >= 0 && grid[i] > 0 ? 1 : 0; };
-    const sd = []; for (let k = 0; k < cells; k++) { let bi = 0, bd = -1; for (let t = 0; t < 6; t++) { const f = Math.floor(r() * F), x = cen[f * 3], y = cen[f * 3 + 1], z = cen[f * 3 + 2]; let d = 1e9; for (const q of sd) d = Math.min(d, (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2); if (d > bd) { bd = d; bi = f; } } sd.push([cen[bi * 3], cen[bi * 3 + 1], cen[bi * 3 + 2], 0, 0, 0, 0, r()]); }
-    const own = new Uint8Array(F); for (let f = 0; f < F; f++) { let bd = 1e9, b = 0; for (let k = 0; k < cells; k++) { const q = sd[k], d = (q[0] - cen[f * 3]) ** 2 + (q[1] - cen[f * 3 + 1]) ** 2 + (q[2] - cen[f * 3 + 2]) ** 2; if (d < bd) { bd = d; b = k; } } own[f] = b; const q = sd[b]; q[3] += cen[f * 3]; q[4] += cen[f * 3 + 1]; q[5] += cen[f * 3 + 2]; q[6]++; }
+    yield; const sd = []; for (let k = 0; k < cells; k++) { let bi = 0, bd = -1; for (let t = 0; t < 6; t++) { const f = Math.floor(r() * F), x = cen[f * 3], y = cen[f * 3 + 1], z = cen[f * 3 + 2]; let d = 1e9; for (const q of sd) d = Math.min(d, (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2); if (d > bd) { bd = d; bi = f; } } sd.push([cen[bi * 3], cen[bi * 3 + 1], cen[bi * 3 + 2], 0, 0, 0, 0, r()]); }
+    const own = new Uint8Array(F); for (let f = 0; f < F; f++) { if (f % 400 === 0) yield; let bd = 1e9, b = 0; for (let k = 0; k < cells; k++) { const q = sd[k], d = (q[0] - cen[f * 3]) ** 2 + (q[1] - cen[f * 3 + 1]) ** 2 + (q[2] - cen[f * 3 + 2]) ** 2; if (d < bd) { bd = d; b = k; } } own[f] = b; const q = sd[b]; q[3] += cen[f * 3]; q[4] += cen[f * 3 + 1]; q[5] += cen[f * 3 + 2]; q[6]++; }
     o = 0; let hot = 0;
     for (const p of parts) {
       const s = p.s, e = s.e ?? 0, jit = s.j ?? .07; if (e > hot) hot = e;
       for (let i = 0; i < p.n; i += 3) {
-        const f = (o + i) / 3, x = cen[f * 3], y = cen[f * 3 + 1], z = cen[f * 3 + 2]; let nx = 0, ny = 0, nz = 0; for (let q = 0; q < 3; q++) { nx += p.nor[(i + q) * 3]; ny += p.nor[(i + q) * 3 + 1]; nz += p.nor[(i + q) * 3 + 2]; } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+        const f = (o + i) / 3; if (f % 120 === 0) yield; const x = cen[f * 3], y = cen[f * 3 + 1], z = cen[f * 3 + 2]; let nx = 0, ny = 0, nz = 0; for (let q = 0; q < 3; q++) { nx += p.nor[(i + q) * 3]; ny += p.nor[(i + q) * 3 + 1]; nz += p.nor[(i + q) * 3 + 2]; } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
         let ao = 0; if (s.ao !== 0 && !(e > .8)) { for (const [d, w] of [[.62, .34], [1.05, .3], [1.7, .22]]) { ao += w * solid(x + nx * d, y + ny * d, z + nz * d); ao += w * .4 * (solid(x + nx * d + ny * d * .5, y + ny * d + nz * d * .5, z + nz * d + nx * d * .5) + solid(x + nx * d - ny * d * .5, y + ny * d - nz * d * .5, z + nz * d - nx * d * .5)); } ao = Math.min(ao, 1.2) * .52 * (s.ao ?? 1); }
         const k = (1 - ao) * (1 + (r() - .5) * 2 * jit), q = sd[own[f]], m = q[6] || 1;
         for (let v = 0; v < 3; v++) {
@@ -117,7 +119,7 @@ export class Sculpt {
       o += p.n;
     }
     const g = new T.BufferGeometry(), set = (g, k, a, i, nrm) => g.setAttribute(k, new T.BufferAttribute(a, i, nrm)); set(g, 'position', pos, 3); set(g, 'normal', nor, 4, true); set(g, 'aCol', col, 4, true); set(g, 'aMat', mat, 4, true); set(g, 'skinIndex', si, 4); set(g, 'skinWeight', sw, 4, true); set(g, 'aCh', ch, 4, true); g.boundingSphere = new T.Sphere(new T.Vector3(0, 4, 0), 14);
-    let vg = null; if (this.veils.length) {
+    yield; let vg = null; if (this.veils.length) {
       n = 0; for (const p of this.veils) n += p.n; const P = new Float32Array(n * 3), N4 = new Int8Array(n * 4), C4 = new Uint8Array(n * 4), V4 = new Float32Array(n * 3), I4 = new Uint8Array(n * 4), W4 = new Uint8Array(n * 4); o = 0;
       for (const p of this.veils) { for (let i = 0; i < p.n; i++) { const t = o + i; for (let w = 0; w < 3; w++) { P[t * 3 + w] = p.pos[i * 3 + w]; N4[t * 4 + w] = clamp(p.nor[i * 3 + w], -1, 1) * 127; C4[t * 4 + w] = Math.sqrt(clamp(p.col[i * 3 + w])) * 255; } C4[t * 4 + 3] = clamp(p.s.a ?? .5) * 255; V4[t * 3] = p.uv ? p.uv[i * 2] : 0; V4[t * 3 + 1] = p.uv ? p.uv[i * 2 + 1] : 0; V4[t * 3 + 2] = (p.s.kind || 0) + (p.s.k ?? 0) * .1; const w1 = Math.round(p.sw[i] * 255); I4[t * 4] = p.si[i * 2]; I4[t * 4 + 1] = p.si[i * 2 + 1]; W4[t * 4] = 255 - w1; W4[t * 4 + 1] = w1; } o += p.n; }
       vg = new T.BufferGeometry(); set(vg, 'position', P, 3); set(vg, 'normal', N4, 4, true); set(vg, 'aCol', C4, 4, true); set(vg, 'aV', V4, 3); set(vg, 'skinIndex', I4, 4); set(vg, 'skinWeight', W4, 4, true); vg.boundingSphere = g.boundingSphere;
