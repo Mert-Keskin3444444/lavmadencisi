@@ -30,7 +30,7 @@ export function createEvents(g) {
 
   // ---------- the goal of the layer and its relic ----------
   function score(id, n = 1) { // n: how many more, or 0 to start over
-    if (goal.id !== id || state.phase !== 'play' || g.auto() && id !== 'boss') return;
+    if (goal.id !== id || id !== 'boss' && (state.phase !== 'play' || g.auto())) return; // a guardian falls in its own scene, and the autopilot may beat it too
     have = n ? Math.min(goal.n, have + n) : relics.has(layer) ? have : 0;
     if (n && have >= goal.n) win(); else if (n && !relics.has(layer)) g.sfx('combo', 0.5, 0.8 + 0.5 * have / goal.n);
   }
@@ -70,7 +70,7 @@ export function createEvents(g) {
     gas() { addGas(9); addGas(9); }, ghosts() { addGhost(8); addGhost(8); },
     spark() { for (let k = 0; k < 4; k++) after(k * 0.45, () => bolt(scoop.x + (rng() - 0.5), scoop.z + (rng() - 0.5), 1.4, 0.85)); },
   };
-  const bossHp = () => (14 + layer * 0.16) * (layer < g.bestLayer() ? 0.5 : 1);
+  const bossHp = () => (20 + layer * 0.16) * (layer < g.bestLayer() ? 0.5 : 1);
   let music = -1, raging = false; // how far the fight music has risen, in steps, so the mixer is not written to with every robot load
   function track() { const k = Math.round((1 - clamp(boss.hp / boss.max, 0, 1)) * 12) / 12; if (k !== music) { music = k; g.track?.(true, k); } if (!raging && boss.hp > 0 && boss.hp < boss.max * 0.35) { raging = true; g.sfx('rage'); g.shake(0.6); boss.t = Math.min(boss.t, 1.4); } }
   function wake() {
@@ -85,7 +85,7 @@ export function createEvents(g) {
     // the scene shows it crack; the light breaks out a second later and the treasure flies
     g.cam?.(false); g.sfx('bossDown'); g.scene?.('bossDown', null, 2.4); const X = view.boss.x, Y = view.boss.y, Z = view.boss.z, id = view.boss.id, B0 = boss;
     g.cue?.(1, () => { g.burst?.(X, Y, Z, id); }); g.cue?.(2.6, () => { if (boss === B0 || !boss) g.track?.(false, 0); });
-    boss.dead = 0.001; view.boss.dead = 1; view.boss.mode = 'fall'; later.length = 0; ghosts.length = gases.length = 0; g.clearHazards(); g.bossDown(boss.def.name); score('boss'); pay(60, view.boss.x, 4, view.boss.z);
+    boss.dead = 0.001; view.boss.dead = 1; view.boss.mode = 'fall'; later.length = 0; ghosts.length = gases.length = 0; g.clearHazards(); g.bossDown(boss.def.name); if (g.cue) g.cue(2.8, () => score('boss')); else score('boss'); // the relic comes when the scene is over pay(60, view.boss.x, 4, view.boss.z);
   }
   function stepBoss(dt) {
     if (!has('boss')) return;

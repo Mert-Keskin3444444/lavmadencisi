@@ -44,6 +44,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
   const view = createLayerView(ctx, noteL, shade, hud.tc);
   const banner = createBanner(ctx, noteL, juice), toasts = createToasts(ctx, noteL);
   root.append(juiceL);
+  let after = null;
   const cinema = createCinema(ctx, lay('cine-l'), birdL, juice);
   const titleL = lay('title-l'), modalL = lay('modal-l');
   const modals = createModals(ctx, modalL, sync);
@@ -96,21 +97,23 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     update(dt) {
       const s = getState(); if (!s) return;
       if (s.settings && !!s.settings.reducedMotion !== !!reducedSet) setReduced(!!s.settings.reducedMotion);
-      if (ctx.bars !== !!s.bars) { ctx.bars = !!s.bars; sync(); if (ctx.bars) hud.stopHold(); }
+      const film = !!s.bars || cinema.on; // the controls come back when the words of the scene are gone, not under them
+      if (after && !film) { const o = after; after = null; if (s.phase === 'play') { banner.clear(); view.intro(o); } }
+      if (ctx.bars !== film) { ctx.bars = film; sync(); if (ctx.bars) hud.stopHold(); }
       const cine = ctx.bars || s.phase === 'cinematic' || (s.phase === 'title' && !title.on && !titled);
       cls(root, 'cine', cine); hostShow(s.phase === 'title' ? '' : 'hidden');
-      ring.update(s, dt); hud.update(s, dt); tut.update(s); cls(root, 'ulting', !!s.ult?.on);
+      ring.update(s, dt); hud.update(s, dt); tut.update(s); cls(root, 'ulting', !!s.ult?.on); ctx.bird = !!s.bird && !s.bars; cls(root, 'birding', ctx.bird);
       // a message that something else covers waits until it can be read
-      if (!(!ctx.big && view.shown()) && !(banner.shown() && (root._c_bossing || !ctx.big && (!ctx.tall || root['_c_tut-on'])))) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s); cinema.update(s, dt);
+      if (!(!ctx.big && (view.shown() || ctx.bird)) && !(ctx.tall && s.ult?.on) && !(banner.shown() && (root._c_bossing || !ctx.big && (!ctx.tall || root['_c_tut-on'] || s.boost)))) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s); cinema.update(s, dt);
       const top = (s.boss ? 1 : 0) + (s.erupting ? 2 : 0) + (s.boost ? 4 : 0) + (s.event?.text ? 8 : 0) + (s.cleared ? 16 : 0) + (cine ? 32 : 0) + (root._c_bossing ? 64 : 0); if (top !== under) { under = top; requestAnimationFrame(place); }
       const lv = s.erupting ? 3 : s.anger > 0.9 ? 2 : s.anger > 0.75 ? 1 : 0;
       if (danger._l !== lv) { danger._l = lv; danger.dataset.l = lv; }
       cls(frost, 'on', s.frost > 0.15);
     },
-    float, toast: toasts.toast, banner(...a) { view.clear(); banner.show(...a); }, intro(o) { banner.clear(); view.intro(o); },
+    float, toast: toasts.toast, banner(...a) { view.clear(); banner.show(...a); }, intro(o) { if (cinema.on) { after = o; return; } after = null; banner.clear(); view.intro(o); }, // the card of the layer waits for the words of a scene
     showMutatorChoice: panels.mutators, showLayerDone: panels.layerDone, showOffline: panels.offline, showWin: panels.win,
     evolve: cinema.evolve, arrive: cinema.arrive,
-    hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); view.clear(); tut.show(null); cinema.clear(); },
+    hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); view.clear(); after = null; tut.show(null); cinema.clear(); },
     start(cb) { titled = true; title.start(cb); },
     tutorial: tut.show,
     isBlocking: () => modals.stack.length > 0,

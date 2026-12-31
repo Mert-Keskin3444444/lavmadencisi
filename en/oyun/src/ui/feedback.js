@@ -46,8 +46,8 @@ export function createToasts(ctx, parent) {
   const list = [], queue = []; let held = 0;
   const IC = { info: 'gem', danger: 'flame', win: 'trophy' };
   function drop(i) { const o = list.splice(i, 1)[0]; cls(o.e, 'on', false); setTimeout(() => o.e.remove(), 260); }
-  // on a phone a tip and a message together would cover the hill, so praise waits a while for the tip to go
-  const busy = () => !ctx.big && ctx.tip && held < 7;
+  // on a phone a tip and a message together would cover the hill, so praise waits a while for the tip to go; nothing at all covers the phoenix
+  const busy = () => !ctx.big && ((ctx.tip && held < 7) || ctx.bird);
   function add(text, kind) {
     const e = el('div', 'toast t-' + kind, `${icon(IC[kind])}<span>${esc(text)}</span>`);
     box.append(e);

@@ -87,7 +87,8 @@ export function createOrb(ctx, juice) {
   return {
     b, size, press, get r() { return R; },
     update(s, dt) {
-      const u = s.ult; cls(b, 'show', !!u && (u.k > 0 || u.on || u.ready || seen)); if (!u) return;
+      const u = s.ult; if (!seen && (s.runs > 0 || s.layer > 0)) seen = true; // who has been here before finds it in its place, empty or not
+      cls(b, 'show', !!u && (u.k > 0 || u.on || u.ready || seen)); if (!u) return;
       if (!seen && (u.k > 0 || u.on || u.ready)) { seen = true; ctx.pop(b, 1.25); }
       if (hold > 0 && !u.on && (hold -= dt) <= 0) cls(cnt, 'on', false);
       const mode = u.on ? 'on' : u.ready ? 'ready' : '';
