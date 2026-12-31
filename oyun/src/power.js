@@ -126,7 +126,7 @@ export function createPower(g) {
     ot -= dt; u.left = clamp(ot / ULT.time, 0, 1);
     if (state.phase !== 'play') { end(true); return; }
     if ((bite += dt) >= 0.1 || ot <= 0) { const got = g.rip(scoop.x, scoop.z, (ULT.r + 0.15 * state.form) * Math.max(1, g.D.scale * 0.85), loads() / ULT.time * bite); bite = 0; pot += got.worth; acc += got.loads; } // in loads, veins included in its worth
-    const n = Math.floor(acc + 1e-6); if (n > u.n) { L.deliveries += n - u.n; u.n = n; }
+    const n = Math.floor(acc + 1e-6); if (n > u.n) { L.deliveries += Math.min(n, 12) - Math.min(u.n, 12); u.n = n; } // counts for tasks like a dozen loads at most
     if ((hurtT -= dt) <= 0) { hurtT = ULT.time / 8; g.ev().onStorm(ULT.boss); } // a guardian is hit eight times, whatever the storm carries
     if ((payT -= dt) <= 0) { payT = 0.28; if (pot >= 1) { const v = Math.round(pot); pot = 0; g.throwOre(v, 12); shout += v; if (++T.beat % 3 === 0) { g.floatHopper('+' + g.fmt(shout)); shout = 0; } } }
     if (ot <= 0) end(false);
