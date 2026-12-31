@@ -126,7 +126,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   let bonus = 0, over = 0, stunT = 0, heatWarned = false, blockDig = false, wasDown = false, wasPress = false, engaged = false, dugPress = 0, perfectLoad = false, streak = 0;
   let comboT = 0, anger = 0, eruptT = 0, eruptHits = 0, eruptDeliv = 0, bombsLeft = 0, bombT = 0, angryWarned = false, invuln = 0, lavaY = 0;
   let frostT = 0, magnetT = 0, frostVis = 0, geyserCd = 6, openT = 0, digFx = 0, clinkT = 0, pulseT = 0, magFx = 0;
-  let cineT = 0, cineCb = null, cineEnd = 0, layerTime = 0, saveT = 0, secT = 0, secAcc = 0, ema = 0, emaN = 0, dust = 0, sweep = 0, hazardId = 1, denyT = 0;
+  let cineT = 0, cineCb = null, cineEnd = 0, layerTime = 0, saveT = 0, secT = 0, secAcc = 0, ema = 0, emaN = 0, dust = 0, sweep = 0, hazardId = 1, denyT = 0, owed = 0;
   let lastWall = now(), angerSent = -1, frostSent = -1, lavaSent = -1, lastX = 0, lastZ = 0;
 
   const scoop = { x: 2.6, y: TUNE.hover, z: 2.2, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0 };
@@ -1054,7 +1054,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     // gems in the air and in the scoop are paid, so a reload never loses anything
     const extra = Math.floor(pending() + loadValue() + carried * layer().value * D.value);
     Object.assign(s, {
-      v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : now(), money: state.money + extra, essence: state.essence, runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics],
+      v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: state.money + extra, essence: state.essence, runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics],
       up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: runEarned + extra, runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, bestWin,
       ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last },
     });
@@ -1065,7 +1065,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function save() { if (persist) writeSave(getSnapshot()); }
   function load(raw) {
     const s = sanitize(raw); if (!s) return false;
-    settleAll(); clearHazards(); resetRun(); cineCb = null; cineEnd = 0;
+    settleAll(); clearHazards(); resetRun(); cineCb = null; cineEnd = 0; owed = 0;
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
     runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; clicks = early = 0;
     Object.assign(up, s.up); Object.assign(tree, s.tree); for (const k of LIFE) L[k] = fin(s.life[k], 0);
@@ -1089,10 +1089,11 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function start() {
     if (state.phase !== 'title') return;
     state.phase = 'play'; pointer.down = false; lastWall = now(); audio.setCalm(false); stepDaily();
-    const from = game.savedAt; game.savedAt = 0;
+    const from = owed = game.savedAt; game.savedAt = 0; // until begin() pays the time away, a save still carries the old clock: closing the game during the opening scene must not lose it
     pw.open(bestLayer > 0 || state.runs > 0 || L.deliveries > 5, () => begin(from));
   }
   function begin(from) {
+    owed = 0;
     if (pendingMut) chooseMutator();
     else if (state.cleared) { if (needArmor() || bottom()) { state.phase = 'done'; toPlay(); } else offerNext(0); }
     else if (state.layer > 0 || tut >= 5) introduce();
@@ -1133,7 +1134,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (tut >= 5 && chest.on && L.chests === 0 && !state.erupting && s !== 'upgrade') { s = 'chest'; tutAt(chest.x, chest.y + 1.6, chest.z); }
     if (tut === 7 && !state.erupting) tut = 8;
     if (tut >= 5 && L.robotFixes === 0) for (const r of robots) if (r.down) { s = 'robot'; tutAt(r.x, r.y + 1.4, r.z); break; }
-    if (introT > 0) introT -= dt; else if (!s && state.ult.ready && L.ults === 0 && !state.erupting) s = 'ult';
+    if (introT > 0) introT -= dt; else if ((!s || s === 'chest' || s === 'vein') && state.ult.ready && L.ults === 0 && !state.erupting) s = 'ult'; // the chest waits, and the tornado digs it up too
     if (lessonT > 0 && !(state.erupting && lesson !== 'late')) { lessonT -= dt; if (lesson === 'more' && state.lowered && state.fill > 0.5) lessonT = 0; if (lesson === 'hold' && state.fill > 0.3) lessonT = 0; if (lessonT > 0) s = lesson; if (lesson === 'hold') tutAt(pile.x, pile.y, pile.z); }
     show(s);
   }
@@ -1147,7 +1148,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     time += dt;
     if (invuln > 0) invuln -= dt;
     pw.step(dt); ev.step(dt); stepScoop(dt); stepSkills(dt); stepVein(dt); stepChest(dt); stepHazards(dt); stepAnger(dt); stepRobots(dt); stepLayer(dt); stepAutoBuy(dt); stepCine(dt);
-    if (state.phase === 'play' && state.combo > 0) { comboT -= dt; if (comboT <= 0) loseCombo(); }
+    if (state.phase === 'play' && state.combo > 0 && !pw.lifted) { comboT -= dt; if (comboT <= 0) loseCombo(); }
     state.comboTime = state.combo > 0 ? clamp(comboT / (D.comboTime * ev.M.comboTime), 0, 1) : 0;
     for (const p of pays) if (p.on && time > p.limit) settle(p);
     secT += dt;

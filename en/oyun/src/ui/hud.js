@@ -155,6 +155,7 @@ export function createHud(ctx, parent, open, juice) {
   for (const b of tr.querySelectorAll('.wide:not([data-keep])')) part(b, (s, f) => f >= 400);
   function updParts(s) {
     const f = s.fresh >= 0 ? s.fresh : Infinity;
+    cls(ctx.root, 'bare', f < 200 && !s.erupting && !(s.ult?.k > 0) && !s.ult?.on); // nothing above the cards yet: on a phone a tip can hang lower and leave the hopper free
     for (const p of parts) {
       const on = !!p.when(s, f); if (on === p.on) continue;
       const first = p.on === null; p.on = on; cls(p.e, 'soon', !on);

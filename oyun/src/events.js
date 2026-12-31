@@ -70,7 +70,7 @@ export function createEvents(g) {
     gas() { addGas(9); addGas(9); }, ghosts() { addGhost(8); addGhost(8); },
     spark() { for (let k = 0; k < 4; k++) after(k * 0.45, () => bolt(scoop.x + (rng() - 0.5), scoop.z + (rng() - 0.5), 1.4, 0.85)); },
   };
-  const bossHp = () => (14 + layer * 0.16) * (layer < g.bestLayer() ? 0.5 : 1);
+  const bossHp = () => (20 + layer * 0.16) * (layer < g.bestLayer() ? 0.5 : 1);
   let music = -1, raging = false; // how far the fight music has risen, in steps, so the mixer is not written to with every robot load
   function track() { const k = Math.round((1 - clamp(boss.hp / boss.max, 0, 1)) * 12) / 12; if (k !== music) { music = k; g.track?.(true, k); } if (!raging && boss.hp > 0 && boss.hp < boss.max * 0.35) { raging = true; g.sfx('rage'); g.shake(0.6); boss.t = Math.min(boss.t, 1.4); } }
   function wake() {

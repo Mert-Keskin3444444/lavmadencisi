@@ -126,9 +126,11 @@ async function main() {
   // a finger works a little below the scoop so it does not hide it; less near the crest, so a press on the mound always digs the mound
   const fingerLift = () => { let m = 0; cast(my); if (!hitMound) return 0; while (m < 110) { cast(my - m - 5); if (!hitMound) break; m += 5; } return Math.min(62, m * 0.6); };
   const move = e => { mx = e.clientX; my = e.clientY; game.pointer.moves++; world.setPointer(mx / innerWidth * 2 - 1, my / innerHeight * 2 - 1); };
+  let presses = 0; const dig = touch => { if (touch) lift = fingerLift(); planeY = null; restX = -99; const id = holdId; holdId = null; aim(); holdId = id; game.pointer.down = true; game.pointer.active = true; };
   canvas.addEventListener('pointerdown', e => {
     if (holdId !== null && e.pointerId !== holdId && e.pointerType === 'touch') { game.tapScreen(e.clientX, e.clientY, 40); return; } // the second finger may catch the phoenix or the sleeping robot while the first one digs
-    if (holdId !== null || e.button > 0 || world.cinematic) return; audio.unlock(); holdId = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } lift = 0; move(e); if (game.tapScreen(mx, my, e.pointerType === 'touch' ? 40 : 30)) return; if (e.pointerType === 'touch') lift = fingerLift(); planeY = null; restX = -99; const id = holdId; holdId = null; aim(); holdId = id; game.pointer.down = true; game.pointer.active = true; });
+    if (holdId !== null || e.button > 0 || world.cinematic) return; audio.unlock(); holdId = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } lift = 0; move(e); const touch = e.pointerType === 'touch', n = ++presses;
+    if (game.tapScreen(mx, my, touch ? 40 : 30)) setTimeout(() => { if (holdId !== null && n === presses && !world.cinematic) dig(touch); }, 260); else dig(touch); }); // a press that hits the phoenix over the hill digs too, if it is held
   addEventListener('pointermove', e => { if (holdId === null ? e.pointerType !== 'touch' : e.pointerId === holdId) move(e); });
   const up = e => { if (e.pointerId === holdId) { holdId = null; restX = mx; restY = my; game.pointer.down = false; } };
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, up);
