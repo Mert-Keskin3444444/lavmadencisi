@@ -1,6 +1,8 @@
-// What the layer rules put on screen: the card that introduces a layer, the line that says what is going on, darkness and golden light, and the museum of the hundred layers.
+// What the layer rules put on screen: the card that introduces a layer, the line that says what is going on, darkness and golden light, and the museum, which grows with every layer.
 // Texts stay in both languages side by side, so this file is copied to en/ as it is.
-import { ATLAS, COUNT, EN, REGIONS, RULES, goalOf, regionOf } from '../atlas.js';
+import { COUNT, EN, RULES, bossAt, goalOf, lawAt, nameAt, regionOf, relicAt, rulesAt } from '../atlas.js';
+import { zoneOf } from '../deep.js';
+import { fmt } from '../numbers.js';
 import { relicMult } from '../events.js';
 import { el, txt, cls, bar, esc } from './dom.js';
 import { icon } from './icons.js';
@@ -8,6 +10,9 @@ import { icon } from './icons.js';
 const t = (tr, en) => (EN ? en : tr);
 const HUE = { hour: 45, chain: 175, dark: 265, temper: 8, stuck: 15, runner: 130, spark: 215, rain: 50, ice: 190, wind: 170, spring: 195, volatile: 0, hidden: 280, sleepy: 235, light: 55, crust: 28, solo: 340, shift: 160, row: 20, gate: 38, pole: 320, heavy: 230, leak: 22, order: 145, combo: 35, gas: 85, tired: 300, ghost: 180, tide: 12, meteor: 5, quake: 30, boss: 350 };
 export const chip = r => `<span class="rl" style="--h:${HUE[r]}">${esc(RULES[r][0])}</span>`;
+
+// one star for every hundred layers a guardian has survived; many of them are written as a number
+export const stars = n => (n > 5 ? `★ ${n}` : '★'.repeat(n));
 
 export function createLayerView(ctx, note, shade, tc) {
   // ---------- darkness and gold: one small gradient, only moved and stretched, so phones do not repaint the screen
@@ -20,11 +25,12 @@ export function createLayerView(ctx, note, shade, tc) {
   return {
     now,
     intro(o) {
-      const rel = o.layer < COUNT, boss = o.rules.includes('boss');
+      const boss = o.rules.includes('boss'), star = boss ? bossAt(o.layer).star : 0, law = o.law, deep = o.layer >= COUNT;
       card.innerHTML = `<div class="in-h"><small>${esc(t('Katman', 'Layer'))} ${o.layer + 1} · ${esc(regionOf(o.layer))}</small><b>${esc(o.name)}</b></div>`
-        + (o.rules.length ? `<ul>${o.rules.map(r => `<li style="--h:${HUE[r]}"><b>${esc(RULES[r][0])}</b><span>${esc(RULES[r][1])}</span></li>`).join('')}</ul>` : '')
-        + (rel ? `<p>${icon('trophy')}<span>${o.goal.done ? esc(t('Hazinesi sende: ', 'You have its relic: ') + o.goal.relic) : `${esc(o.goal.text)}: <b>${esc(o.goal.relic)}</b>`}</span></p>` : '');
-      cls(card, 'boss', boss); cls(card, 'on', true); cls(ctx.root, 'in-on', true); left = 3.6 + 1.5 * o.rules.length;
+        + (law ? `<div class="in-l"><b>${esc(law.name)}</b><span>${esc(law.text)}</span></div>` : '')
+        + (o.rules.length ? `<ul>${o.rules.map(r => `<li style="--h:${HUE[r]}"><b>${esc(r === 'boss' && star ? `${bossAt(o.layer).name} ${stars(star)}` : RULES[r][0])}</b><span>${esc(RULES[r][1])}</span></li>`).join('')}</ul>` : '')
+        + `<p>${icon('trophy')}<span>${o.goal.done ? esc(t('Hazinesi sende: ', 'You have its relic: ') + o.goal.relic) : `${esc(o.goal.text)}: <b>${esc(o.goal.relic)}</b>`}</span></p>`;
+      cls(card, 'boss', boss); cls(card, 'deep', deep); if (deep) card.style.setProperty('--z', Math.round(zoneOf(o.layer).hue * 360)); cls(card, 'on', true); cls(ctx.root, 'in-on', true); left = 3.6 + 1.5 * o.rules.length + (law ? 1.2 : 0);
       if (!ctx.reduced) card.animate?.([{ transform: 'translateY(-14px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'ease-out' });
     },
     clear, shown: () => left > 0,
@@ -40,24 +46,31 @@ export function createLayerView(ctx, note, shade, tc) {
 }
 
 // ---------- the museum ----------
+const OLD = 24; // so many regions are listed at first, the ones before them on request
 export function openAtlas(ctx, modals) {
   const s = ctx.getState(), have = new Set(s.relics || []), best = Math.max(s.bestLayer || 0, s.layer || 0);
   modals.open({ id: 'atlas', title: t('Katmanlar ve müze', 'Layers and museum'), ic: 'trophy', cls: 'wide atl', build(b) {
-    const gain = Math.round((relicMult(have) - 1) * 100);
-    b.append(el('div', 'ach-sum', `<span>${have.size} / ${COUNT} ${t('hazine', 'relics')}</span><div class="track"><div class="fillb" style="transform:translate3d(${have.size - 100}%,0,0)"></div></div><span>${t('Kazanç', 'Income')} +${EN ? gain + '%' : '%' + gain}</span>`));
-    b.append(el('p', 'note', t('Her katmanda bir görev, bir de hazine var. Görevi otopilotsuz bitir, hazineyi al, kazancın hep %2 fazla olsun. Bir bölgenin on hazinesini toplarsan %15 daha. Volkanı patlatsan da müzen durur.', 'Every layer has a task and a relic. Finish the task without the autopilot, take the relic and earn 2% more from then on. All ten relics of a region add another 15%. You keep the museum when you erupt the volcano.')));
+    const gain = Math.round((relicMult(have) - 1) * 100), seen = best + 1, per = new Map(); for (const i of have) { const k = Math.floor(i / 10); per.set(k, (per.get(k) || 0) + 1); }
+    b.append(el('div', 'ach-sum', `<span>${fmt(have.size)} ${t('hazine', have.size === 1 ? 'relic' : 'relics')}</span><div class="track"><div class="fillb" style="transform:translate3d(${Math.min(100, have.size / seen * 100) - 100}%,0,0)"></div></div><span>${t('Kazanç', 'Income')} +${EN ? fmt(gain) + '%' : '%' + fmt(gain)}</span>`));
+    b.append(el('p', 'note', t('Her katmanda bir görev, bir de hazine var ve katmanların sonu yok. Görevi otopilotsuz bitir, hazineyi al, kazancın hep %2 fazla olsun. Bir bölgenin on hazinesini toplarsan %15 daha. Volkanı patlatsan da müzen durur.', 'Every layer has a task and a relic, and the layers never end. Finish the task without the autopilot, take the relic and earn 2% more from then on. All ten relics of a region add another 15%. You keep the museum when you erupt the volcano.')));
     let here = null;
-    REGIONS.forEach((name, k) => {
-      let n = 0; for (let i = k * 10; i < k * 10 + 10; i++) if (have.has(i)) n++;
-      const sec = el('section', 'at-r', `<h3>${esc(name)}<small>${n} / 10${n === 10 ? ' · ' + t('+%15', '+15%') : ''}</small></h3>`), ul = el('ul');
-      for (let i = k * 10; i < k * 10 + 10; i++) {
-        const A = ATLAS[i], open = i <= best, li = el('li', `${have.has(i) ? 'done' : ''} ${open ? '' : 'shut'} ${i === s.layer ? 'here' : ''}`);
-        li.innerHTML = `<i>${i + 1}</i><div><b>${open ? esc(A.name) : '???'}</b>${open ? `<div class="rls">${A.rules.map(chip).join('')}</div>${A.rules.map(r => `<small>${esc(RULES[r][1])}</small>`).join('')}<p>${icon('trophy')}<span>${have.has(i) ? esc(A.relic) : esc(goalOf(i).text)}</span></p>` : `<small>${t('Buraya inince açılır', 'Opens when you get here')}</small>`}</div>`;
-        if (i === s.layer) here = li; ul.append(li);
-      }
-      sec.append(ul); b.append(sec);
-    });
-    b.append(el('p', 'note', t('100. katmandan sonra da maden devam eder: her katmanda üç olay birden, her onuncu katmanda bir bekçi.', 'The mine goes on below layer 100: three rules at once on every layer, and a guardian on every tenth.')));
+    const item = i => {
+      const open = i <= best, got = have.has(i), li = el('li', `${got ? 'done' : ''} ${open ? '' : 'shut'} ${i === s.layer ? 'here' : ''}`);
+      if (open) { const G = goalOf(i), rules = rulesAt(i); li.innerHTML = `<i>${i + 1}</i><div><b>${esc(nameAt(i))}</b><div class="rls">${rules.map(chip).join('')}</div>${rules.map(r => `<small>${esc(RULES[r][1])}</small>`).join('')}<p>${icon('trophy')}<span>${got ? esc(relicAt(i)) : esc(G.text)}</span></p></div>`; }
+      else li.innerHTML = `<i>${i + 1}</i><div><b>???</b><small>${t('Buraya inince açılır', 'Opens when you get here')}</small></div>`;
+      if (i === s.layer) here = li; return li;
+    };
+    // a region writes its ten layers when it is opened, so a museum of a thousand regions opens as fast as one of ten
+    const region = k => {
+      const from = k * 10, n = per.get(k) || 0, now = Math.floor(s.layer / 10) === k, law = from <= best ? lawAt(from) : null, star = from >= COUNT && from <= best ? bossAt(from + 9).star : 0;
+      const sec = el('details', 'at-r'), sum = el('summary', '', `<h3><span>${from <= best ? esc(regionOf(from)) : '???'}</span><small>${from + 1}-${from + 10} · ${n} / 10${n === 10 ? ' · ' + t('+%15', '+15%') : ''}</small></h3>`), ul = el('ul'); let full = false; if (from >= COUNT) sec.style.setProperty('--z', Math.round(zoneOf(from).hue * 360));
+      cls(sec, 'deep', from >= COUNT); const fill = () => { if (full) return; full = true; if (law) sec.insertBefore(el('p', 'at-l', `<b>${esc(law.name)}</b> ${esc(law.text)}`), ul); if (star) sec.insertBefore(el('p', 'at-l', `<b>${stars(star)}</b> ${esc(t('Bekçisi: ', 'Its guardian: ') + bossAt(from + 9).name)}`), ul); for (let i = from; i < from + 10; i++) ul.append(item(i)); };
+      sec.append(sum, ul); if (now) { sec.open = true; fill(); } sec.addEventListener('toggle', () => { if (sec.open) fill(); }); return sec;
+    };
+    const last = Math.max(COUNT / 10 - 1, Math.floor(best / 10) + 1), first = Math.max(0, last + 1 - OLD), list = el('div', 'at-all');
+    for (let k = last; k >= first; k--) list.append(region(k)); b.append(list);
+    if (first > 0) { let k = first; const more = el('button', 'btn alt', t('Daha yukarıdaki bölgeler', 'Regions further up')); more.type = 'button'; more.addEventListener('click', () => { const f = document.createDocumentFragment(), to = Math.max(0, k - OLD); while (k > to) f.append(region(--k)); list.append(f); if (!k) more.remove(); }); b.append(more); }
+    b.append(el('p', 'note', t('Maden hiç bitmez: her on katmanda yeni bir bölge başlar. 100. katmandan sonra her bölgenin kendi kuralı, her katmanda üç olayı ve yıldız takmış bir bekçisi vardır.', 'The mine never ends: a new region starts every ten layers. Below layer 100 every region has a law of its own, three rules at once and a guardian that wears stars.')));
     if (here) requestAnimationFrame(() => { b.scrollTop = Math.max(0, here.offsetTop - b.clientHeight / 2); });
   } });
 }

@@ -1,11 +1,12 @@
 // What happens on each layer. game.js asks this module for multipliers (M) and calls the on… hooks; the rules of a layer come from atlas.js.
 // Texts stay in both languages side by side, so this file is copied to en/ as it is.
-import { RULES, EN, COUNT, rulesAt, bossAt, goalOf, ATLAS } from './atlas.js';
+import { RULES, EN, COUNT, rulesAt, bossAt, goalOf, lawAt, nameAt, relicAt } from './atlas.js';
 
 const t = (tr, en) => (EN ? en : tr), TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const RELIC = 0.02, SETBONUS = 1.15;
-export const relicMult = list => { const s = new Array(COUNT / 10).fill(0); for (const i of list) s[Math.floor(i / 10)]++; return (1 + RELIC * list.size) * SETBONUS ** s.filter(n => n === 10).length; };
+// list: a set of layer numbers, there is no last one
+export const relicMult = list => { const s = new Map(); let full = 0; for (const i of list) { const k = Math.floor(i / 10), n = (s.get(k) || 0) + 1; s.set(k, n); if (n === 10) full++; } return Math.min(1e300, (1 + RELIC * list.size) * SETBONUS ** full); };
 
 // what a rule pays by hand, so that a harder layer is worth the trouble; checked with tools/denge.mjs
 const PAY = { stuck: 1.15, spark: 1.15, wind: 1.2, spring: 1.15, volatile: 2, light: 0.8, crust: 1.5, row: 1.15, gate: 1.4, heavy: 1.7, leak: 1.6, gas: 1.2, ghost: 1.25, tide: 1.35, quake: 1.25, dark: 1.25, tired: 1.2, pole: 1.1, shift: 1, combo: 0.9 };
@@ -17,7 +18,7 @@ export function createEvents(g) {
   // things with a body of their own; world/actors.js draws them
   const view = { marks, ghosts: [], drops: [], pole: { on: false, x: 0, z: 0 }, lid: 0, lidOn: false, boss: { on: false, id: 0, hp: 1, hurt: 0, act: 0, x: 0, y: 4, z: 0, dead: 0, mode: '', move: '' } };
   const later = [];
-  let rules = [], S = {}, layer = 0, hard = 0, age = 0, goal = goalOf(0), have = 0, stuckAt = null, boss = null, said = null, sayP = -1, count = false;
+  let rules = [], S = {}, layer = 0, hard = 0, age = 0, goal = goalOf(0), have = 0, stuckAt = null, boss = null, law = null, said = null, sayP = -1, count = false;
 
   // the laws of the universe may add a rule to every layer; a chest cannot be hidden and run away at once
   const extra = id => !rules.includes(id) && g.W.rules.includes(id) && !(id === 'runner' && rules.includes('hidden')), has = id => rules.includes(id) || extra(id), over = () => Math.hypot(scoop.x - FLD.cx, scoop.z - FLD.cz) < 6.8;
@@ -37,10 +38,9 @@ export function createEvents(g) {
   }
   function best(id, v) { if (goal.id === id && state.phase === 'play' && !g.auto() && v > have) { have = Math.min(goal.n, v); if (have >= goal.n) win(); } }
   function win() {
-    if (layer >= COUNT) { if (!S.paid) { S.paid = true; pay(60, scoop.x, scoop.y, scoop.z, t('Görev tamam', 'Task done')); g.sfx('achievement', 0.8); } return; } // endless layers pay money instead of a relic
     if (relics.has(layer)) return;
     relics.add(layer); const k = Math.floor(layer / 10); let n = 0; for (const i of relics) if (Math.floor(i / 10) === k) n++;
-    g.relic(ATLAS[layer], n === 10);
+    g.relic({ name: nameAt(layer), relic: relicAt(layer) }, n === 10);
   }
 
   // ---------- single events, used by the rules and by the guardians ----------
@@ -70,14 +70,20 @@ export function createEvents(g) {
     quake: startQuake, wind() { gust(4.5); after(1.2, () => vent(scoop.x, scoop.z)); }, tide: startTide,
     gas() { addGas(9); addGas(9); }, ghosts() { addGhost(8); addGhost(8); },
     spark() { for (let k = 0; k < 4; k++) after(k * 0.45, () => bolt(scoop.x + (rng() - 0.5), scoop.z + (rng() - 0.5), 1.4, 0.85)); },
+    // only the guardians that came back know these
+    cross() { const cx = scoop.x, cz = scoop.z, a = rng() * TAU; for (let k = -3; k <= 3; k++) for (const b of k ? [a, a + TAU / 4] : [a]) after(Math.abs(k) * 0.16, () => rock(cx + Math.cos(b) * k * 2.1, cz + Math.sin(b) * k * 2, 1.35, 1.25)); },
+    sweep() { const w = rng() < 0.5 ? 1 : -1, gap = Math.floor(rng() * 4); for (let k = 0; k < 6; k++) after(k * 0.42, () => { const o = (gap + k) % 4; for (let j = 0; j < 4; j++) if (j !== o) vent(FLD.cx + w * (k * 2.1 - 5.2), FLD.cz + (j - 1.5) * 2.7, 1.3, 1.05); }); }, // a wall crosses the mine, and the hole in it wanders
+    hail() { for (let k = 0; k < 9; k++) after(k * 0.24, () => { const near = k % 3 === 2, a = rng() * TAU, d = Math.sqrt(rng()) * 5.6, x = near ? scoop.x : FLD.cx + Math.cos(a) * d, z = near ? scoop.z : FLD.cz + Math.sin(a) * d * 0.85; (k % 2 ? bolt : rock)(x, z, 1.35, 1.1); }); },
+    vortex() { const a = rng() * TAU, w = rng() < 0.5 ? 1 : -1; for (let k = 0; k < 9; k++) for (const o of [0, TAU / 2]) after(k * 0.2, () => vent(FLD.cx + Math.cos(a + o + w * k * 0.55) * (6.2 - k * 0.6), FLD.cz + Math.sin(a + o + w * k * 0.55) * (5.3 - k * 0.52), 1.2, 1.05)); }, // two arms close in from outside
   };
-  const bossHp = () => (20 + layer * 0.16) * (layer < g.bestLayer() ? 0.5 : 1);
+  // below layer 100 a guardian gets stronger by its attacks, not by a bar that takes ever longer
+  const bossHp = () => (layer < COUNT ? 20 + layer * 0.16 : Math.min(50, 34 + 2 * bossAt(layer).star)) * (layer < g.bestLayer() ? 0.5 : 1);
   let music = -1, raging = false; // how far the fight music has risen, in steps, so the mixer is not written to with every robot load
   function track() { const k = Math.round((1 - clamp(boss.hp / boss.max, 0, 1)) * 12) / 12; if (k !== music) { music = k; g.track?.(true, k); } if (!raging && boss.hp > 0 && boss.hp < boss.max * 0.35) { raging = true; g.sfx('rage'); g.shake(0.6); boss.t = Math.min(boss.t, 1.4); } }
   function wake() {
     const B = bossAt(layer); boss = { def: B, hp: bossHp(), max: bossHp(), t: 3.2, n: 0, slow: 0, dead: 0, taunt: 0 };
-    Object.assign(view.boss, { on: true, id: (layer - 9) / 10 % 10, hp: 1, hurt: 0, act: 0, dead: 0, mode: 'rise', move: '' }); music = -1; raging = false;
-    g.sfx('bossIn'); g.cam?.(true); g.scene?.('bossIn', null, 2.6); g.cue?.(2.6, () => { if (view.boss.mode === 'rise') view.boss.mode = ''; }); g.cue?.(0.7, () => g.shake(1)); track(); g.banner(t('BEKÇİ UYANDI!', 'THE GUARDIAN WAKES!'), t(`${B.name} karşında! Boşalttığın her yük onu vurur`, `${B.name} is here! Every load you unload hits it`), 'danger', 3.4);
+    Object.assign(view.boss, { on: true, id: B.id, star: B.star, def: B, hp: 1, hurt: 0, act: 0, dead: 0, mode: 'rise', move: '' }); music = -1; raging = false;
+    g.sfx('bossIn'); g.cam?.(true); g.scene?.('bossIn', null, 2.6); g.cue?.(2.6, () => { if (view.boss.mode === 'rise') view.boss.mode = ''; }); g.cue?.(0.7, () => g.shake(1)); track(); g.banner(B.star ? t('BEKÇİ GERİ DÖNDÜ!', 'THE GUARDIAN IS BACK!') : t('BEKÇİ UYANDI!', 'THE GUARDIAN WAKES!'), B.star ? t(`${B.name}, ${B.star} yıldızlı. Yeni saldırılar öğrenmiş!`, `${B.name}, ${B.star} star${B.star > 1 ? 's' : ''}. It has learned new attacks!`) : t(`${B.name} karşında! Boşalttığın her yük onu vurur`, `${B.name} is here! Every load you unload hits it`), 'danger', 3.4);
   }
   function hurt(v, big) {
     if (!boss || boss.dead) return; boss.hp -= v; view.boss.hp = Math.max(0, boss.hp / boss.max);
@@ -98,7 +104,7 @@ export function createEvents(g) {
     boss.t -= dt;
     if (boss.t <= 0) {
       const mv = boss.def.moves, open = Math.max(1, Math.ceil(mv.length * (1.35 - boss.hp / boss.max))), k = mv[boss.n++ % Math.min(mv.length, Math.max(2, open))];
-      view.boss.move = k; view.boss.act = 1; g.sfx('roar', 0.7); MOVES[k](); boss.t = every(6.2, 7.4) * (boss.hp < boss.max * 0.35 ? 0.72 : 1);
+      const two = k.split('+'); view.boss.move = two[0]; view.boss.act = 1; g.sfx('roar', 0.7); two.forEach((m, j) => (j ? after(0.8, MOVES[m]) : MOVES[m]())); boss.t = every(6.2, 7.4) * (boss.hp < boss.max * 0.35 ? 0.72 : 1);
     }
   }
 
@@ -210,19 +216,20 @@ export function createEvents(g) {
     M, relics, view, has, get goal() { return goal; }, get have() { return have; }, get rules() { return rules; }, get boss() { return boss; }, get wind() { return wind; }, S: () => S,
     mult: () => relicMult(relics),
     enter(i) {
-      layer = i; rules = rulesAt(i); S = {}; hard = Math.min(1, i / 100); age = 0; goal = goalOf(i); have = i < COUNT && relics.has(i) ? goal.n : 0; boss = null; later.length = gases.length = ghosts.length = drops.length = 0;
+      layer = i; rules = rulesAt(i); S = {}; law = lawAt(i); hard = Math.min(1, i / 100); age = 0; goal = goalOf(i); have = relics.has(i) ? goal.n : 0; boss = null; later.length = gases.length = ghosts.length = drops.length = 0;
       wind.t = wind.k = 0; tide.t = tide.warn = tide.up = 0; quake.t = quake.warn = 0; if (view.boss.on || music >= 0) { g.cam?.(false); g.track?.(false, 0); } music = -1; view.boss.on = false; view.boss.mode = ''; view.pole.on = view.lidOn = false; view.lid = 0; state.dark = state.gold = 0; state.rules = rules; for (const m of marks) m.on = false;
-      const bits = rules.map(r => RULES[r][0]); state.goal = { text: goal.text, have, n: goal.n, relic: i < COUNT ? ATLAS[i].relic : '', done: have >= goal.n }; state.ruleText = bits.join(' + ');
+      const bits = rules.map(r => RULES[r][0]); state.goal = { text: goal.text, have, n: goal.n, relic: relicAt(i), done: have >= goal.n }; state.ruleText = bits.join(' + '); state.law = law;
     },
     // called once a step, before the scoop moves
     step(dt) {
       for (const k in M) M[k] = k === 'heatAdd' ? 0 : 1; for (const m of marks) m.on = false; said ||= state.event; said.text = ''; said.k = 0; said.kind = ''; sayP = -1; state.dark = 0; state.gold = 0;
       if (state.phase !== 'play') { view.boss.on = view.boss.on && (state.phase === 'done' || state.phase === 'cinematic'); view.lid = 0; later.length = 0; return; }
       age += dt; const wait = state.cleared; // a cleared layer keeps its rules, only the guardian does not come back
+      if (law) for (const k in law.m) M[k] *= law.m[k];
       for (const r of rules) { M.hand *= PAY[r] || 1; if (r !== 'boss') RUN[r](dt); }
       for (const r of g.W.rules) if (extra(r)) RUN[r](dt);
       stepShared(dt); if (!wait || boss) stepBoss(dt);
-      const G = state.goal; G.have = have; G.done = layer < COUNT ? relics.has(layer) : have >= goal.n; state.boss = boss && !boss.dead ? { name: boss.def.name, hp: clamp(boss.hp / boss.max, 0, 1), rage: raging } : null;
+      const G = state.goal; G.have = have; G.done = relics.has(layer); state.boss = boss && !boss.dead ? { name: boss.def.name, star: boss.def.star, hp: clamp(boss.hp / boss.max, 0, 1), rage: raging } : null;
     },
     // where the scoop really heads for, given where the player points
     aim(x, z, dt) {
@@ -273,6 +280,6 @@ export function createEvents(g) {
     pilotEvery: () => (has('spark') ? 1.1 : 5), follow: () => has('light'),
     fast: () => !!(boss && boss.dead), fighting: () => !!(boss && !boss.dead) || (has('boss') && !boss && !state.cleared),
   };
-  state.event = { text: '', k: 0, kind: '' }; state.goal = { text: '', have: 0, n: 1, relic: '', done: false }; state.boss = null; state.dark = 0; state.gold = 0; state.rules = [];
+  state.event = { text: '', k: 0, kind: '' }; state.goal = { text: '', have: 0, n: 1, relic: '', done: false }; state.boss = null; state.dark = 0; state.gold = 0; state.rules = []; state.law = null;
   return E;
 }

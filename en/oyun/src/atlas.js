@@ -1,5 +1,7 @@
 // The hundred layers: name, ore hue, the rules that make each one play differently, and the relic it hides.
+// Below them the mine never ends: deep.js makes a name, a look and a law for every number.
 // Both languages stay side by side, so this file is copied to en/ as it is. tools/katman.mjs checks that no two layers share the same rules.
+import * as DEEP from './deep.js';
 export const EN = typeof document !== 'undefined' && document.documentElement?.lang === 'en';
 const t = (tr, en) => (EN ? en : tr);
 
@@ -160,14 +162,33 @@ export const BOSSES = [
   ['Volkanın Ruhu|Soul of the Volcano', 'aim ring line spiral grid ghosts', '#4a2020', '#1a0808', '#ff5a1e', 2],
 ].map(b => ({ name: t(...b[0].split('|')), moves: b[1].split(' '), rock: b[2], dark: b[3], glow: b[4], horns: b[5] }));
 
-// Below the hundredth layer the mine goes on: a guardian every tenth layer, three mixed rules everywhere else, the same for every player.
+// Below the hundredth layer the mine goes on (deep.js): zones with a law of their own, three mixed rules on every layer, and every tenth layer a guardian that comes back stronger.
 const IDS = Object.keys(RULES).filter(k => k !== 'boss');
 export function rulesAt(i) {
   if (i < COUNT) return ATLAS[i].rules; if (i % 10 === 9) return [IDS[(i * 7) % IDS.length], 'boss'];
   const a = (i * 11 + 3) % IDS.length, b = (a + 1 + (i * 5) % 13) % IDS.length, c = (b + 1 + (i * 3) % 11) % IDS.length;
   return [...new Set([IDS[a], IDS[b], IDS[c]])].filter((r, k, l) => !(r === 'shift' && l.includes('solo')) && !(r === 'sleepy' && l.includes('solo')));
 }
-export const bossAt = i => BOSSES[i < COUNT ? (i - 9) / 10 : (i - 9) / 10 % BOSSES.length];
+export const nameAt = i => (i < COUNT ? ATLAS[i].name : t(...DEEP.nameAt(i)));
+export const hueAt = i => (i < COUNT ? ATLAS[i].hue : DEEP.hueAt(i));
+export const regionOf = i => (i < COUNT ? REGIONS[Math.floor(i / 10)] : t(...DEEP.zoneOf(i).name));
+// what a zone below layer 100 changes for all of its ten layers: { name, text, m: multipliers } or null
+export const lawAt = i => { if (i < COUNT) return null; const [n, d, m] = DEEP.zoneOf(i).law; return { name: t(...n.split('|')), text: t(...d.split('|')), m }; };
+// a guardian: { id body 0..9, name, moves, colours, star 0 in the first hundred, then one more every hundred layers }
+export function bossAt(i) {
+  if (i < COUNT) { const id = (i - 9) / 10; return { ...BOSSES[id], id, star: 0 }; }
+  const r = DEEP.returning(i), B = BOSSES[r.body]; return { ...B, id: r.body, star: r.star, look: r.look, skin: r.skin, rock: r.coat[0], dark: r.coat[1], glow: r.glow, name: `${t(...r.title)} ${B.name}${r.turn}`, moves: movesOf(B.moves, r.star, i) };
+}
+// one attack more with every star: first the four that only the deep knows, then the ones it never had, in the end two at once
+const NEW = ['cross', 'sweep', 'hail', 'vortex'], ALL = ['aim', 'ring', 'line', 'spiral', 'grid', 'freeze', 'quake', 'wind', 'tide', 'gas', 'ghosts', 'spark'];
+function movesOf(own, star, i) {
+  const more = [], turn = (l, k) => l.map((_, j) => l[(j + k) % l.length]), k = Math.floor(i / 10); more.push(...turn(NEW, k).slice(0, 2), ...turn(ALL.filter(m => !own.includes(m)), k * 5 % 11), ...turn(NEW, k).slice(2));
+  const add = more.slice(0, star), list = []; for (let j = 0; j < Math.max(own.length, add.length); j++) { if (own[j]) list.push(own[j]); if (add[j]) list.push(add[j]); } // mixed, so the new ones come early in the fight
+   for (let n = star - more.length, j = 0; n > 0 && j < 8; n--, j++) list.push(`${NEW[(k + j) % 4]}+${ALL[(k * 7 + j * 5) % 12]}`); return list;
+}
+export const relicAt = i => (i < COUNT ? ATLAS[i].relic : i % 10 === 9 ? t(`${bossAt(i).name} Mührü`, `Seal of the ${bossAt(i).name}`) : t(...DEEP.relicAt(i)));
 const STREAK = new Set(['chain', 'stuck', 'volatile', 'ghost', 'meteor']); // done in one go, so they grow more slowly
-export const goalOf = i => { const r = rulesAt(i), id = r.includes('boss') ? 'boss' : r[0]; if (!id) return { id: '', n: 5, text: t('5 kusursuz kepçe al', 'Get 5 perfect scoops') }; const [, , text, n] = RULES[id]; const k = Math.round(n * (id === 'combo' || id === 'boss' ? 1 : 1 + Math.min(1, i / 100) * (STREAK.has(id) ? 0.4 : 0.8))); return { id, n: k, text: text.replace('{n}', k) }; };
-export const regionOf = i => (i < COUNT ? REGIONS[Math.floor(i / 10)] : t('Sonsuz Derinlik', 'Endless Depths'));
+export const goalOf = i => {
+  const r = rulesAt(i), id = r.includes('boss') ? 'boss' : i < COUNT ? r[0] : r[Math.floor(DEEP.dice(i, 5) * r.length)]; if (!id) return { id: '', n: 5, text: t('5 kusursuz kepçe al', 'Get 5 perfect scoops') };
+  const [, , text, n] = RULES[id], far = i < COUNT ? i / 100 : 0.7 + 0.6 * DEEP.dice(i, 6), k = Math.round(n * (id === 'combo' || id === 'boss' ? 1 : 1 + far * (STREAK.has(id) ? 0.4 : 0.8))); return { id, n: k, text: text.replace('{n}', k) };
+};

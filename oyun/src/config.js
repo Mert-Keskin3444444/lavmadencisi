@@ -1,4 +1,4 @@
-import { ATLAS, COUNT } from './atlas.js';
+import { COUNT, nameAt, hueAt } from './atlas.js';
 
 export const POS = {
   lavaY: 0,
@@ -94,17 +94,15 @@ function deepNumbers(i) {
   return { depth: (i + 1) * 100, mass: 10 ** lgMass(i), value: 10 ** lgValue(i), armor, heatRate: 0.55 * (1 + 0.1 * armor) * Math.min(1.25, 1 + 0.02 * n), geyser: Math.min(0.32, 0.22 + 0.01 * n), bombs: Math.min(26, 17 + n) };
 }
 
-// The first hundred layers are written down one by one in atlas.js. Below them: the name, the colours and the landmark come from the number, the same for every player.
-const FIRST = ['Kayıp', 'Kadim', 'Fısıldayan', 'Unutulmuş', 'Derin', 'Sessiz', 'Gizli', 'Parlak', 'Titreyen', 'Sonsuz'];
-const SECOND = ['Uçurum', 'Geçit', 'Sarnıç', 'Labirent', 'Yarık', 'Saray', 'Girdap', 'Orman', 'Taht'];
+// Names and colours of all layers come from atlas.js: the first hundred are written down one by one, below them they are made from the number, the same for every player.
 const hsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
 export const MAX_LAYER = 1e6; // the mine has no last layer; this only keeps a broken save from asking for a layer that cannot be counted
 const made = new Map();
 export function layerAt(i) {
   i = Math.max(0, Math.min(MAX_LAYER, i | 0)); if (i < NAMED) return LAYERS[i];
   let L = made.get(i); if (L) return L;
-  const k = i - NAMED, A = ATLAS[i], hue = A ? A.hue : (0.03 + k * 0.381966) % 1;
-  L = { id: 'deep', name: A ? A.name : FIRST[k % 10] + ' ' + SECOND[(k + Math.floor(k / 10)) % 9], ...deepNumbers(i), hue, colors: [hsl(hue, 0.85, 0.62), hsl(hue + 0.04, 0.7, 0.4), hsl(hue - 0.05, 0.9, 0.86)], gem: hsl(hue + 0.45, 0.95, 0.64) };
+  const hue = hueAt(i);
+  L = { id: 'deep', name: nameAt(i), ...deepNumbers(i), hue, colors: [hsl(hue, 0.85, 0.62), hsl(hue + 0.04, 0.7, 0.4), hsl(hue - 0.05, 0.9, 0.86)], gem: hsl(hue + 0.45, 0.95, 0.64) };
   made.set(i, L); return L;
 }
 // which of the ten landmarks, the sixteen hill shapes and the five musical styles a layer uses; no two of the hundred layers share both landmark and hill

@@ -36,7 +36,7 @@ export class Sculpt {
   pt(name, bone, x, y, z) { this.pts[name] = { b: this.idx[bone], x, y, z }; return this; }
 
   bake(g, s, x, y, z, r, k, list) {
-    if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, n = p.count, m = new T.Matrix4().compose(A.set(x, y, z), Q.setFromEuler(r ? E.set(r[0], r[1], r[2], 'YXZ') : E.set(0, 0, 0)), k ? B.set(k[0], k[1], k[2]) : B.copy(ONE)).premultiply(this.M[this.M.length - 1]);
+    if (typeof g === 'function') g = g(); if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, n = p.count, m = new T.Matrix4().compose(A.set(x, y, z), Q.setFromEuler(r ? E.set(r[0], r[1], r[2], 'YXZ') : E.set(0, 0, 0)), k ? B.set(k[0], k[1], k[2]) : B.copy(ONE)).premultiply(this.M[this.M.length - 1]);
     if (s.smooth && !g.attributes.normal) g.computeVertexNormals(); g.applyMatrix4(m); const flip = m.determinant() < 0; if (!s.smooth || !g.attributes.normal) g.computeVertexNormals();
     const o = { n, pos: p.array, nor: g.attributes.normal.array, uv: g.attributes.uv?.array, col: new Float32Array(n * 3), s, si: new Uint8Array(n * 2), sw: new Float32Array(n) }, P = o.pos, w = [0, 0, 0], ti = g.attributes.tint?.array;
     if (flip) { const sw3 = (a, i, j) => { for (let q = 0; q < 3; q++) { const t = a[i * 3 + q]; a[i * 3 + q] = a[j * 3 + q]; a[j * 3 + q] = t; } }; for (let i = 0; i < n; i += 3) { sw3(P, i + 1, i + 2); sw3(o.nor, i + 1, i + 2); if (o.uv) for (let q = 0; q < 2; q++) { const t = o.uv[(i + 1) * 2 + q]; o.uv[(i + 1) * 2 + q] = o.uv[(i + 2) * 2 + q]; o.uv[(i + 2) * 2 + q] = t; } if (ti) { const t = ti[i + 1]; ti[i + 1] = ti[i + 2]; ti[i + 2] = t; } } if (!s.smooth) for (let i = 0; i < n * 3; i++) o.nor[i] *= -1; }
@@ -48,25 +48,26 @@ export class Sculpt {
     if (g.userData.w) for (let i = 0; i < n; i++) { o.si[i * 2] = g.attributes.bi.array[i * 2]; o.si[i * 2 + 1] = g.attributes.bi.array[i * 2 + 1]; o.sw[i] = g.attributes.bw.array[i]; }
     list.push(o); return this;
   }
+  // g is a shape or a function that makes it: the functions wait until the part is baked, so a body can grow over many frames
   // spec: c top colour, g bottom colour, r rough, m metal, e glow, id channel, v veins 0..1, smooth, j jitter of the facets
   geo(g, s, x = 0, y = 0, z = 0, r, k) { return this.bake(g, s, x, y, z, r, k, this.parts); }
   // see-through parts: kind 0 membrane, 1 swirling disc, 2 flame, 3 force field, 4 beam; a = opacity
   veil(g, s, x = 0, y = 0, z = 0, r, k) { return this.bake(g, { smooth: true, ...s }, x, y, z, r, k, this.veils); }
 
   // ---------- shapes ----------
-  box(w, h, d, s, x, y, z, r, b = .1) { return this.geo(b ? cham(w, h, d, Math.min(b, w / 2.2, h / 2.2, d / 2.2)) : new T.BoxGeometry(w, h, d), s, x, y, z, r); }
-  cyl(a, b, h, n, s, x, y, z, r, k) { return this.geo(new T.CylinderGeometry(a, b, h, n, 1), { smooth: s.smooth, ...s }, x, y, z, r, k); }
-  cone(a, h, n, s, x, y, z, r, k) { return this.geo(new T.ConeGeometry(a, h, n, 1).translate(0, h / 2, 0), s, x, y, z, r, k); }
-  sph(a, s, x, y, z, k, w = 12, h = 8, r) { return this.geo(new T.SphereGeometry(a, w, h), s, x, y, z, r, k); }
-  ico(a, d, s, x, y, z, k, r) { return this.geo(new T.IcosahedronGeometry(a, d), s, x, y, z, r, k); }
-  torus(a, t, s, x, y, z, r, ts = 6, rs = 24, arc = TAU, k) { return this.geo(new T.TorusGeometry(a, t, ts, rs, arc), s, x, y, z, r, k); }
-  gem(r, h, s, x, y, z, rot, n = 6, k) { return this.geo(gem(r, h, n), s, x, y, z, rot, k); }
-  slab(pts, s, x, y, z, r, d = .2, bevel = .05, k) { return this.geo(slab(pts, d, bevel), s, x, y, z, r, k); }
+  box(w, h, d, s, x, y, z, r, b = .1) { return this.geo(() => b ? cham(w, h, d, Math.min(b, w / 2.2, h / 2.2, d / 2.2)) : new T.BoxGeometry(w, h, d), s, x, y, z, r); }
+  cyl(a, b, h, n, s, x, y, z, r, k) { return this.geo(() => new T.CylinderGeometry(a, b, h, n, 1), { smooth: s.smooth, ...s }, x, y, z, r, k); }
+  cone(a, h, n, s, x, y, z, r, k) { return this.geo(() => new T.ConeGeometry(a, h, n, 1).translate(0, h / 2, 0), s, x, y, z, r, k); }
+  sph(a, s, x, y, z, k, w = 12, h = 8, r) { return this.geo(() => new T.SphereGeometry(a, w, h), s, x, y, z, r, k); }
+  ico(a, d, s, x, y, z, k, r) { return this.geo(() => new T.IcosahedronGeometry(a, d), s, x, y, z, r, k); }
+  torus(a, t, s, x, y, z, r, ts = 6, rs = 24, arc = TAU, k) { return this.geo(() => new T.TorusGeometry(a, t, ts, rs, arc), s, x, y, z, r, k); }
+  gem(r, h, s, x, y, z, rot, n = 6, k) { return this.geo(() => gem(r, h, n), s, x, y, z, rot, k); }
+  slab(pts, s, x, y, z, r, d = .2, bevel = .05, k) { return this.geo(() => slab(pts, d, bevel), s, x, y, z, r, k); }
   // boulder: a ball cut by random planes, crisp facets with small ones between them
   rock(R, s, x, y, z, k, r, d = 2, cuts = 9, deep = .24) {
-    const q = this.r, g = new T.IcosahedronGeometry(R, d), p = g.attributes.position, pl = []; for (let i = 0; i < cuts; i++) { N.set(q(-1, 1), q(-1, 1), q(-1, 1)).normalize(); pl.push([N.x, N.y, N.z, R * (1 - q(deep * .4, deep))]); }
-    const o = q(50); for (let i = 0; i < p.count; i++) { A.fromBufferAttribute(p, i); A.multiplyScalar(1 + (vn(A.x / R * 1.6 + 9 + o, A.y / R * 1.6 + A.z / R * 1.3 + 9) - .5) * .2); for (const c of pl) { const e = A.x * c[0] + A.y * c[1] + A.z * c[2] - c[3]; if (e > 0) { A.x -= c[0] * e; A.y -= c[1] * e; A.z -= c[2] * e; } } p.setXYZ(i, A.x, A.y, A.z); }
-    return this.geo(g, s, x, y, z, r, k);
+    const q = this.r, pl = []; for (let i = 0; i < cuts; i++) { N.set(q(-1, 1), q(-1, 1), q(-1, 1)).normalize(); pl.push([N.x, N.y, N.z, R * (1 - q(deep * .4, deep))]); }
+    const o = q(50), cut = () => { const g = new T.IcosahedronGeometry(R, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { A.fromBufferAttribute(p, i); A.multiplyScalar(1 + (vn(A.x / R * 1.6 + 9 + o, A.y / R * 1.6 + A.z / R * 1.3 + 9) - .5) * .2); for (const c of pl) { const e = A.x * c[0] + A.y * c[1] + A.z * c[2] - c[3]; if (e > 0) { A.x -= c[0] * e; A.y -= c[1] * e; A.z -= c[2] * e; } } p.setXYZ(i, A.x, A.y, A.z); } return g; };
+    return this.geo(cut, s, x, y, z, r, k);
   }
   bar(a, b, w, h, s, seg = 4) { A.set(...a); B.set(...b); const l = A.distanceTo(B), g = seg === 4 ? new T.BoxGeometry(w, l, h) : new T.CylinderGeometry(h, w, l, seg, 1); Q.setFromUnitVectors(N.set(0, 1, 0), C.copy(B).sub(A).normalize()); g.applyQuaternion(Q); return this.geo(g, s, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }
   // tube along points that hangs on a chain of bones (one bone per point); rad(u) radius, o: n sides, per rings per point, up direction of its back, flat [width, height], deco(u, p, up, side, dir, radius)
@@ -74,17 +75,19 @@ export class Sculpt {
     const n = o.n || 8, per = o.per || 3, K = pts.length, R = (K - 1) * per, cv = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), up = new T.Vector3(...(o.up || [0, 0, 1])), fx = o.flat?.[0] || 1, fy = o.flat?.[1] || 1, ids = bones.map((b) => this.idx[b]), q = this.r, jit = o.jit ?? .05;
     const ring = [], tang = new T.Vector3(), nn = new T.Vector3(), bb = new T.Vector3(), fr = [];
     const wt = (u) => { const f = clamp(u * (K - 1) - .5, 0, ids.length - 1), i = Math.min(ids.length - 1, Math.floor(f)), j = Math.min(ids.length - 1, i + 1); return [ids[i], ids[j], ss(0, 1, f - i)]; };
-    for (let i = 0; i <= R; i++) {
+    const dent = Array.from({ length: (R + 1) * n }, () => 1 + q(-jit, jit)); for (let i = 0; i <= R; i++) fr.push(wt(i / R));
+    const skin = () => { for (let i = 0; i <= R; i++) {
       const u = i / R, p = cv.getPoint(u); cv.getTangent(u, tang); nn.copy(up).addScaledVector(tang, -up.dot(tang)); if (nn.lengthSq() < 1e-4) nn.set(1, 0, 0); nn.normalize(); bb.crossVectors(tang, nn); const rr = rad(u), row = [];
-      for (let k = 0; k <= n; k++) { const a = (k % n) / n * TAU + (o.tw || 0) * i, c = Math.cos(a), e = Math.sin(a), j = k === n ? row[0].j : 1 + q(-jit, jit), l = rr * j; row.push({ j, x: p.x + nn.x * c * l * fy + bb.x * e * l * fx, y: p.y + nn.y * c * l * fy + bb.y * e * l * fx, z: p.z + nn.z * c * l * fy + bb.z * e * l * fx, t: o.tint ? o.tint(u, c, e) : .5 + .5 * c, uv: [k / n, u] }); }
-      ring.push(row); fr.push(wt(u));
+      for (let k = 0; k <= n; k++) { const a = (k % n) / n * TAU + (o.tw || 0) * i, c = Math.cos(a), e = Math.sin(a), j = dent[i * n + k % n], l = rr * j; row.push({ x: p.x + nn.x * c * l * fy + bb.x * e * l * fx, y: p.y + nn.y * c * l * fy + bb.y * e * l * fx, z: p.z + nn.z * c * l * fy + bb.z * e * l * fx, t: o.tint ? o.tint(u, c, e) : .5 + .5 * c, uv: [k / n, u] }); }
+      ring.push(row);
     }
     const P = [], TI = [], W = [], BI = [], BW = [], put = (v, f) => { P.push(v.x, v.y, v.z); TI.push(v.t); BI.push(f[0], f[1]); BW.push(f[2]); };
     for (let i = 0; i < R; i++) for (let k = 0; k < n; k++) { const a = ring[i][k], b = ring[i][k + 1], c = ring[i + 1][k], d = ring[i + 1][k + 1], f = fr[i], h = fr[i + 1]; if ((i + k) & 1) { put(a, f); put(b, f); put(c, h); put(b, f); put(d, h); put(c, h); } else { put(a, f); put(b, f); put(d, h); put(a, f); put(d, h); put(c, h); } }
     const cap = (row, f, rev) => { const m = { x: 0, y: 0, z: 0, t: row[0].t }; for (let k = 0; k < n; k++) { m.x += row[k].x / n; m.y += row[k].y / n; m.z += row[k].z / n; } for (let k = 0; k < n; k++) { if (rev) { put(row[k + 1], f); put(row[k], f); } else { put(row[k], f); put(row[k + 1], f); } put(m, f); } };
     cap(ring[0], fr[0], true); cap(ring[R], fr[R], false);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('tint', new T.Float32BufferAttribute(TI, 1)); g.setAttribute('bi', new T.Float32BufferAttribute(BI, 2)); g.setAttribute('bw', new T.Float32BufferAttribute(BW, 1)); g.userData.w = true;
-    if (s.smooth) smoothNormals(g); this.geo(g, s);
+    if (s.smooth) smoothNormals(g); return g; };
+    this.geo(skin, s);
     if (o.deco) { const keep = this.soft; for (let i = 0; i <= R; i++) { const u = i / R, p = cv.getPoint(u); cv.getTangent(u, tang); nn.copy(up).addScaledVector(tang, -up.dot(tang)).normalize(); bb.crossVectors(tang, nn); const w = fr[i]; this.soft = (x, y, z, out) => { out[0] = w[0]; out[1] = w[1]; out[2] = w[2]; }; o.deco(u, p, nn, bb, tang, rad(u), i); } this.soft = keep; }
     return this;
   }
