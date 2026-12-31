@@ -153,7 +153,7 @@ export function createHud(ctx, parent, open, juice) {
     cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
     if (formI !== (s.form ?? -1) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); cls(ctx.root, 'has-form', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI); pop(fmB, 1.25); } }
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
-    txt(essB, essence(s.essence || 0));
+    { const t = essence(s.essence || 0); txt(essB, t); cls(ess, 'long', t.length > 5); cls(ess, 'xlong', t.length > 7); }
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
     if (mut._m !== s.mutator) {
       mut._m = s.mutator; const m = MUTATORS.find((x) => x.id === s.mutator);

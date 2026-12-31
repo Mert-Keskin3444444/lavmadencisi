@@ -165,7 +165,7 @@ export function createPanels(ctx, modals, open) {
       txt(name, longNameLg(v)); txt(zn, `${count(z)} / ${count(next)}`); bar(line, Math.min(1, (z < 100 ? z : v - last) / (next - last)));
       if (list._r === at) return; list._r = at;
       const from = at < ROAD.length ? 0 : at - 4, n = at < ROAD.length ? ROAD.length : 16; // the whole way to 100 zeros, later the steps around you
-      list.innerHTML = Array.from({ length: n }, (_, j) => { const i = from + j, r = roadNeed(i); return `<li class="${i < at ? 'done' : i === at ? 'next' : ''}"><b>${count(r)}</b><span>${esc(zeroName(r))}</span></li>`; }).join('') + `<li class="end"><b>∞</b><span>Sonu yok</span></li>`;
+      list.innerHTML = Array.from({ length: n }, (_, j) => { const i = from + j, r = roadNeed(i); const w = zeroName(r); return `<li class="${i < at ? 'done' : i === at ? 'next' : ''}"><b>${count(r)}</b><span>${esc(r > 303 ? fmtLg(r) : w)}</span></li>`; }).join('') + `<li class="end"><b>∞</b><span>Sonu yok</span></li>`;
     };
     modals.open({ id: 'road', title: (getState().lgEarned || 0) < 100 ? '100 sıfıra doğru' : 'Sonsuza doğru', ic: 'gem', cls: 'mid roadm', build(b) {
       b.append(el('div', 'rd-top', '<small>Toplam kazancın</small><b class="rd-name"></b><p class="rd-big"></p><div class="rd-bar"><div class="track"><div class="fillb"></div></div><span></span></div>'));

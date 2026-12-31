@@ -106,12 +106,13 @@ export function createCards(ctx, juice, { shake, pop }) {
       txt(c.v0, st.value ?? ''); txt(c.v1, max ? '' : st.next ?? ''); txt(c.vu, st.unit ?? '');
       cls(c.v, 'last', max || st.next == null || st.next === '');
       const p = max ? null : price(id, c.u, st, s.money), can = !!p && p.can;
-      txt(c.cn, max ? t('EN ÜST', 'MAX') : coin(p.cost)); const k = p && p.n > 1 ? '+' + level(p.n) : ''; txt(c.ck, k); txt(c.k, k);
+      const cash = !p ? '' : p.cost > 0 ? coin(p.cost) : N.fmtLg(st.lgCost); // far below the unit of the purse a price is no longer a plain number
+      txt(c.cn, max ? t('EN ÜST', 'MAX') : cash); cls(c.b, 'lng', cash.length > 5); cls(c.b, 'xlng', cash.length > 7); const k = p && p.n > 1 ? '+' + level(p.n) : ''; txt(c.ck, k); txt(c.k, k);
       if (can !== c.can) { c.can = can; cls(c.b, 'can', can); if (can && !ctx.reduced) c.glow.animate?.([{ opacity: 0 }, { opacity: 1 }, { opacity: 0.55 }], { duration: 480 }); }
       cls(c.b, 'max', max);
       const need = id === 'armor' && s.armorNeed && st.level < s.armorNeed;
       cls(c.b, 'needed', need); cls(c.b, 'urgent', need && s.progress >= 1); if (need) txt(c.need, t(`Sv. ${level(s.armorNeed)} gerek`, `Need Lv. ${level(s.armorNeed)}`));
-      attr(c.b, 'aria-label', `${c.u.name}, ${t('seviye', 'level')} ${st.level}, ${star ? `${star} ${t('yıldız', star > 1 ? 'stars' : 'star')}, ` : ''}${max ? t('en üst seviye', 'max level') : `${t('fiyatı', 'cost')} ${coin(p.cost)}`}`);
+      attr(c.b, 'aria-label', `${c.u.name}, ${t('seviye', 'level')} ${st.level}, ${star ? `${star} ${t('yıldız', star > 1 ? 'stars' : 'star')}, ` : ''}${max ? t('en üst seviye', 'max level') : `${t('fiyatı', 'cost')} ${cash}`}`);
       attr(c.b, 'title', goal ? `${st.note ? st.note + '. ' : ''}${t(`${level(st.goal)}. seviyede bir yıldız daha: gücü ikiye katlanır`, `One more star at level ${level(st.goal)}: it doubles the power`)}` : st.note || null);
       attr(c.b, 'aria-disabled', can ? null : 'true');
     }

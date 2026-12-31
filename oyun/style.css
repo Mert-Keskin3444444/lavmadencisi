@@ -673,3 +673,11 @@ canvas { display: block; }
 }
 @media (max-height: 480px) and (min-width: 560px) { .mode { right: calc(100% + .55em); bottom: 0; } .cd-g { margin: 0 0 .1em; } .many { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .35em; } .lm .many .card { grid-template-areas: 'ic l2' 'g g' 'co co'; } .lm .many .cd-nm { display: none; } .co-k { display: none; } .cd-k { display: block; } .lm .many .card { padding-inline: .26em; } .many .card .cd-ic { font-size: 1.32em; } .many .cd-lv, .many .cd-st { letter-spacing: -.03em; } .many .co-n { font-size: .95em; letter-spacing: -.02em; } }
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 760px) { .lm { --foot: 6.9em; } .cards:not(.many) .cd-tx, .cards:not(.many) .cd-l2 { display: contents; } .lm .cards:not(.many) .card { grid-template-areas: 'ic nm' 'ic lv' 'st g' 'co co'; column-gap: .3em; } .cards:not(.many) .cd-nm { grid-area: nm; } .cards:not(.many) .cd-lv { grid-area: lv; } .cards:not(.many) .cd-st { grid-area: st; margin-bottom: .1em; } .cards:not(.many) .card:not(.st) .cd-g { grid-column: 1 / -1; } }
+
+/* ---------- endless numbers: long prices and a long purse on small screens ---------- */
+@media (max-width: 1100px) { .lng .co-n { font-size: 1.12em; letter-spacing: -.02em; } .xlng .co-n { font-size: .84em; letter-spacing: -.03em; } }
+@media (max-width: 559px), (max-width: 700px) and (min-height: 481px), (max-width: 1100px) and (orientation: portrait), (max-height: 480px) and (min-width: 560px) {
+  .tl { flex-direction: row; align-items: flex-start; } .tl .chips { position: static; }
+  .lm .money.xlong { min-width: 9em; padding-inline: .45em .6em; gap: .4em; } .money.xlong .m-ic { font-size: 1.7em; } .money.xlong .m-n { font-size: 1.22em; } .money.xlong .m-s { font-size: .84em; } .money.xlong .m-z { right: -.2em; }
+  .lm .chip.ess.long { padding-inline: .3em .5em; gap: .25em; } .chip.ess.long b { font-size: .8em; } .chip.ess.xlong b { font-size: .7em; }
+}
