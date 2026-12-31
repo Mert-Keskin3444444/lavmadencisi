@@ -1,0 +1,6 @@
+// ortalama katman süreleri: node ozet.mjs a.json b.json ...
+import fs from 'node:fs';
+for (const f of process.argv.slice(2)) { const R = JSON.parse(fs.readFileSync(f)), by = {}; for (const r of R) for (const o of r.out) if (!o.bitmedi) (by[o.L] ||= []).push(o);
+  const m = (a, k) => a.reduce((s, o) => s + o[k], 0) / a.length; console.log('\n' + f.split('/').pop(), ' son katmanlar:', R.map(r => r.layer + 1).join(' '), '| ilk robot sn', R.map(r => Math.round(r.first.robot)).join(' '), '| ilk patlama', R.map(r => Math.round(r.first.patlama)).join(' '));
+  console.log(' kat    dk (en az-en çok)  kapı boşluk sakin alım/dk  kus% erime isabet  el% ödül%');
+  for (const L in by) { const a = by[L]; console.log(`${L.padStart(4)} ${m(a, 'dk').toFixed(1).padStart(5)} (${Math.min(...a.map(o => o.dk)).toFixed(1)}-${Math.max(...a.map(o => o.dk)).toFixed(1)})`.padEnd(24), m(a, 'kapi').toFixed(1).padStart(4), (Math.max(...a.map(o => o.bosluk)).toFixed(0) + 's').padStart(6), (Math.max(...a.map(o => o.sakin)).toFixed(0) + 's').padStart(5), m(a, 'alim').toFixed(1).padStart(6), (m(a, 'kus') * 100).toFixed(0).padStart(5), m(a, 'erime').toFixed(1).padStart(5), m(a, 'isabet').toFixed(1).padStart(6), (m(a, 'el') * 100).toFixed(0).padStart(5), (m(a, 'odul') * 100).toFixed(0).padStart(4)); } }
