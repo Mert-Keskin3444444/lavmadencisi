@@ -4,7 +4,7 @@ import { ss } from './util.js';
 import { layerAt } from '../config.js';
 import { ST } from './regions/stage.js';
 import { swing, linear } from './regions/skin.js';
-import { FROM, zoneOf, mixOf } from '../deep.js';
+import { FROM, mixOf, viewOf, coated } from '../deep.js';
 const K = ['uRockA', 'uRockB', 'uRockC', 'uRockD', 'uCryA', 'uCryB', 'uCryC', 'uFogA', 'uFogB', 'uLavaA', 'uLavaB', 'uLavaC', 'uLavaLight', 'uShaft', 'uOre', 'uSheen', 'sun', 'sky', 'ground', 'shadow', 'high', 'uS0', 'uS1', 'uS2', 'uS3', 'uS4', 'uTA', 'uTB', 'uTC'];
 const N = ['sunI', 'hemiI', 'sat', 'expo'];
 // rock: floor, cliff, bands, burnt shore | cry: the three crystal colours | fog: far, low | lava: hot, body, crust, light | s: sky top, horizon, far shapes, near shapes, accent | t: three tints of the scenery
@@ -55,7 +55,7 @@ const turn = (c, h, s = 1, l = 1) => { c.getHSL(hsl); return c.setHSL(((hsl.h + 
 // Below layer 100: one of the palettes above, turned until its air has the hue of the zone, then bent by what the zone is made of; a few small steps from layer to layer
 const AIR = ['uFogA', 'uS0', 'uS1', 'uS2', 'uS3', 'uTA'], ROCK = ['uRockA', 'uRockB', 'uRockC', 'uRockD'], SKY = ['uFogA', 'uS0', 'uS2', 'uS3'], GEMS = ['uCryA', 'uCryB', 'uCryC', 'uTA', 'uTB', 'uTC', 'uS4', 'uOre'], REST = ['uS1', 'uFogB', 'uLavaA', 'uLavaB', 'uLavaC', 'uLavaLight', 'uShaft', 'uSheen', 'sun', 'sky', 'ground', 'shadow', 'high'];
 function below(i) {
-  const z = zoneOf(i), v = i % 10, o = tint(BASES[z.base]), hue = linear(z.hue), H = (d, s, l) => new T.Color().setHSL(linear(z.hue + d), s, l); let x = 0, y = 0;
+  const z = viewOf(i), v = i % 10, o = tint(BASES[z.base]), hue = linear(z.hue), H = (d, s, l) => new T.Color().setHSL(linear(z.hue + d), s, l); let x = 0, y = 0;
   for (const k of AIR) { o[k].getHSL(hsl); const w = hsl.s * (.2 + hsl.l); x += Math.cos(hsl.h * 6.2832) * w; y += Math.sin(hsl.h * 6.2832) * w; }
   const d = hue - Math.atan2(y, x) / 6.2832, step = (v - 4.5) * .009, day = 1 + .16 * Math.sin(v * 1.9 + z.k), sat = .55 + .45 * z.sat;
   for (const k of [...ROCK, ...SKY, ...REST]) swing(o[k], d + step, sat, SKY.includes(k) ? day : 1); for (const k of GEMS) swing(o[k], d + step * 5, 1.05);
@@ -73,8 +73,9 @@ function below(i) {
   for (const k of [...SKY, ...ROCK, 'uS1', 'uFogB', 'ground', 'shadow']) { o[k].getHSL(hsl); if (hsl.h > .085 && hsl.h < .215 && hsl.l < .4) o[k].setHSL(.05 + (hsl.h - .085) * .28, Math.min(1, hsl.s * 1.15), hsl.l); }
   return o;
 }
+export const forget = () => deep.clear(); // another universe
 export function themeAt(i) {
-  if (D[i]) return D[i]; let o = deep.get(i); if (o) return o; if (i >= FROM) { o = below(i); if (deep.size > 40) deep.clear(); deep.set(i, o); return o; }
+  const c = coated(i); if (D[i] && !c) return D[i]; let o = deep.get(i); if (o) return o; if (c) { o = below(i); if (deep.size > 40) deep.clear(); deep.set(i, o); return o; }
   const r = regionAt(i), v = i % 10, H = (d, s, l) => new T.Color().setHSL((((layerAt(i).hue + d) % 1) + 1) % 1, s, l);
   if (!r) { o = tint(D[v]); const h = ((i * .17) % .3) - .15; for (const k of ['uRockA', 'uRockB', 'uRockC', 'uFogA', 'uS0', 'uS1', 'uS2', 'uS3', 'sky']) turn(o[k], h); }
   else {

@@ -2,6 +2,7 @@
 // Ten layers form a zone (k = 0 for layers 101-110). A zone has a name, two families of scenery that get mixed, a colour, a material, a sky, a lake, weather and a law.
 // Pure numbers and words, no drawing: atlas.js turns it into texts and rules, world/themes.js and world/regions/deep.js into pictures.
 // Both languages stand side by side as 'TR|EN', so this file is copied to en/ as it is.
+import { skyOf } from './evren.js';
 export const FROM = 100;
 // a random number in 0..1 that always comes out the same for the same number; s picks another series
 export const dice = (n, s = 0) => { let a = Math.imul((n % 4294967296) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.floor(n / 4294967296) + s * 7919 + 1, 0xc2b2ae35); a ^= a >>> 15; a = Math.imul(a, 0x2c1b3c6d); a ^= a >>> 12; a = Math.imul(a, 0x297a2d39); a ^= a >>> 15; return (a >>> 0) / 4294967296; };
@@ -116,6 +117,19 @@ export const zoneOf = i => zoneAt(Math.floor(i / 10) - FROM / 10);
 // which family stands on the left of layer i (with the big figure) and which one behind the lake: alone, left over right, right over left
 const MIX = [0, 1, 2, 1, 0, 2, 1, 2, 1, 0];
 export const mixOf = i => { const z = zoneOf(i), m = MIX[mod(i + z.k * 3, 10)]; return m === 1 ? [z.a, z.b] : m === 2 ? [z.b, z.a] : [z.a, z.a]; };
+// ---------- what a place looks like. In the first universe that is the place itself above layer 100 and its zone below. In every other universe the first hundred layers wear the coat of the universe (evren.js), too:
+// the same scenery, but its stuff, light, lake, sky and the great thing that hangs there are different. Names, rules and relics stay what they are.
+let uni = null; const views = new Map(), family = i => (i < 10 ? i : Math.floor(i / 10) + 9);
+export const universe = () => (uni ? uni.n : 0);
+export function setUniverse(n) { n = Math.max(0, Math.floor(+n || 0)); if (n === universe()) return false; uni = n ? skyOf(n) : null; views.clear(); return true; }
+export const coated = i => i >= FROM || !!uni;
+export function viewOf(i) {
+  if (i >= FROM || !uni) return zoneOf(i); let z = views.get(i); if (z) return z;
+  const r = Math.floor(i / 10), g = r || 10 + i, u = uni.n, a = family(i), k = 100000 + u * 31 + g; // g: one light for each of the first ten places, then one for every ten layers
+  z = { k, a, b: a, hue: mod(uni.h + (mod(g * 0.618034 + 0.38, 1) - 0.5) * (uni.skin === 'rain' ? 1 : 0.15), 1), sat: uni.s, skin: uni.skin, sky: 1 + mod(u * 5 + g * 7 + 1, SKIES), lake: mod(u * 7 + g * 5, LAKES), wind: mod(u * 3 + g * 5, 14), wonder: mod(u * 4 + g * 3, 13), base: i < 10 ? i : 10 + (r - 1) * 3 + (i % 10) % 3 };
+  if (views.size > 60) views.clear(); views.set(i, z); return z;
+}
+export const pairOf = i => (i >= FROM || !uni ? mixOf(i) : [family(i), family(i)]);
 export const hueAt = i => (0.03 + (i - 10) * 0.381966) % 1;
 export const nameAt = i => { const z = zoneOf(i); return join(KINDS[mod(i * 13 + 5, KINDS.length)], PLACES[z.a][1][i % 10], Math.floor((i - FROM) / (190 * KINDS.length))); };
 export const relicAt = i => join(STUFF[mod(i * 11, STUFF.length)], THINGS[mod(i * 7, THINGS.length)], Math.floor((i - FROM) / (STUFF.length * THINGS.length)));

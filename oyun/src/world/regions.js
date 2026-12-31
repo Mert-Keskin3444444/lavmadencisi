@@ -7,8 +7,8 @@ import { createSky, uSky } from './regions/sky.js';
 import { createWeather } from './regions/weather.js';
 import { LOOKS } from './regions/looks.js';
 import { SCENES } from './regions/scenes.js';
-import { deepScene, deepLook, Patch } from './regions/deep.js';
-import { FROM } from '../deep.js';
+import { deepScene, deepLook, forget, Patch } from './regions/deep.js';
+import { coated } from '../deep.js';
 
 // Every place of the mine: scenery, sky behind the broken wall, kind of lake, weather and moving light.
 // Below layer 100 the places are put together from the number of the layer, see regions/deep.js.
@@ -24,7 +24,7 @@ export function createRegions(scene, { terrain, lava, atmos, themes }) {
   // ---------- geometry ----------
   const made = new Map(), jobs = []; let newer = false; // layer -> { land, veil, falls }
   const finish = (n, K) => { const o = { land: K.mesh(), veil: K.veil(), falls: K.fallMesh(), fresh: true }; made.set(n, o); newer = true; if (made.size > 5) for (const [k, v] of made) if (k !== layer && k !== n && k !== layer + 1 && k) { v.land?.dispose(); v.veil?.dispose(); v.falls?.dispose(); made.delete(k); break; } return o; };
-  const job = (n) => { let j = jobs.find((k) => k.n === n); if (!j) { const K = n < FROM ? new Kit(terrain.gridH, n) : new Patch(terrain.gridH, n); j = { n, K, it: n < FROM ? SCENES[placeOf(n)]?.(K, K.r, K.v, n) : deepScene(K, n) }; jobs.push(j); } return j; };
+  const job = (n) => { let j = jobs.find((k) => k.n === n); if (!j) { const K = coated(n) ? new Patch(terrain.gridH, n) : new Kit(terrain.gridH, n); j = { n, K, it: coated(n) ? deepScene(K, n) : SCENES[placeOf(n)]?.(K, K.r, K.v, n) }; jobs.push(j); } return j; };
   const end = (j) => { jobs.splice(jobs.indexOf(j), 1); return finish(j.n, j.K); };
   const now = (n) => { if (made.has(n)) return made.get(n); const j = job(n); if (j.it) while (!j.it.next().done); return end(j); };
   const idle = globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 900 }) : (f) => setTimeout(() => f({ timeRemaining: () => 5 }), 40); let busy = false;
@@ -42,7 +42,7 @@ export function createRegions(scene, { terrain, lava, atmos, themes }) {
   const has = (m) => boot || ready.has(m.uuid + mode());
   lava.lake.onBeforeRender = (r, s, c) => { R = r; cam = c; rt = r.getRenderTarget(); };
 
-  const lookAt = (n) => (n < FROM ? LOOKS[placeOf(n)] : deepLook(n));
+  const lookAt = (n) => (coated(n) ? deepLook(n) : LOOKS[placeOf(n)]);
   const skyMat = (l) => (l.sky ? sky.of(l.sky) : null), lakeMat = (l) => lava.lakeMat(l.lake || 0);
   const range = () => { const g = land.geometry, v = veil.geometry, low = q === 'low'; if (g !== empty) g.setDrawRange(0, low ? g.userData.core : Infinity); if (v !== empty) { const n = v.index.count, s = v.userData.small; v.setDrawRange(0, low ? s : q === 'medium' ? s + Math.floor((n - s) / 6 * .6) * 6 : Infinity); } };
   const show = () => { land.visible = land.geometry !== empty; veil.visible = veil.geometry !== empty && (q !== 'low' || veil.geometry.userData.small > 0); falls.visible = falls.geometry !== empty; };
@@ -64,6 +64,8 @@ export function createRegions(scene, { terrain, lava, atmos, themes }) {
     },
     // builds the scenery of a layer in idle time and compiles its shaders; call it any time before setTheme(layer)
     prepare(n) { if (!(n >= 0)) return; const L = lookAt(n); if (!made.has(n)) { job(n); pump(); } if (L.sky) compile(skyMat(L)); compile(lakeMat(L)); },
+    // everything that was built belongs to the old universe; call setTheme afterwards
+    renew() { forget(); jobs.length = 0; for (const [k, v] of made) { if (k !== layer) { v.land?.dispose(); v.veil?.dispose(); v.falls?.dispose(); } made.delete(k); } layer = -1; },
     setQuality(n) { q = n; wx.setQuality(n); range(); show(); },
     setCalm(on) { calm = on || reduced; wx.setCalm(calm); },
     warm(on) { if (on) { land.visible = veil.visible = falls.visible = sky.mesh.visible = wx.mesh.visible = plain.visible = true; } else { boot = false; ready.add(lava.lakeMat(0).uuid + mode()); ready.add(lava.lake.material.uuid + mode()); if (look.sky) ready.add(sky.mesh.material.uuid + mode()); wx.mesh.visible = !!look.wx; plain.visible = false; sky.mesh.visible = !!look.sky; show(); } },

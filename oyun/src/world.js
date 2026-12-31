@@ -3,7 +3,8 @@ import { layerAt, POS } from './config.js';
 import './world/shadow.js';
 import { U, litMaterial } from './world/lit.js';
 import { noiseTexture, damp, clamp } from './world/util.js';
-import { createThemes } from './world/themes.js';
+import { createThemes, forget } from './world/themes.js';
+import { setUniverse } from './deep.js';
 import { createTerrain, SUN } from './world/terrain.js';
 import { createLava } from './world/lava.js';
 import { createProps, deckHeight } from './world/props.js';
@@ -93,6 +94,8 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
     // hitch-free once prepare(n) has finished. The first shadow pass still sees the lights of the frame before, so they are set up here; otherwise its programs would be built twice
     setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.begun(n)) warm(); else renderer.compile(none, camera, scene); },
     setTheme(i, now) { place = i; themes.set(i, now); setColors(i); each('setTheme', i, !!now); },
+    // the look of all places changes with the universe; the next setTheme shows it, prepare(layer) builds it ahead
+    setUniverse(n) { if (!setUniverse(n)) return false; forget(); regions.renew(); return true; },
     heightAt(x, z) { const d = deckHeight(x, z); return d === null ? terrain.gridH(x, z) : d; },
     crane: { __proto__: crane, set(s) { pool = 1; crane.set(s); } }, robots, miner,
     chest, actors, bosses, phoenix, regions, cam: rig.cam, fever: post.fever, flash: post.hit, refinery: props.refinery, belt: props.belt, hopper: props.hopper,
