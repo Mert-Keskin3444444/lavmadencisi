@@ -19,9 +19,13 @@ const T = {
   erupt: ['Avoid the rings!', 'Bombs land in the middle of a ring. In trouble? Press Q and Frost Wave freezes everything.', 'Bombs land in the middle of a ring. In trouble? Tap Frost Wave to freeze everything.', 'skill', 'ptr'],
   robot: ['Robot down', 'Click it to get it back on its feet.', 'Tap it to get it back on its feet.', 'spot', 'ptr'],
   ult: ['Lava Tornado ready!', 'Click the glowing orb or press R. Sweep the tornado over the pile and it throws the ore into the hopper.', 'Tap the glowing orb. Sweep the tornado over the pile with your finger and it throws the ore into the hopper.', 'orb', 'ptr'],
+  // things without an end, each told once (game.js endless)
+  star: ['Milestone ahead', 'This upgrade doubles at every milestone. Nearly there!', null, 'star', 'ptr'],
+  ring: ['A new ring on the tree', 'Fill a ring and the next one opens above it, without an end. Look here.', null, 'ess', 'ptr'],
+  stars: ['Your stars add up', 'Every star raises all your income, and there is always another. Find them in Achievements.', null, 'trophy', 'ptr'],
 };
 
-const FIXED = { card: 1, anger: 1, skill: 1, orb: 1 };
+const FIXED = { card: 1, star: 1, anger: 1, skill: 1, orb: 1, ess: 1, trophy: 1 }, TOP = { anger: 1, ess: 1, trophy: 1 };
 
 export function createTutorial(ctx, parent, hud) {
   const tip = el('div', 'tut'), ptr = el('div', 'tut-p', '<div class="tp-in"></div>'), pin = ptr.firstChild;
@@ -33,8 +37,11 @@ export function createTutorial(ctx, parent, hud) {
     if (!d || !FIXED[d[3]]) return;
     let t = d[3] === 'skill' ? hud.skills.frost.b : d[3] === 'orb' ? hud.orb.b : hud.anger;
     if (d[3] === 'card') { const s = ctx.getState(); t = (Object.values(hud.cards).find((c) => s.upgrades?.[c.u.id]?.can) || hud.cards.scoop).b; }
+    if (d[3] === 'star') { t = (hud.cards[ctx.getState().tutCard] || hud.cards.scoop).b; t.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
+    if (d[3] === 'ess') t = hud.ess;
+    if (d[3] === 'trophy') t = hud.trophy.offsetWidth ? hud.trophy : hud.pause; // on a phone it is in the pause menu
     const r = t.getBoundingClientRect();
-    fx = r.left + r.width / 2; fy = d[3] !== 'anger' ? r.top - 6 : r.bottom + 6; rot = d[3] !== 'anger' ? 90 : -90;
+    fx = r.left + r.width / 2; fy = TOP[d[3]] ? r.bottom + 6 : r.top - 6; rot = TOP[d[3]] ? -90 : 90;
     ptr.style.transform = `translate3d(${fx}px,${fy}px,0) rotate(${rot}deg)`;
   }
   return {

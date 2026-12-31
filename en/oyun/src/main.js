@@ -71,7 +71,7 @@ async function main() {
   // a tier chosen by hand is compiled first and switched to when ready
   game.onSetting = (k, val) => { if (k !== 'quality') return; auto = val === 'auto'; const q = auto ? firstTier(renderer) : val; adapter = makeAdapter(q); world.prepare(q).then(() => { if ((auto ? firstTier(renderer) : state.settings.quality) === q) setTier(q); adapter.pause(1); }); };
 
-  const rank = createRank({ getScore: () => { const s = game.getSnapshot(); return { earned: s.life.earned, play: s.life.playTime, best: s.bestWin, layer: s.bestLayer }; } });
+  const rank = createRank({ getScore: () => { const s = game.getSnapshot(); return { earned: s.life.earned, lg: s.life.lgEarned, play: s.life.playTime, best: s.bestWin, layer: s.bestLayer }; } });
   const ui = createUI({ root: $('ui'), actions: game.actions, getState: () => state, rank });
   game.ui = ui;
 
