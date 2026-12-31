@@ -1,4 +1,4 @@
-// Endless looks of the two big shows: the Lava Tornado (n = stars of the card Hortum Gücü) and the phoenix (n = phoenixes caught / 10).
+// Endless looks of the big shows: the Lava Tornado (n = stars of the card Hortum Gücü), the phoenix (n = phoenixes caught / 10) and the treasure chest (n = chests opened / 25).
 // Everything is reckoned from the number alone. The lists below have lengths without a common divisor and the hue never comes back to the same place, so there is always another one.
 // 0 is the show as it was drawn. No program depends on a look: a look only fills uniforms, swaps one small geometry and switches meshes on.
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ function light(h, s = 1, l = 0.55) { c0.set(hsl(h, s, l)); const m = Math.max(c0
 
 // skins: 0 flame, 1 ice, 2 night sky, 3 rainbow, 4 liquid metal, 5 plasma, 6 stripes
 export const SHAPES = ['shard', 'star', 'coin', 'bolt', 'ring', 'moon', 'cube', 'heart', 'flake', 'ball'];
-const first = { storm: [[0.54, 0.5], [0.73, 0.9], [0.115, 0.14], [0.84, 0.5], [0.36, 0.18], [0.6, 0.92], [0.985, 0.13]], bird: [[0.55, 0.5], [0.38, 0.16], [0.125, 0.09], [0.72, 0.88], [0.9, 0.55], [0.93, 0.78], [0.47, 0.8]] };
+const first = { storm: [[0.54, 0.5], [0.73, 0.9], [0.115, 0.14], [0.84, 0.5], [0.36, 0.18], [0.6, 0.92], [0.985, 0.13]], bird: [[0.55, 0.5], [0.38, 0.16], [0.125, 0.09], [0.72, 0.88], [0.9, 0.55], [0.93, 0.78], [0.47, 0.8]], chest: [[0.54, 0.5], [0.97, 0.13], [0.115, 0.96], [0.78, 0.36], [0.67, 0.9], [0.015, 0.11], [0.55, 0.9], [0.4, 0.12]] };
 const hues = (kind, n) => first[kind][n - 1] || [0.17 + n * GOLDEN, 0.17 + n * GOLDEN + 0.34 + 0.16 * Math.sin(n * 2.3)];
 const cache = new Map(), keep = (k, f) => { let o = cache.get(k); if (!o) { if (cache.size > 40) cache.clear(); cache.set(k, o = f()); } return o; };
 
@@ -38,7 +38,19 @@ export const birdLook = n => (n = Math.floor(n) || 0) < 1 ? null : keep('b' + n,
   };
 });
 
-// ---------- the paint, shared by both ----------
+// width, height of the box, height of the lid, flare to the top; what sits on the lid and at the sides is built in world/chest.js
+const TRUNK = [[1, 1, 1, 0], [0.86, 1.22, 0.8, 0], [1.16, 0.92, 1.3, 0.16], [1, 1.12, 1.25, -0.2], [1.22, 0.86, 0.95, 0.1]];
+const METAL = [[1, 0.53, 0.02], [0.72, 0.8, 0.95], [1, 0.31, 0.1], [0.11, 0.09, 0.17], null, [1, 0.88, 0.8]]; // gold, silver, copper, black iron, the second colour, pearl
+export const chestLook = n => (n = Math.floor(n) || 0) < 1 ? null : keep('c' + n, () => {
+  const [h, h2] = hues('chest', n), i = n - 1, early = n < 9, pick = (a, b) => (early ? a[i] : b), b = light(h2);
+  return {
+    n, skin: pick([1, 6, 4, 0, 2, 5, 3, 4], at([0, 2, 5, 1, 6, 3, 4], i)), a: light(h), b, build: at(TRUNK, i), metal: at(METAL, pick([1, 0, 5, 3, 1, 3, 0, 0], i * 5)) || b.map(v => v * 0.8 + 0.04),
+    top: pick([3, 5, 1, 2, 4, 7, 6, 1], (i * 3) % 8), side: pick([4, 0, 2, 3, 1, 8, 5, 6], (i * 2) % 9), shape: at(SHAPES, pick([8, 7, 2, 5, 1, 3, 4, 0], i * 7)), sign: pick([4, 1, 1, 2, 3, 2, 4, 1], 1 + (i * 3) % 4), fold: pick([6, 8, 12, 5, 6, 7, 9, 10], 3 + (i * 5) % 11),
+    way: pick([0, 3, 1, 2, 3, 0, 1, 2], (i * 3) % 4), many: Math.min(48, 14 + 3 * n), idle: Math.min(12, 4 + n), tint: hsl(h2, 1, 0.62), glint: hsl(h, 1, 0.62),
+  };
+});
+
+// ---------- the paint, shared by all ----------
 // uLa: first colour, on; uLb: second colour, skin. h: heat 0..1, p: pattern place (p.x closes after `turns`), n: two noise values
 export const GLSL_LOOK = /* glsl */`
 uniform vec4 uLa,uLb;
