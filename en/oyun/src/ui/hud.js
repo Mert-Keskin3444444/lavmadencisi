@@ -1,14 +1,13 @@
-import { UPGRADES, SKILLS, MUTATORS, BOOSTS, layerAt, priceOf } from '../config.js';
+import { SKILLS, MUTATORS, BOOSTS, layerAt } from '../config.js';
 import { el, txt, cls, attr, bar } from './dom.js';
 import { icon, VOLCANO_FACE } from './icons.js';
 import { fmt, pct } from './format.js';
 import { unit, coin, essence, count, zerosLg } from '../numbers.js';
 import { createOrb } from './orb.js';
+import { createCards } from './cards.js';
 import { createBossBar } from './boss.js';
 import { createFlame, FIRE } from './flame.js';
 import { portrait } from './portraits.js';
-
-const MODES = [1, 10, 'max'];
 
 export function createHud(ctx, parent, open, juice) {
   const { actions } = ctx;
@@ -71,45 +70,13 @@ export function createHud(ctx, parent, open, juice) {
 
   const orb = createOrb(ctx, juice); skills.append(orb.b);
 
-  const mode = el('div', 'mode'); mode.setAttribute('role', 'group'); mode.setAttribute('aria-label', 'Purchase amount');
-  let modeI = 0;
-  const mb = MODES.map((m, i) => { const b = el('button', '', m === 'max' ? 'MAX' : 'x' + m); b.addEventListener('click', () => { ctx.click(); setMode(!ctx.big && i === modeI ? (i + 1) % 3 : i); }); mode.append(b); return b; }); // a phone shows only the chosen one, a tap moves on
-  function setMode(i) { modeI = i; mb.forEach((b, j) => { cls(b, 'on', i === j); b.setAttribute('aria-pressed', i === j); }); slow = 1; }
+  const cards = createCards(ctx, juice, { shake, pop }), { modes, cards: cd } = cards;
 
   const auto = el('button', 'autob', `${icon('robots')}<span>Autopilot</span><i></i>`); let autoOn = false;
   auto.setAttribute('role', 'switch'); auto.setAttribute('aria-label', 'Autopilot');
   const flipAuto = () => { const s = ctx.getState(); if (!s.autoReady) return; const v = !s.settings.auto; actions.setSetting?.('auto', v); slow = 1; pop(auto); ctx.toast(v ? 'Autopilot on. Hands off and the crane digs, touch the game to take over' : 'Autopilot off', 'info'); };
   auto.addEventListener('click', () => { ctx.click(); flipAuto(); });
-  const side = el('div', 'side'); side.append(auto, mode);
-
-  const cards = el('div', 'cards'), cd = {};
-  let hold = null, holdT = 0, holdN = 0;
-  UPGRADES.forEach((u, i) => {
-    const b = el('button', 'card', `<span class="cd-glow"></span><span class="cd-ic">${icon(u.id)}</span><span class="cd-tx"><span class="cd-nm">${u.name}</span><span class="cd-lv"></span></span><span class="cd-v"><span class="v0"></span>${icon('arrow')}<span class="v1"></span><span class="vu"></span></span><span class="cost"><span class="co-n"></span><span class="co-k"></span></span><kbd>${i + 1}</kbd><span class="need"></span><span class="cd-w"></span><span class="cd-up"></span>`);
-    const q = (c) => b.querySelector(c);
-    cd[u.id] = { b, u, lv: q('.cd-lv'), v0: q('.v0'), v1: q('.v1'), vu: q('.vu'), v: q('.cd-v'), cn: q('.co-n'), ck: q('.co-k'), need: q('.need'), ic: q('.cd-ic'), w: q('.cd-w'), up: q('.cd-up'), level: -1, can: false };
-    b.addEventListener('pointerdown', (e) => { if (e.button > 0) return; hold = u.id; holdT = 0.38; holdN = 0; buy(u.id); });
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (hold === u.id) hold = null; });
-    b.addEventListener('click', (e) => { if (e.detail === 0) buy(u.id); });
-    cards.append(b);
-  });
-  function buy(id, quiet) {
-    const c = cd[id];
-    slow = 1;
-    if (!c.can) { if (!quiet) { shake(c.b); actions.buy?.(id, MODES[modeI]); } hold = null; return; }
-    const got = actions.buy?.(id, MODES[modeI]);
-    if (got) bought(c, got);
-  }
-  // shards from the card, the number of levels, and the price leaving the money box
-  let sparkT = 0;
-  function bought(c, got) {
-    const now = performance.now(), many = now - sparkT < 150; sparkT = now; if (ctx.reduced) return;
-    if (c.lay !== ctx.lay) { c.lay = ctx.lay; c.box = ctx.boxOf(c.b); }
-    const x = c.box.x - c.box.w * 0.5 + ctx.em * 2, y = c.box.y - c.box.h * 0.5 + ctx.em * 2;
-    if (!many) { juice.burst(x, y, 9, 1.25, 'mint'); juice.ring(x, y, ctx.em * 11, '#8dffc2', 380); }
-    c.w.animate?.([{ opacity: 0.8 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
-    txt(c.up, '+' + (got === true ? 1 : got)); c.up.animate?.([{ transform: 'translateY(40%) scale(.4)', opacity: 0 }, { transform: 'translateY(-30%) scale(1.35)', opacity: 1, offset: 0.25 }, { transform: 'translateY(-50%) scale(1)', opacity: 1, offset: 0.65 }, { transform: 'translateY(-120%) scale(.9)', opacity: 0 }], { duration: 620, easing: 'ease-out' });
-  }
+  const side = el('div', 'side'); side.append(auto, modes);
 
   const pres = el('button', 'prestige', `<span class="cd-glow"></span><span class="cd-ic">${icon('volcano')}</span><span class="cd-tx"><span class="cd-nm">Erupt Volcano</span><span class="cd-lv"></span></span><span class="cd-v"></span><span class="cost"><span class="co-n">ERUPT</span></span>`);
   const prL = pres.querySelector('.cd-lv'), prV = pres.querySelector('.cd-v'), prC = pres.querySelector('.co-n');
@@ -118,9 +85,9 @@ export function createHud(ctx, parent, open, juice) {
   mut.addEventListener('click', () => { ctx.click(); const m = MUTATORS.find((x) => x.id === ctx.getState().mutator); if (m) ctx.toast(`${m.name}: ${m.good}, ${m.bad.charAt(0).toLocaleLowerCase('en') + m.bad.slice(1)}`, 'info'); });
   descend.addEventListener('click', () => {
     ctx.click(); const s = ctx.getState();
-    if (s.armorNeed) { shake(cd.armor.b); shake(descend); } else actions.nextLayer?.();
+    if (s.armorNeed) { cards.needArmor(); shake(descend); } else actions.nextLayer?.();
   });
-  bottom.append(skills, side, cards, pres);
+  bottom.append(skills, side, cards.box, pres);
   hud.append(tl, tc, tr, bottom);
   // Mouse clicks on controls must not leave keyboard focus behind (space would trigger them again).
   hud.addEventListener('mousedown', (e) => e.preventDefault());
@@ -128,28 +95,14 @@ export function createHud(ctx, parent, open, juice) {
   function shake(e) { if (!ctx.reduced) e.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 220 }); }
   function pop(e, k = 1.08) { if (!ctx.reduced) e.animate?.([{ transform: 'scale(1)' }, { transform: `scale(${k})` }, { transform: 'scale(1)' }], { duration: 200, easing: 'ease-out' }); }
 
-  // ---- cost helpers: a geometric series from the current price
-  const out = { n: 1, cost: 0, can: false };
-  function price(u, st, money) {
-    const m = MODES[modeI], room = Math.max(0, (st.max ?? u.max) - st.level);
-    out.n = 1; out.cost = st.cost; out.can = !!st.can;
-    if (m === 1 || room <= 1) return out;
-    // x10 means "up to ten": with less money it offers what is affordable. Prices are rounded up one by one, same as game.buy
-    let c = st.cost, k = 1;
-    const top = m === 'max' ? room : Math.min(m, room);
-    while (k < top) { const q = priceOf(u, st.level + k); if (c + q > money) break; c += q; k++; }
-    out.n = k; out.cost = c;
-    return out;
-  }
-
   // A first game starts with an almost empty screen; every part arrives when it starts to matter. state.fresh is what a
   // newcomer has earned in total, and -1 for everyone who has been below the first layer: they see it all.
   const OPEN = { scoop: 1, crane: 30, armor: 75, robots: 110, refinery: 170 }, parts = [];
   const part = (e, when) => parts.push({ e, when, on: null });
-  for (const id in cd) part(cd[id].b, (s, f) => (s.upgrades?.[id]?.level > 0 || (id === 'belt' ? s.upgrades?.robots?.level > 0 || f > 2500 : f >= OPEN[id])));
+  for (const id in cd) part(cd[id].b, (s, f) => { const u = s.upgrades?.[id]; return u?.level > 0 || (u?.open != null ? u.open : id === 'belt' ? s.upgrades?.robots?.level > 0 || f > 2500 : f >= (OPEN[id] ?? 0)); });
   for (const id in sk) part(sk[id].b, (s, f) => (id === 'frost' ? f >= 200 || s.erupting : f === Infinity));
   part(pres, (s, f) => f === Infinity);
-  part(mode, (s, f) => f >= 1200);
+  part(modes, (s, f) => f >= 1200);
   part(anger, (s, f) => f >= 45 || s.anger > 0.3);
   part(fmB, (s, f) => f >= 400);
   for (const b of tr.querySelectorAll('.wide:not([data-keep])')) part(b, (s, f) => f >= 400);
@@ -215,32 +168,7 @@ export function createHud(ctx, parent, open, juice) {
     cls(descend, 'locked', !!s.armorNeed); cls(ctx.root, 'dsc', done);
     if (done) txt(descend, s.armorNeed ? `Heat Armor Lv. ${s.armorNeed} needed` : 'Descend to the next layer');
 
-    for (const id in cd) {
-      const c = cd[id], st = s.upgrades?.[id];
-      if (!st) continue;
-      const max = st.level >= (st.max ?? c.u.max);
-      if (st.level !== c.level || (id === 'robots' && s.model !== c.model)) {
-        c.model = s.model;
-        if (c.level >= 0 && st.level > c.level) { pop(c.b, 1.045); pop(c.ic, 1.3); }
-        c.level = st.level;
-        txt(c.lv, id === 'robots' ? (s.model > 0 ? `Model ${s.model + 1}` : `${st.level} owned`) : `Lv. ${st.level}`);
-      }
-      txt(c.v0, st.value ?? ''); txt(c.v1, max ? '' : st.next ?? ''); txt(c.vu, st.unit ?? '');
-      cls(c.v, 'last', max || st.next == null || st.next === '');
-      const p = max ? null : price(c.u, st, s.money);
-      const can = !!p && p.can;
-      txt(c.cn, max ? 'MAX' : coin(p.cost)); txt(c.ck, p && p.n > 1 ? '+' + p.n : '');
-      if (can !== c.can) {
-        c.can = can; cls(c.b, 'can', can);
-        if (can && !ctx.reduced) c.b.querySelector('.cd-glow').animate?.([{ opacity: 0 }, { opacity: 1 }, { opacity: 0.55 }], { duration: 480 });
-      }
-      cls(c.b, 'max', max);
-      const need = id === 'armor' && s.armorNeed && st.level < s.armorNeed;
-      cls(c.b, 'needed', need); cls(c.b, 'urgent', need && s.progress >= 1); if (need) txt(c.need, `Need Lv. ${s.armorNeed}`);
-      attr(c.b, 'aria-label', `${c.u.name}, level ${st.level}, ${max ? 'max level' : 'cost ' + coin(p.cost)}`);
-      attr(c.b, 'title', st.note || null);
-      attr(c.b, 'aria-disabled', can ? null : 'true');
-    }
+    cards.update(s);
     cls(pres, 'ready', s.canPrestige);
     txt(prL, s.canPrestige ? `+${essence(s.essenceGain || 0)} Magma Essence` : 'Unlocks at Layer 3');
     txt(prV, s.canPrestige ? 'Restart stronger' : 'Go deeper, get stronger');
@@ -319,28 +247,27 @@ export function createHud(ctx, parent, open, juice) {
     if (s.boost) bar(boB, s.boostLeft / boost._t, 200);
   }
 
-  setMode(0);
   return {
     hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres, orb, ess, trophy, pause: pauseB,
     size() { orb.size(); sizeCombo(); },
     gain(text) { gain = text; gainAt = performance.now(); },
-    stopHold() { hold = null; },
+    stopHold() { cards.stop(); },
     key(e) {
       // the letter comes first, then the place of the key, so Cyrillic, Arabic and French keyboards work too
-      const k = e.key.toLowerCase(), code = e.code || '', n = /^[0-9]$/.test(e.key) ? +e.key : +(/^(?:Digit|Numpad)(\d)$/.exec(code)?.[1] ?? 0);
-      if (n >= 1 && n <= UPGRADES.length) { buy(UPGRADES[n - 1].id, e.repeat); return true; }
+      const k = e.key.toLowerCase(), code = e.code || '', n = /^[0-9]$/.test(e.key) ? +e.key : +(/^(?:Digit|Numpad)(\d)$/.exec(code)?.[1] ?? -1);
+      if (n >= 0 && cards.key(n, e.repeat)) return true;
       if (e.repeat) return false;
       const d = SKILLS.find((x) => x.key.toLowerCase() === k) || (k !== 'x' && SKILLS.find((x) => 'Key' + x.key === code));
       if (d) { fire(d.id); return true; }
       if (k === 'r' || code === 'KeyR') { if (!e.repeat) orb.press(); return true; }
       if (k === 'o' || code === 'KeyO') { flipAuto(); return true; }
-      if (k === 'x' || code === 'KeyX') { setMode((modeI + 1) % 3); return true; }
+      if (k === 'x' || code === 'KeyX') { cards.next(); return true; }
       return false;
     },
     update(s, dt) {
       updMoney(s, dt); guardian.update(s, dt); cls(ctx.root, 'bossing', guardian.on); updAnger(s); updCombo(s, dt); updSkills(s); updBoost(s); orb.update(s, dt);
       bar(lyB, s.progress, 500);
-      if (hold && (holdT -= dt) <= 0) { holdN++; holdT = Math.max(0.045, 0.13 - holdN * 0.006); slow = 1; updSlow(s); if (hold) buy(hold, true); }
+      if (cards.step(dt, () => { updSlow(s); })) slow = 1;
       if ((slow += dt) > 0.12) { slow = 0; updSlow(s); }
     },
   };

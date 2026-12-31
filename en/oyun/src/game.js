@@ -1,7 +1,7 @@
 import { POS, UPGRADES, SKILLS, MUTATORS, BOOSTS, HEART, MAX_LAYER, STAR, layerAt, lgMass, lgValue, priceOf, lgPrice, lgSum, levelsFor, starOf } from './config.js';
 import { nodeOf, ringIds, ringNeed, treeFx, lgNode, bounded } from './magma.js';
 import { SAVE_VERSION, readSave, writeSave, clearSave, sanitize, blankSave, encodeSave } from './save.js';
-import { unit, lg, lgAdd, pow, coinU, treeU, handU, crewU, coin, fmt, fmtLg, roadNeed, roadStepLg, zeroName, zerosLg } from './numbers.js';
+import { unit, lg, lgAdd, pow, coinU, treeU, handU, crewU, coin, essence, fmt, fmtLg, zerosLg, roadNeed, roadStepLg, zeroName } from './numbers.js';
 import { createEvents } from './events.js';
 import { COUNT } from './atlas.js';
 import { createPower, POWER_ACH, ULT } from './power.js';
@@ -647,7 +647,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   // ---------- daily tasks ----------
   // The first three of a day keep the streak. After them come extra sets (daily.n counts the finished sets of today), a little harder and better paid each time.
-  const extraSet = today => (daily.last === today ? Math.max(1, daily.n || 0) : 0), daySum = row => dailyEssence(row, L.essenceTotal);
+  const extraSet = today => (daily.last === today ? Math.max(1, daily.n || 0) : 0), daySum = row => treeU(dailyEssence(row, L.lgEssence));
   function newTasks(today, set) { daily.t = dailyTasks(today, { days: L.dailies, set, used: id => L[id] > 0 }).map(t => ({ ...t, base: L[t.id] || 0, done: false })); }
   function stepDaily() {
     const today = dayKey(now()), fresh = daily.d !== today;
@@ -664,8 +664,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     }
     if (won && n === daily.t.length) {
       if (!set) { daily.streak = daily.last === dayBefore(today) ? daily.streak + 1 : 1; daily.last = today; L.dailies++; L.dailyBest = Math.max(L.dailyBest, daily.streak); }
-      const e = daySum(set ? 1 : daily.streak); giveEssence(treeU(lg(e)));
-      fx.confetti(); sfx('survive'); UI.banner(set ? DAY.extra : DAY.all, set ? DAY.extraSub(e) : DAY.allSub(e, daily.streak), 'win', 3.4);
+      const e = daySum(set ? 1 : daily.streak); giveEssence(e);
+      fx.confetti(); sfx('survive'); UI.banner(set ? DAY.extra : DAY.all, set ? DAY.extraSub(essence(e)) : DAY.allSub(essence(e), daily.streak), 'win', 3.4);
       daily.n = set = set + 1; newTasks(today, set); n = 0;
     }
     if (won) { afford(); save(); }
@@ -1175,7 +1175,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   const achCtx = {
     L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; },
-    get zeros() { return zerosLg(L.lgEarned); }, zerosTop: Infinity, get formTop() { return state.forms.length; }, get essence() { return L.essenceTotal; },
+    get zeros() { return zerosLg(L.lgEarned); }, get formTop() { return state.forms.length; }, get essence() { return Math.max(0, L.lgEssence); },
   };
   const stars = state.stars = createStars(achCtx, state.achievements);
   function checkAch() {

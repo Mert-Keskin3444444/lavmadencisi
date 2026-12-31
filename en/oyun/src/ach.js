@@ -3,10 +3,10 @@
 // Texts stay in both languages side by side, so this file is copied to en/ as it is.
 import { EN, COUNT } from './atlas.js';
 import { MAX_LAYER } from './config.js';
-import { fmt } from './ui/format.js';
+import { fmt, fmtLg } from './numbers.js';
 
 const t = (tr, en) => (EN ? en : tr);
-const x5 = [1, 2, 5, 10], slow = [1, 1.5, 2, 3, 5, 7, 10], tens = [10]; // how the goals after the listed ones grow
+const x5 = [1, 2, 5, 10], slow = [1, 1.5, 2, 3, 5, 7, 10]; // how the goals after the listed ones grow
 
 // id, icon, what counts, the first goals ('name' = the achievement of that id is this goal), text of a goal, how it goes on, the highest goal there is today, a name for a family without achievements
 const F = (id, ic, get, goals, text, steps = x5, top = () => 1e300, name = '') => ({ id, ic, get, text, steps, top, name, goals: goals.map(g => (Array.isArray(g) ? g[0] : g)), ids: goals.map(g => (Array.isArray(g) ? g[1] : null)) });
@@ -22,7 +22,7 @@ export const FAMILIES = [
   F('birds', 'phoenix', g => g.L.birds, [[1, 'bird1'], 8, [25, 'bird25'], 60], n => t(`${n} Anka yakala`, `Catch ${n} phoenixes`)),
   F('bosses', 'might', g => g.L.bosses, [[1, 'boss1'], 4, [10, 'boss10'], 25], n => t(`${n} bekçi yen`, `Defeat ${n} guardians`)),
   F('deep', 'crane', g => g.bestLayer + 1, [[3, 'layer3'], [5, 'heart'], [6, 'deep6'], [10, 'deep10'], [15, 'deep15'], [25, 'deep25'], [50, 'deep50'], 75, [100, 'deep100']], n => t(`Katman ${n} derinliğine in`, `Reach Layer ${n}`), slow, () => MAX_LAYER + 1),
-  F('zeros', 'refinery', g => g.zeros, [[20, 'zero20'], [50, 'zero50'], [100, 'zero100']], n => t(`Toplam ${n} sıfırlı para kazan`, `Earn a total with ${n} zeros`), slow, g => g.zerosTop),
+  F('zeros', 'refinery', g => g.zeros, [[20, 'zero20'], [50, 'zero50'], [100, 'zero100']], n => t(`Toplam ${n} sıfırlı para kazan`, `Earn a total with ${n} zeros`), slow),
   F('forms', 'evolve', g => g.form + 1, [[5, 'form5'], [10, 'form10']], n => t(`${n}. evrime ulaş`, `Reach evolution ${n}`), slow, g => g.formTop),
   F('relics', 'map', g => g.relics, [[1, 'relic1'], [10, 'relic10'], 25, [50, 'relic50'], [100, 'relic100']], n => t(`${n} hazine bul`, `Find ${n} relics`), slow, () => COUNT),
   F('runs', 'volcano', g => g.runs, [[1, 'prestige'], 4, [10, 'prestige10'], 25], n => t(`Volkanı ${n} kez patlat`, `Erupt the volcano ${n} times`)),
@@ -36,7 +36,7 @@ export const FAMILIES = [
   F('auto', 'turbo', g => g.L.autoTime / 3600, [[1, 'auto60'], 5, 12, 24], n => t(`Otopilot ${n} saat çalışsın`, `Run the autopilot for ${n} hours`)),
   F('buys', 'plus', g => g.L.purchases, [50, 200, 500], n => t(`${n} yükseltme al`, `Buy ${n} upgrades`), x5, undefined, t('Alışveriş Listesi', 'Shopping List')),
   F('time', 'arcane', g => g.L.playTime / 3600, [1, 3, 6, 12, 24], n => t(`${n} saat oyna`, `Play for ${n} hours`), x5, undefined, t('Bir Kepçe Daha', 'One More Scoop')),
-  F('essence', 'essence', g => g.essence, [100, 1000], n => t(`Toplam ${n} Magma Özü topla`, `Collect ${n} Magma Essence in total`), tens, undefined, t('Özüne Dön', 'Down to the Essence')),
+  { ...F('essence', 'essence', g => g.essence, [2, 3, 4, 6, 8], n => t(`Toplam ${n} Magma Özü topla`, `Collect ${n} Magma Essence in total`), slow, undefined, t('Özüne Dön', 'Down to the Essence')), show: fmtLg }, // counts the zeros, shows the number
 ];
 
 // the first "round" number clearly above the last goal
@@ -57,7 +57,7 @@ export function metal(star) {
 }
 export const metalUp = w => [`${w.title}: ${metal(w.star).name}!`, t(`Sıradaki yıldızlar ${metal(w.star + 1).name}, her biri +%${1 + w.star / 5} kazanç`, `The next stars are ${metal(w.star + 1).name}, +${1 + w.star / 5}% income each`)];
 export const starText = (title, star, gain) => t(`${title}: ${star}. yıldız (+%${gain} kazanç)`, `${title}: star ${star} (+${gain}% income)`);
-export const goalText = (f, goal) => f.text(fmt(goal));
+export const show = (f, n) => (f.show || fmt)(n), goalText = (f, goal) => f.text(show(f, goal));
 
 // g: getters for everything that counts; achs: the list of achievements with their done flags (names come from there, in the language of the page)
 export function createStars(g, achs) {

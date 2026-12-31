@@ -2,6 +2,7 @@
 // Goals and rewards grow with the number of days a player has finished, and there is always another set for whoever wants to go on.
 // Texts stay in both languages side by side, so this file is copied to en/ as it is.
 import { EN } from './atlas.js';
+import { lg, lgAdd } from './numbers.js';
 
 const t = (tr, en) => (EN ? en : tr);
 // SLOW: the volcano, the chests or a cooldown set the pace, so these goals grow half as fast. NEW: only for players who have already used it
@@ -39,7 +40,9 @@ export const dailyText = (id, n) => (POOL.find(p => p[0] === id) || POOL[0])[2](
 
 // Magma Essence for all three: 1 a day, 2 from the third day in a row, 3 from the seventh, then 1 more every three days.
 // On top comes a share of all the essence ever collected (1% on day 1, 5.5% on day 30, 10% on day 100), so it stays worth something in the late game.
-export const dailyEssence = (row, total = 0) => (row >= 7 ? 3 + Math.floor((row - 7) / 3) : row >= 3 ? 2 : 1) + Math.floor(Math.max(0, total) * 0.01 * Math.sqrt(Math.max(1, row)));
+// Both the lifetime total and the result are log10, because neither has an end.
+const steps = row => (row >= 7 ? 3 + Math.floor((row - 7) / 3) : row >= 3 ? 2 : 1);
+export function dailyEssence(row, lgTotal = -Infinity) { const l = lgAdd(lg(steps(row)), lgTotal - 2 + 0.5 * lg(Math.max(1, row))); return l < 12 ? lg(Math.floor(10 ** l + 1e-6)) : l; }
 
 export const DAY = {
   done: (set, text, pay) => (set ? t('Ek görev tamam: ', 'Extra task done: ') : t('Günün görevi tamam: ', 'Daily task done: ')) + `${text}. +${pay}`,
