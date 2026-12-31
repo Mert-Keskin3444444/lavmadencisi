@@ -5,6 +5,8 @@ const [, , srcDir, mins = 60, who = 'dalgin,dikkatli,usta', seeds = 2, json = ''
 const { createGame } = await import(src + '/game.js'), { createSim } = await import(src + '/field/sim.js'), C = await import(src + '/config.js'), Gm = await import(src + '/game.js');
 const POS = C.POS, F = POS.field, H = POS.hopper;
 // reaction s, aim error, release timing error s, and how often the player notices things
+// AYAR='{"ULT":{"perfect":0.03},"BIRD":{"sec":15}}' tries other numbers of power.js without touching the game
+if (process.env.AYAR) { const P = await import(src + '/power.js'); for (const [k, v] of Object.entries(JSON.parse(process.env.AYAR))) Object.assign(P[k], v); }
 const BOTS = {
   dalgin: { react: 0.42, aim: 0.95, relSd: 0.13, relBias: 0.03, dodge: 0.35, vein: 0.2, chest: 0.6, heat: 0.45, buyEvery: 9, skill: 0.25, idle: 0.16, fix: 0.3, pause: 0.55, smart: 0.3 },
   dikkatli: { react: 0.28, aim: 0.42, relSd: 0.055, relBias: 0, dodge: 0.85, vein: 0.7, chest: 0.9, heat: 0.92, buyEvery: 3.2, skill: 0.75, idle: 0.04, fix: 0.85, pause: 0.22, smart: 1 },
@@ -20,11 +22,11 @@ function run(kind, seed, limit) {
   const s = createSim(seed); const shape = C.hillOf || C.lookOf || (i => i);
   const field = { setLayer: (i, r = 1) => s.rebuild(shape(i), r), dig: s.dig, suck: s.suck, blast: s.blast, takeAnywhere: s.takeAnywhere, heightAt: s.heightAt, topPoint: s.topPoint, randomPoint: s.randomPoint, edgePoint: s.edgePoint, get remaining() { return s.remaining; }, pickColor: () => '#ffffff', setQuality() {}, createLoad: () => ({ set() {}, jiggle() {} }), setLavaLevel() {} };
   s.rebuild(0, 1);
-  const world = stub({ descend: cb => q.push([1.1, cb]), eruptFinale: cb => q.push([3, cb]) });
+  const world = stub({ phoenix: stub({ pos: undefined }), descend: cb => q.push([1.1, cb]), eruptFinale: cb => q.push([3, cb]) });
   const fx = stub({ stream(a, b, c, n, o = {}) { if (o.onEach) for (let i = 0; i < n; i++) q.push([(o.time || 1) * (0.6 + 0.4 * i / n), o.onEach]); return (o.time || 1) + (o.stagger || 0); } });
   const said = {}, ui = stub({ isBlocking: () => false, intro: undefined, showLayerDone: (i, cb) => q.push([1.8, () => cb()]), showWin: (i, cb) => q.push([4, () => cb()]), showOffline: (a, cb) => q.push([1, () => cb?.()]), showMutatorChoice: (l, cb) => q.push([2, () => cb(l[0].id)]), toast: t => { said[t] = (said[t] || 0) + 1; } });
   const audio = stub({});
-  const g = createGame({ world, fx, field, audio, rng: mul(seed + 99), headless: true, now: () => T }); g.ui = ui; const S = g.state, G = g.debug, P = g.pointer, L = G.L; if (S.settings) S.settings.auto = false; g.start();
+  const g = createGame({ world, fx, field, audio, rng: mul(seed + 99), headless: true, now: () => T }); g.ui = ui; g.project = (x, y, z) => ({ x: 640 + x * 40, y: 400 - y * 20 + z * 10 }); const g0 = { ult: 0 }; let birdT = 0; const S = g.state, G = g.debug, P = g.pointer, L = G.L; if (S.settings) S.settings.auto = false; g.start();
   let t = 0, mode = 'go', tx = 0, tz = 0, buyT = 0, wait = 0, dodgeT = 0, ddx = 0, ddz = 0, relAt = 0, lf = 0, fr = 0, downT = 0, watch = true, fixT = 0, useVein = false, holdSince = -1, aimT = 0; const seen = new Map();
   const pick = () => {
     const ch = G.chest?.on && !G.chest.hidden && rng() < B.chest ? G.chest : null; useVein = !ch && G.vein.on && rng() < (G.ev?.follow?.() ? Math.max(B.vein, 0.6 * B.smart) : B.vein);
@@ -46,8 +48,10 @@ function run(kind, seed, limit) {
     if (S.phase !== 'play') { P.down = false; mode = 'go'; return; }
     if ((buyT -= dt) <= 0) { buyT = B.buyEvery * (0.6 + 0.8 * rng()); shop(); for (const k in S.tree) if (S.tree[k].can && k === 'might') g.actions.buyTree(k); }
     if (S.cleared && !S.armorNeed && !S.erupting && rng() < dt / 4) { P.down = false; g.actions.nextLayer(); return; }
-    for (const id of Object.keys(S.super || {})) {} // hook for new powers
-    if (S.superReady && rng() < B.skill * dt) g.actions.super?.();
+    if (S.ult?.ready && rng() < B.skill * dt * 0.7) { g.actions.ult(); g0.ult++; }
+    if (S.bird && (birdT -= dt) <= 0) { birdT = 0.55 + B.react * 2 * rng(); if (rng() < B.skill) g.tapScreen(S.bird.x, S.bird.y, 14); }
+    if (S.ult?.on) { // steering the tornado: along the tops of the hill
+      if ((aimT += dt) > 0.8) { aimT = 0; const p = field.topPoint(); if (p) { tx = p.x + gauss(rng) * B.aim; tz = p.z + gauss(rng) * B.aim; } } P.x = tx; P.z = tz; P.down = true; mode = 'go'; return; }
     dodgeT -= dt;
     for (const h of G.hazards) if (h.on) {
       if (!seen.has(h.id)) seen.set(h.id, { t: t + B.react * (0.8 + 0.5 * rng()), ok: rng() < B.dodge });
@@ -91,7 +95,7 @@ function run(kind, seed, limit) {
     if (S.layer !== cur.L) { shut(); open(); }
   }
   shut(); out[out.length - 1].bitmedi = true;
-  return { kind, seed, first, out, earned: L.earned, layer: S.layer, prog: S.progress };
+  return { kind, seed, hortum: g0.ult, anka: L.birds || 0, first, out, earned: L.earned, layer: S.layer, prog: S.progress };
 }
 const res = []; for (const k of who.split(',')) for (let s = 1; s <= +seeds; s++) res.push(run(k, s, +mins * 60));
 if (json) console.log(JSON.stringify(res)); else for (const r of res) {

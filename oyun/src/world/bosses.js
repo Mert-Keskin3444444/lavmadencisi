@@ -79,7 +79,8 @@ export function createBosses(scene) {
 
   const api = {
     HOME, heart, attach(vw, heightAt) { view = vw; vw.boss.x = HOME.x; vw.boss.z = HOME.z; vw.boss.y = 4; },
-    prepare(i) { i = ((i % 10) + 10) % 10; if (cache.has(i)) { if (!st) use(i); } else if (brew?.i !== i) { brew = { i, it: cook(i) }; brew.it.next(); } }, // the first step cannot be cut, so call it while the picture is hidden or busy setCalm(b) { calm = b ? .35 : 1; },
+    // the first step cannot be cut, so call it while the picture is hidden or busy
+    prepare(i) { i = ((i % 10) + 10) % 10; if (cache.has(i)) { if (!st) use(i); } else if (brew?.i !== i) { brew = { i, it: cook(i) }; brew.it.next(); } }, setCalm(b) { calm = b ? .35 : 1; },
     // world height of the heart at rest (it breathes by about .1; the live place is `heart`)
     heartOf(i) { return BODIES[((i % 10) + 10) % 10].heart; },
     setQuality(n) { q = n; lim = n === 'low' ? 40 : POOL; head = 0; P.fill(0); },
