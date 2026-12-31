@@ -1132,7 +1132,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (tut >= 5 && chest.on && L.chests === 0 && !state.erupting && s !== 'upgrade') { s = 'chest'; tutAt(chest.x, chest.y + 1.6, chest.z); }
     if (tut === 7 && !state.erupting) tut = 8;
     if (tut >= 5 && L.robotFixes === 0) for (const r of robots) if (r.down) { s = 'robot'; tutAt(r.x, r.y + 1.4, r.z); break; }
-    if (introT > 0) introT -= dt; else if (!s && state.ult.ready && L.ults === 0 && !state.erupting) s = 'ult';
+    if (introT > 0) introT -= dt; else if ((!s || s === 'chest' || s === 'vein') && state.ult.ready && L.ults === 0 && !state.erupting) s = 'ult'; // the chest waits, and the tornado digs it up too
     if (lessonT > 0 && !(state.erupting && lesson !== 'late')) { lessonT -= dt; if (lesson === 'more' && state.lowered && state.fill > 0.5) lessonT = 0; if (lesson === 'hold' && state.fill > 0.3) lessonT = 0; if (lessonT > 0) s = lesson; if (lesson === 'hold') tutAt(pile.x, pile.y, pile.z); }
     show(s);
   }
