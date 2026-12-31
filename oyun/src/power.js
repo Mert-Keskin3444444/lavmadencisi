@@ -116,7 +116,7 @@ export function createPower(g) {
 
   // ---------- the Lava Tornado ----------
   let ot = 0, ok = 0, payT = 0, pot = 0, acc = 0, shout = 0, bite = 0, hurtT = 0;
-  const T = { on: false, x: 0, y: 0, z: 0, top: 0, k: 0, color: '#ffffff' };
+  const T = { on: false, x: 0, y: 0, z: 0, top: 0, k: 0, color: '#ffffff' }; let worn = 0, flown = 0; // the newest looks (fx/looks.js) the player was told about: the storm, the phoenix
   function charge(v) {
     if (u.on || state.phase !== 'play' || L.deliveries < ULT.from) return;
     const was = u.k; u.k = Math.min(1, u.k + v * g.W.charge * (L.ults ? 1 : ULT.first) * (state.auto ? ULT.auto : 1));
@@ -128,6 +128,8 @@ export function createPower(g) {
     u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = shout = bite = 0; hurtT = 0.9; L.ults++; if (g.W.calm !== 1) g.refresh();
     g.calm(); audio.sfx('ult'); audio.setFever?.(1); W.fever?.(1); W.cam?.play?.('ult', g.scoopPos, 1); W.cam?.storm?.(true); slow(0.35, 0.3); g.shake(0.7); W.miner.awe?.(g.scoopPos, 3);
     if (L.ults <= 3) g.UI().banner(t('LAV HORTUMU!', 'LAVA TORNADO!'), t('Hortumu yığının üstünde gezdir', 'Steer the tornado over the pile'), 'win', 2.2);
+    else if (starOf(g.up.storm) > worn) g.UI().banner(t('YEPYENİ BİR HORTUM!', 'A NEW TORNADO!'), t('Yeni yıldız hortumu baştan yarattı', 'The new star gave it a brand-new look'), 'win', 2.2);
+    worn = Math.max(worn, starOf(g.up.storm));
     return true;
   }
   // every form makes the storm stronger, and it always takes a bite out of the hill that can be seen, as long as the scoop is not hopelessly small for the layer
@@ -172,6 +174,8 @@ export function createPower(g) {
       mark.hits = 0; mark.need = g.W.taps || BIRD.need; B.hurt = 0;
       audio.sfx('phoenix'); W.miner.awe?.(W.phoenix?.pos || B, 4);
       if (!L.birds) g.UI().banner(t('ANKA GELDİ!', 'A PHOENIX!'), mark.need === 3 ? t('Üç kez vur, hazinesini düşürsün', 'Hit it three times and it drops its treasure') : t(`${mark.need} kez vur, hazinesini düşürsün`, `Hit it ${mark.need} times and it drops its treasure`), 'win', 3);
+      else if (Math.floor(L.birds / 10) > flown) g.UI().banner(t('YEPYENİ BİR ANKA!', 'A NEW PHOENIX!'), t('On Anka daha yakaladın, bu kez bambaşka biri geldi', 'Ten more caught, and this one is like no other'), 'win', 2.6);
+      flown = Math.max(flown, Math.floor(L.birds / 10));
     }
     const b = bird; b.t += dt; if (b.out > 0) b.out += dt; const s = b.t / BIRD.time * 2 - 1, f = 0.42 * s + 0.58 * s * s * s, df = 0.42 + 1.74 * s * s; // slow in the middle, so that it can be hit
     const px = B.x, py = B.y; B.x = 1 + b.dir * b.w * f; B.z = 1.8 + 2.6 * b.low + Math.sin(b.t * 0.7) * 0.5; B.y = 7.4 - 1.6 * b.low + 0.5 * Math.sin(b.t * 1.3) + 1.6 * s * s + (b.out > 0 ? b.out * b.out * 9 : 0);
@@ -226,6 +230,7 @@ export function createPower(g) {
     load(s) {
       if (scene && state.phase === 'cinematic') state.phase = 'play'; cues.length = 0; scene = null; state.bars = false; u.on = false; u.k = clamp(s.ult || 0, 0, 1); u.ready = u.k >= 1; seen = !!s.seen; bird = null; B.on = false; state.bird = null; birdT = BIRD.first;
       waiting = false; early = s.form >= 1; const now = stage(), n = clamp(s.form >= 0 ? s.form : 0, 0, now.n); wear({ n, rank: n === now.n ? now.rank : ranksOf(n) }); robotLook = plantLook = -1; look(true);
+      worn = starOf(g.up.storm); flown = Math.floor(L.birds / 10);
     },
   };
 }
