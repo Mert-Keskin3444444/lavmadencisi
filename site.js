@@ -30,6 +30,27 @@
   }
   for (const b of document.querySelectorAll('[data-kopya]')) b.addEventListener('click', () => kopyala(b, $(b.dataset.kopya).textContent));
 
+  // ---------- 100 katman sayfası (tools/katmanlar.mjs): arama, olaya göre süzme ----------
+  const bul = $('bul');
+  if (bul) {
+    const dil = d('tr', 'en'), kartlar = [...document.querySelectorAll('.kuyuda li')], bolgeler = [...document.querySelectorAll('.kuyuda')], sonuc = $('sonuc');
+    const suz = (olay = '', aciklama = '') => {
+      const q = bul.value.trim().toLocaleLowerCase(dil), sayi = /^\d+$/.test(q); let n = 0;
+      for (const k of kartlar) {
+        const var_ = !q || (sayi ? k.dataset.ara.split(' ', 1)[0] === q : olay ? [...k.querySelectorAll('.olay button')].some(b => b.textContent === olay) : k.dataset.ara.includes(q));
+        k.hidden = !var_; n += var_;
+      }
+      for (const b of bolgeler) b.hidden = !b.querySelector('li:not([hidden])');
+      root.classList.toggle('suzuk', !!q);
+      sonuc.textContent = !q ? '' : !n ? d('Buna uyan katman yok. Başka bir ad ya da numara dene.', 'No layer matches that. Try another name or number.')
+        : (olay ? `${olay}: ${aciklama}. ` : '') + (n === 1 ? d('1 katman bulundu.', '1 layer found.') : d(`${n} katman bulundu.`, `${n} layers found.`));
+    };
+    bul.addEventListener('input', () => suz());
+    for (const b of document.querySelectorAll('.olay button')) b.addEventListener('click', () => { bul.value = b.textContent; suz(b.textContent, b.dataset.olay); scrollTo({ top: 0 }); bul.focus({ preventScroll: true }); });
+    for (const a of document.querySelectorAll('.durak a')) a.addEventListener('click', () => { bul.value = ''; suz(); });
+    if (bul.value) suz(); // tarayıcı geri dönünce yazıyı hatırlar
+  }
+
   if ($('sahne')) anaSayfa();
   function anaSayfa() {
   const adres = document.querySelector('link[rel=canonical]').href;

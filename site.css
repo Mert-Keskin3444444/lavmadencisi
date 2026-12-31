@@ -119,6 +119,7 @@ dt{color:var(--soft)}dd{font-weight:800}
  .inis:has(#k1:checked) .p1,.inis:has(#k2:checked) .p2,.inis:has(#k3:checked) .p3,.inis:has(#k4:checked) .p4,.inis:has(#k5:checked) .p5,.inis:has(#k6:checked) .p6,.inis:has(#k7:checked) .p7,.inis:has(#k8:checked) .p8,.inis:has(#k9:checked) .p9,.inis:has(#k10:checked) .p10{display:grid}
 }
 @supports not selector(:has(*)){.inis{grid-template-columns:minmax(0,1fr)}.olcek{display:none}.kuyu{gap:18px}.kuyu article{grid-area:auto}}
+#katmanlar .hepsi{margin-top:26px}
 @keyframes belir{from{opacity:.35}}
 
 .haber{padding:clamp(28px,4vw,56px) 0 clamp(48px,6vw,84px)}
@@ -189,12 +190,39 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
 .yok main{min-height:100vh;display:grid;place-content:center;padding:32px 0}.yok main>div{display:grid;justify-items:center;text-align:center;gap:14px}.yok img{width:min(340px,80vw)}.yok h1{font-size:clamp(30px,5vw,44px);line-height:1.1}
 .yok .en,html[lang=en] .yok .tr{display:none}html[lang=en] .yok .en{display:grid}
 
+/* 100 katman sayfası: aşağı indikçe bölge değişir, zemin o bölgenin rengini alır */
+.tepe{padding:44px 0 26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px);gap:24px 48px;align-items:end}
+.tepe h1{font-size:clamp(34px,5vw,62px);line-height:1.04;font-weight:800;text-wrap:balance;margin-bottom:14px}.tepe p{max-width:40em;font-size:19px}.tepe .uyari{margin-top:6px;color:var(--soft);font-size:17px}
+.bul{display:grid;gap:6px;font-weight:700}
+.bul input{width:100%;min-height:52px;padding:0 16px;border-radius:14px;border:3px solid var(--line);background:var(--deep);color:var(--bone);font:600 18px 'Baloo 2','Trebuchet MS',sans-serif}
+.bul input::placeholder{color:#b99aa9}.bul input:focus{outline:3px solid var(--teal);outline-offset:2px}
+.durak{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.durak a{display:grid;align-content:start;padding:9px 10px 11px;border-radius:12px;background:var(--rock);border-top:5px solid var(--r);color:var(--bone);text-decoration:none;font-weight:700;font-size:15px;line-height:1.15}
+.durak b{color:var(--r);font-size:18px;font-weight:800}.durak a:hover{background:#4a2147}
+.sonuc{min-height:28px;padding-top:16px;font-weight:700;color:var(--gold)}
+.kuyuda{background:var(--k);padding:36px 0 76px;margin-top:34px;scroll-margin-top:-14px}
+.kuyuda h2{color:var(--r);font-size:clamp(34px,5vw,60px)}.kuyuda h2+p{font-weight:700;margin-bottom:24px}
+.kuyuda ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 26px}
+.kuyuda li{scroll-margin-top:8px}.kuyuda li[hidden],.kuyuda[hidden]{display:none!important}
+.kuyuda li img{width:100%;border-radius:16px;border:4px solid var(--deep);background:var(--deep)}
+.kuyuda li>div{position:relative;padding:12px 4px 0}
+.kuyuda h3{font-size:23px;padding-left:66px;min-height:28px}
+.kuyuda h3 b{position:absolute;left:12px;top:-26px;min-width:48px;padding:0 8px;height:50px;display:grid;place-content:center;font-size:25px;background:var(--r);color:var(--deep);border:4px solid var(--deep);border-radius:14px}
+.olay{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.olay button{min-height:36px;padding:0 13px;font-size:15px;border:2px solid var(--r);border-radius:10px;background:none;color:var(--r);box-shadow:none}.olay button:hover{background:var(--r);color:var(--deep);filter:none}
+.kuyuda dl{display:grid;gap:3px;margin-top:10px}.kuyuda dl div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:baseline}.kuyuda dd{font-weight:700;line-height:1.35}
+.bekci{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px;align-items:center}
+.bekci>div{padding:0!important}.bekci h3{padding:0;font-size:clamp(30px,3.6vw,46px);color:var(--r)}.bekci h3 b{position:static;display:inline-grid;margin-right:14px;vertical-align:middle}.yer{font-weight:700}
+.suzuk .kuyuda:not([hidden]){padding-bottom:50px}
+.dip{padding:90px 0;display:grid;justify-items:start;gap:16px}.dip p{max-width:44em}
+
 @media(max-width:1020px){
  .genis{display:none}.menu{display:block}header .in{gap:10px}
  .nasil ol{grid-template-columns:repeat(2,minmax(0,1fr))}
  .izle .in{grid-template-columns:minmax(0,1fr)}
  .tus a{margin-left:0}
  .gorsel:not(.logo),[lang=en] .gorsel:not(.logo){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .durak{grid-template-columns:repeat(5,minmax(0,1fr))}.kuyuda ol{grid-template-columns:repeat(2,minmax(0,1fr))}
  .inis{grid-template-columns:minmax(0,1fr);gap:14px}
  .olcek{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin:0 calc(max(10vw,32px)/-2);padding:4px calc(max(10vw,32px)/2);scroll-snap-type:x proximity;scroll-padding-inline:20px}
  .olcek label{flex:none;display:grid;grid-template-columns:auto;gap:1px;padding:9px 14px 17px;scroll-snap-align:start}.olcek b{font-size:18px}.olcek span{font-size:15px;white-space:nowrap}
@@ -215,6 +243,11 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
  .nasil li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:start}.nasil li h3{margin:0 0 4px;font-size:20px}
  .tus{align-items:start;flex-direction:column}
  .inis{grid-template-columns:minmax(0,1fr);gap:14px}
+ .tepe{grid-template-columns:minmax(0,1fr);padding-top:28px}.durak{grid-template-columns:repeat(2,minmax(0,1fr))}.suzuk .durak,.suzuk .tepe p{display:none}
+ .kuyuda{padding-bottom:56px}.kuyuda ol{grid-template-columns:minmax(0,1fr);gap:24px}
+ .kuyuda li:not(.bekci){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:14px;align-items:start}.kuyuda li:not(.bekci) img{aspect-ratio:1;object-fit:cover;object-position:30% 50%;border-width:3px}
+ .kuyuda li>div{padding:0}.kuyuda li:not(.bekci) h3{font-size:20px;padding:4px 0 0 46px}.kuyuda li:not(.bekci) h3 b{left:0;top:0;min-width:38px;height:36px;font-size:19px;padding:0 6px;border-width:3px;border-radius:10px}
+ .kuyuda dl{font-size:16px}.kuyuda dl div{grid-template-columns:66px minmax(0,1fr);gap:8px}.bekci{grid-template-columns:minmax(0,1fr);gap:14px}
  .haber .in{gap:56px}
  footer .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kunye{grid-column:1/-1}
  .genisMetin h2{font-size:26px;margin-top:42px}
