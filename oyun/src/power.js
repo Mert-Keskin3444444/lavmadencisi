@@ -14,6 +14,7 @@ export const BIRD = { first: 70, gap: [150, 240], time: 10.5, need: 3, sec: 15, 
 const L2 = Math.log10(2), FB = 0.1; // income per evolution, form or rank; from the eleventh form on every new form also doubles it
 
 const ROBOT = [4, 10, 18, 28, 42], PLANT = [6, 14, 26, 42]; // levels of Robot Motoru and Rafineri at which the crew and the plant change their look
+const coatAt = l => Math.max(0, Math.floor((l || 0) / 25) - 1); // after the drawn looks every star brings a new coat (world/coat.js), without an end
 const stepOf = (list, l) => { let n = 0; while (n < list.length && l >= list[n]) n++; return n; };
 
 export const POWER_ACH = [
@@ -187,11 +188,12 @@ export function createPower(g) {
 
   // ---------- once per picture ----------
   const A = { x: 0, y: 0, z: 0, r: 1.8, k: 0, color: '#ff9a3a' }, E = { x: 0, y: 0 };
-  let robotLook = -1, plantLook = -1, late = 0;
+  let robotLook = -1, plantLook = -1, robotCoat = 0, plantCoat = 0, late = 0;
   function look(instant) {
     const r = stepOf(ROBOT, g.up.belt), p = stepOf(PLANT, g.up.refinery);
     if (r !== robotLook) { robotLook = r; W.robots.setModel?.(r, instant); }
     if (p !== plantLook) { plantLook = p; W.refinery.setLevel?.(p, instant); }
+    const rc = coatAt(g.up.belt), pc = coatAt(g.up.refinery); if (rc !== robotCoat) { robotCoat = rc; W.robots.setCoat?.(rc, instant); } if (pc !== plantCoat) { plantCoat = pc; W.refinery.setCoat?.(pc && pc + 3, instant); }
   }
   function draw(dt) {
     ok += ((u.on ? 1 : 0) - ok) * Math.min(1, dt * (u.on ? 5 : 9)); if (!u.on && ok < 0.01) ok = 0;

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Build, clamp, damp, rng, ss } from './util.js';
 import { U, propMaterial, litMaterial } from './lit.js';
 import { POS } from '../config.js';
+import { COAT_E, COAT_P, coatC, coatUniforms, wear } from './coat.js';
 import { DECK, deckHeight } from './props.js';
 import { Y, YD, DK, ST, IR, TEAL, RED, WHITE, GOLD, WOODD, glow } from './palette.js';
 import { lathe, leaf, horn, gemG } from './forms.js';
@@ -75,11 +76,11 @@ const MODELS = [
   },
 ];
 export function createRobots(scene) {
-  const r = rng(31), aInst = new T.InstancedBufferAttribute(new Float32Array(MAXR * 4), 4).setUsage(T.DynamicDrawUsage), uFl = { value: 0 };
+  const r = rng(31), aInst = new T.InstancedBufferAttribute(new Float32Array(MAXR * 4), 4).setUsage(T.DynamicDrawUsage), uFl = { value: 0 }, uCo = coatUniforms(); let coat = 0;
   // models are built in slices ahead of time, or at once when nobody asked in time
   const geos = [], jobs = [], build = (m, ms) => { if (geos[m]) return geos[m]; const J = jobs[m] || (jobs[m] = { b: new Build(), it: null }), t = performance.now(); J.it = J.it || MODELS[m](J.b); do { if (J.it.next().done) { const g = J.b.build(); g.setAttribute('aInst', aInst); jobs[m] = null; return (geos[m] = g); } } while (performance.now() - t < ms); return null; };
   let model = 0, ahead = 1, idle = 0, pop = 0, popV = 0; const g = build(0, Infinity);
-  const body = new T.InstancedMesh(g, propMaterial({ key: 'robot', uniforms: { uFl }, vp: 'uniform float uTime;attribute vec4 aInst;varying vec4 vInst;', fp: 'varying vec4 vInst;uniform float uFl;',
+  const body = new T.InstancedMesh(g, propMaterial({ key: 'robot', uniforms: { uFl, ...uCo }, fc: coatC(2.2, .42), vp: 'uniform float uTime;attribute vec4 aInst;varying vec4 vInst;', fp: 'varying vec4 vInst;uniform float uFl;' + COAT_P,
     vm: `vInst=aInst;float id=aMat.w,ph=aInst.x*6.2832,al=1.-aInst.y;
 if(id>6.5&&id<7.5){transformed.y=.52+(transformed.y-.52)*(.8+.35*al*aInst.z+.16*sin(uTime*31.+aInst.w*40.))*(.05+.95*al);}
 if(id>7.5&&id<8.5){float ra=uTime*2.4+aInst.w*9.,rc=cos(ra),rs=sin(ra);transformed.xz=mat2(rc,-rs,rs,rc)*transformed.xz;transformed.y+=sin(uTime*2.6+aInst.w*9.)*.035;}
@@ -87,7 +88,7 @@ if(id>8.5)transformed.z+=sin(uTime*(7.+5.*aInst.z)+aInst.w*9.+transformed.y*3.)*
 if(id>.5&&id<2.5){float p2=ph+(id<1.5?0.:3.1416);transformed.y+=max(0.,sin(p2))*.13*al*aInst.z;transformed.z+=cos(p2)*.15*al*aInst.z;}
 else{transformed.y+=(abs(sin(ph))*.07*aInst.z+sin(uTime*2.2+aInst.w*9.)*.012)*al;}
 if(id>2.5&&id<4.5||id>5.5&&id<6.5){float ha=sin(uTime*.7+aInst.w*20.)*.22*al*(1.-aInst.z*.6);float cs=cos(ha),sn=sin(ha);transformed.xz=mat2(cs,-sn,sn,cs)*transformed.xz;transformed.y+=max(0.,sin(ph*2.))*.03*al*aInst.z;}`,
-    fe: `float rid=vMat.w;if(rid>2.5&&rid<3.5){float bl=step(.045,fract(uTime*.23+vInst.w*7.));em*=(1.-vInst.y)*mix(.06,1.,bl);diffuseColor.rgb*=1.-vInst.y*.9;}
+    fe: COAT_E + `float rid=vMat.w;if(rid>2.5&&rid<3.5){float bl=step(.045,fract(uTime*.23+vInst.w*7.));em*=(1.-vInst.y)*mix(.06,1.,bl);diffuseColor.rgb*=1.-vInst.y*.9;}
 if(rid>3.5&&rid<4.5){em*=mix(.8+.5*sin(uTime*3.+vInst.w*9.),step(.5,fract(uTime*2.4))*2.4,vInst.y);}
 if(rid>6.5)em*=1.-vInst.y*.85;if(uFl>.003){totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(1.9,1.7,1.25),uFl);diffuseColor.rgb*=1.-uFl;}`,
   }), MAXR);
@@ -99,6 +100,7 @@ if(rid>6.5)em*=1.-vInst.y*.85;if(uFl>.003){totalEmissiveRadiance=mix(totalEmissi
     setColors(l) { for (let k = 0; k < 4; k++) uG[k].set(l[k % l.length]); },
     // 0..5: better and better helpers; the crew flashes and jumps when the model changes
     setModel(m, instant) { m = clamp(Math.round(+m || 0), 0, MODELS.length - 1); if (m === model) return; model = m; ahead = Math.min(MODELS.length - 1, m + 1); idle = 0; body.geometry = build(m, Infinity); if (!instant) { uFl.value = 1; popV = 7; } },
+    setCoat(n, instant) { if (n === coat) return; coat = n; wear(uCo, n); if (!instant) { uFl.value = 1; popV = 7; } },
     get model() { return model; }, MODELS: MODELS.length, prepare(m) { m = clamp(m | 0, 0, MODELS.length - 1); ahead = m; return !!geos[m]; },
     update(dt, t) { dtL = dt; tm = t; if (!geos[ahead] && (idle += dt) > 2) build(ahead, .6); if (uFl.value > 0) uFl.value = Math.max(0, uFl.value - dt * 1.8); if (pop || popV) { popV += (-pop * 190 - popV * 11) * dt; pop += popV * dt; if (Math.abs(pop) + Math.abs(popV) < .002) pop = popV = 0; } },
     sync(list) {

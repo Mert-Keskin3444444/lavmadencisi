@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Build, rng, lerp, clamp } from './util.js';
 import { U, propMaterial, litMaterial } from './lit.js';
 import { POS } from '../config.js';
+import { COAT_E, COAT_P, coatC, coatUniforms, wear } from './coat.js';
 import { lathe, tube, leaf, shard } from './forms.js';
 import { Y, YD, DK, ST, IR, TEAL, WOOD, WOOD2, WOODD, BRICK, RED, WHITE, GOLD, glow } from './palette.js';
 
@@ -82,7 +83,8 @@ export function createProps(scene, terrain) {
 
   // refinery
   const rf = new T.Group(); rf.position.set(POS.refinery.x, terrain.heightAt(15, -1.7) + .05, POS.refinery.z); rf.rotation.y = -.3; scene.add(rf);
-  const uFl = { value: 0 }, plantMat = propMaterial({ key: 'plant', uniforms: { uFl }, fp: 'uniform float uFl;', fe: `if(vMat.w>2.5&&vMat.w<3.5)em*=.4+1.5*pow(.5+.5*sin((vLoc.x+vLoc.y-vLoc.z)*5.-uTime*6.),3.);
+  const uCo = coatUniforms(); let coat = 0;
+  const uFl = { value: 0 }, plantMat = propMaterial({ key: 'plant', uniforms: { uFl, ...uCo }, fc: coatC(1), fp: 'uniform float uFl;' + COAT_P, fe: COAT_E + `if(vMat.w>2.5&&vMat.w<3.5)em*=.4+1.5*pow(.5+.5*sin((vLoc.x+vLoc.y-vLoc.z)*5.-uTime*6.),3.);
 if(vMat.w>3.5){float pf=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);totalEmissiveRadiance+=vColor*(.3+.95*pf*pf)+vec3(1.)*pf*pf*pf*pf*.8;}if(uFl>.003){totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(1.9,1.6,1.05),uFl);diffuseColor.rgb*=1.-uFl;}` });
   const plants = [], jobs = [], make = (n, ms) => { if (plants[n]) return plants[n]; const J = jobs[n] || (jobs[n] = { b: new Build(), it: null }), t = performance.now(); J.it = J.it || plant(J.b, n); do { if (J.it.next().done) { const g = J.b.build(); jobs[n] = null; return (plants[n] = g); } } while (performance.now() - t < ms); return null; };
   const rfMesh = mesh(make(0, Infinity), plantMat, true, rf);
@@ -106,7 +108,7 @@ if(vMat.w>3.5){float pf=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);tot
   let level = 0, ahead = 1, idle = 0, load = .35, loadS = .35, pulse = 0, vel = 0, spd = 1, ready = 0, readyS = 0, hop = 0; const pal = [cc.clone(), cc.clone(), cc.clone(), cc.clone()];
   return {
     // setLevel(0..4): more chimneys and a copper still, a golden roof, glowing pipes, a crystal reactor
-    refinery: { pulse() { pulse = 1; vel = Math.min(vel + 5.5, 7); }, group: rf, LEVELS: 5, get level() { return level; }, prepare(n) { ahead = clamp(n | 0, 0, 4); return !!plants[ahead]; },
+    refinery: { pulse() { pulse = 1; vel = Math.min(vel + 5.5, 7); }, group: rf, LEVELS: 5, get level() { return level; }, setCoat(n, instant) { if (n === coat) return; coat = n; wear(uCo, n); if (!instant) { uFl.value = 1; pulse = 1; vel = 9; } }, prepare(n) { ahead = clamp(n | 0, 0, 4); return !!plants[ahead]; },
       setLevel(n, instant) { n = clamp(Math.round(+n || 0), 0, 4); if (n === level) return; level = n; ahead = Math.min(4, n + 1); idle = 0; rfMesh.geometry = make(n, Infinity); tip = tips[n]; core.visible = n > 2; core.scale.setScalar(n > 3 ? 1 : .62); core.position.y = n > 3 ? 5.75 : 5.1; if (!instant) { uFl.value = 1; pulse = 1; vel = 9; } } },
     belt: { setLoad(v) { load = clamp(v); } },
     hopper: { setReady(v) { ready = clamp(v); }, pulse() { hop = 1; } },
