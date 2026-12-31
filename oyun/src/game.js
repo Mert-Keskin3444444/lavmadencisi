@@ -2,7 +2,8 @@ import { POS, UPGRADES, SKILLS, TREE, MUTATORS, BOOSTS, HEART, MAX_LAYER, layerA
 import { SAVE_VERSION, readSave, writeSave, clearSave, sanitize, blankSave, encodeSave } from './save.js';
 import { suffix, zeros, ROAD, roadStep, zeroName } from './numbers.js';
 import { createEvents } from './events.js';
-import { COUNT } from './atlas.js';
+import { COUNT, bossAt } from './atlas.js';
+import { packDeep, readDeep } from './deep.js';
 import { createPower, POWER_ACH, ULT } from './power.js';
 import { dayKey, dayBefore, dailyTasks, dailyText } from './daily.js';
 
@@ -893,7 +894,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function introduce() {
     const i = state.layer, g = state.goal; introT = 5.5;
     if ((auto.on && i < bestLayer) || !UI.intro) UI.banner(`${i + 1}. ${layer().name}`, state.ruleText || `${layer().depth} metre derinlik`, 'info', 2.5);
-    else UI.intro({ layer: i, name: layer().name, depth: layer().depth, rules: state.rules, goal: g });
+    else UI.intro({ layer: i, name: layer().name, depth: layer().depth, rules: state.rules, goal: g, law: state.law });
   }
   function regrow() {
     field.setLayer(state.layer, TUNE.regrow); vein.on = false; vein.t = 1.5; chest.on = false; chest.next = chestNext(TUNE.regrow);
@@ -957,7 +958,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function applyLayer(remaining, instant) {
     field.setLayer(state.layer, remaining); world.setTheme(state.layer, instant); fx.setTheme?.(state.layer, instant); audio.setLayer(state.layer);
-    ev.enter(state.layer); if (state.layer % 10 === 9) world.bosses?.prepare?.(Math.floor(state.layer / 10) % 10); tailSaid = false; vein.on = false; vein.t = 2; chest.on = chest.hidden = false; chest.next = remaining < 1 ? chestNext(remaining) : 0; geyserCd = 5; state.load = 0; bonus = 0; over = 0; perfectLoad = false; state.heat = 0; stunT = 0; anger = 0; angryWarned = false;
+    ev.enter(state.layer); if (state.layer % 10 === 9) world.bosses?.prepare?.(bossAt(state.layer)); tailSaid = false; vein.on = false; vein.t = 2; chest.on = chest.hidden = false; chest.next = remaining < 1 ? chestNext(remaining) : 0; geyserCd = 5; state.load = 0; bonus = 0; over = 0; perfectLoad = false; state.heat = 0; stunT = 0; anger = 0; angryWarned = false;
     for (const r of robots) { r.units = 0; r.carry = 0; r.down = false; r.x = DROP.x + (rng() - 0.5) * 0.7; r.z = DROP.z + (rng() - 0.5) * 0.7; aim(r); }
   }
 
@@ -1054,7 +1055,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     // gems in the air and in the scoop are paid, so a reload never loses anything
     const extra = Math.floor(pending() + loadValue() + carried * layer().value * D.value);
     Object.assign(s, {
-      v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: state.money + extra, essence: state.essence, runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics],
+      v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: state.money + extra, essence: state.essence, runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics].filter(i => i < COUNT), deep: packDeep(ev.relics),
       up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: runEarned + extra, runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, bestWin,
       ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last },
     });
@@ -1069,7 +1070,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
     runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; clicks = early = 0;
     Object.assign(up, s.up); Object.assign(tree, s.tree); for (const k of LIFE) L[k] = fin(s.life[k], 0);
-    ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); state.relics = [...ev.relics];
+    ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); for (const i of readDeep(s.deep)) ev.relics.add(i); state.relics = [...ev.relics];
     setRoad(); setFresh();
     for (const a of state.achievements) a.done = s.ach.includes(a.id);
     for (const k of SKILLS) state.skills[k.id].cd = s.cd[k.id];
@@ -1107,7 +1108,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     s['Kusursuz kepçe'] = fmt(L.perfects); s['En uzun kusursuz seri'] = fmt(L.bestStreak); s['En yüksek kombo'] = fmt(L.bestCombo); s['En büyük teslimat'] = fmt(L.bestDelivery);
     s['Kazılan damar'] = fmt(L.veins); s['Temiz atlatılan patlama'] = `${fmt(L.cleanEruptions)} / ${fmt(L.eruptions)}`; s['Tamir edilen robot'] = fmt(L.robotFixes); s['Vurulma sayısı'] = fmt(L.hits); s['Eriyen kepçe'] = fmt(L.overheats);
     s['Volkan patlatma'] = fmt(state.runs); s['En hızlı bitiriş'] = bestWin ? clock(bestWin) : 'henüz yok'; s['Başarım bonusu'] = `+%${achCount()} kazanç`;
-    s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest); s['Bulunan hazine'] = `${ev.relics.size} / ${COUNT}`; s['Yenilen bekçi'] = fmt(L.bosses);
+    s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest); s['Bulunan hazine'] = fmt(ev.relics.size); s['Yenilen bekçi'] = fmt(L.bosses);
   }
   const achCtx = { L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; } };
   function checkAch() {

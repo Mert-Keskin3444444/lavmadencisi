@@ -14,53 +14,53 @@ const join = (a, b, turn) => { const [x, y] = a.split('|'), [p, q] = b.split('|'
 // What colours a zone: name, hue of its air and light, what its things are made of (world/regions/skin.js), how strong the colours are.
 // own = as built, only turned to another hue | gem = cut stone | metal | pale = marble and ivory | neon = black with burning seams | ember = glows from below | cover = something lies on top | ghost = see-through pale light | duo = two colours only | rain = all colours at once
 const COLOURS = `
-Yakut|Ruby .97 gem 1
-Kehribar|Amber .1 gem 1
-Topaz|Topaz .135 gem 1
-Zümrüt|Emerald .4 gem 1
-Turkuaz|Turquoise .48 gem 1
-Safir|Sapphire .61 gem 1
-Ametist|Amethyst .77 gem 1
-Akuamarin|Aquamarine .52 gem .9
-Yeşim|Jade .43 metal .9
-Altın|Golden .125 metal 1
-Gümüş|Silver .57 metal .3
-Bronz|Bronze .07 metal .85
-Çelik|Steel .6 metal .45
-Pembe Altın|Rose Gold .98 metal .8
-Mermer|Marble .58 pale .4
-Fildişi|Ivory .1 pale .7
-Lavanta|Lavender .73 pale .8
-Nane|Mint .44 pale .8
-Şeker|Candy .9 pale 1
-Porselen|Porcelain .62 pale .7
-Obsidyen|Obsidian .75 neon 1
-Neon|Neon .5 neon 1
-Zehirli|Venomous .27 neon 1
-Gece Yarısı|Midnight .65 neon 1
-Lazer|Laser .92 neon 1
 Elektrik|Electric .56 neon 1
-Kor|Ember .03 ember 1
-Alevli|Blazing .07 ember 1
-Mor Alevli|Violet Flame .79 ember 1
-Mavi Alevli|Blue Flame .58 ember 1
-Karlı|Snowy .55 cover .8
-Yosunlu|Mossy .3 cover .9
-Çiçekli|Blooming .93 cover 1
-Küllü|Ashen .05 cover .35
-Yıldız Tozlu|Stardust .7 cover 1
 Bal Sızan|Honeyed .11 cover 1
-Hayalet|Phantom .46 ghost .7
-Ay Işıklı|Moonlit .63 ghost .8
+Lavanta|Lavender .73 pale .8
 Sisli|Misty .38 ghost .55
-Şafak|Dawn .95 own 1
-Günbatımı|Sunset .04 own 1
-Tropik|Tropical .46 own 1.1
-Sonbahar|Autumn .08 own 1
-Kızıl|Crimson .99 duo 1
+Mavi Alevli|Blue Flame .58 ember 1
+Gümüş|Silver .57 metal .3
+Fildişi|Ivory .1 pale .7
 Mor|Violet .8 duo 1
+Akuamarin|Aquamarine .52 gem .9
+Pırıltılı|Sparkling .7 cover 1
+Kor|Ember .03 ember 1
+Şeker|Candy .9 pale 1
+Neon|Neon .5 neon 1
+Topaz|Topaz .135 gem 1
+Gökkuşağı|Rainbow .7 rain 1
+Çiçekli|Blooming .93 cover 1
+Tropik|Tropical .46 own 1.1
+Safir|Sapphire .61 gem 1
+Alevli|Blazing .07 ember 1
+Lazer|Laser .92 neon 1
+Yeşim|Jade .43 metal .9
+Ametist|Amethyst .77 gem 1
 Lacivert|Navy .64 duo 1
-Gökkuşağı|Rainbow .7 rain 1`.trim().split('\n').map(s => { const m = /^(.+?) (\.\d+) (\w+) ([\d.]+)$/.exec(s); return { name: m[1], hue: +m[2], skin: m[3], sat: +m[4] }; });
+Karlı|Snowy .55 cover .8
+Pembe Altın|Rose Gold .98 metal .8
+Kehribar|Amber .1 gem 1
+Obsidyen|Obsidian .75 neon 1
+Yosunlu|Mossy .3 cover .9
+Mehtaplı|Moonlit .63 ghost .8
+Günbatımı|Sunset .04 own 1
+Mermer|Marble .58 pale .4
+Zehirli|Venomous .27 neon 1
+Sonbahar|Autumn .08 own 1
+Mor Alevli|Violet Flame .79 ember 1
+Hayalet|Phantom .46 ghost .7
+Porselen|Porcelain .62 pale .7
+Bronz|Bronze .07 metal .85
+Kızıl|Crimson .99 duo 1
+Turkuaz|Turquoise .48 gem 1
+Çelik|Steel .6 metal .45
+Küllü|Ashen .05 cover .35
+Yakut|Ruby .97 gem 1
+Nane|Mint .44 pale .8
+Gece Yarısı|Midnight .65 neon 1
+Altın|Golden .125 metal 1
+Şafak|Dawn .95 own 1
+Zümrüt|Emerald .4 gem 1`.trim().split('\n').map(s => { const m = /^(.+?) (\.\d+) (\w+) ([\d.]+)$/.exec(s); return { name: m[1], hue: +m[2], skin: m[3], sat: +m[4] }; });
 
 // The nineteen families of scenery (order of world/regions/scenes.js): three names for a zone, then nine places in it and the arena of its guardian.
 const PLACES = `
@@ -83,7 +83,7 @@ Kristal Şatosu|Crystal Castle, Kule Bahçesi|Spire Garden, Ayna Sarayı|Mirror 
 Savaş Meydanı|Battlefield, Kuşatma Kalesi|Siege Fortress, Sancak Tepesi|Banner Hill; Mancınık Tepesi|Catapult Hill, Siper Hattı|Trench Line, Kılıç Tarlası|Field of Swords, Davul Geçidi|Drum Pass, Yıkık Köprü|Ruined Bridge, Kalkan Duvarı|Shield Wall, Boru Kulesi|Horn Tower, Okçu Kulesi|Archer Tower, Bayrak Tepesi|Flag Hill, Savaş Arenası|War Arena
 Uzay İstasyonu|Space Station, Göktaşı Kuşağı|Asteroid Belt, Kuyruklu Yıldız Limanı|Comet Harbor; Uydu Limanı|Satellite Port, Roket Rampası|Rocket Ramp, Yerçekimi Kuyusu|Gravity Well, Meteor Tarlası|Meteor Field, Halka Köprüsü|Ring Bridge, Kara Delik Ağzı|Black Hole Mouth, Yıldız Gemisi|Starship, Işınlanma Odası|Teleport Room, Uzay Bahçesi|Space Garden, Yıldız Arenası|Star Arena
 Maskeler Tapınağı|Mask Temple, Taş Yüz Sarayı|Stone Face Palace, Kahinler Diyarı|Land of Oracles; Taş Maske|Stone Mask, Sütun Ormanı|Pillar Forest, Mühür Kapısı|Seal Gate, Adak Havuzu|Offering Pool, Güneş Sunağı|Sun Altar, Yazıt Duvarı|Rune Wall, Tapınak Basamağı|Temple Step, Kubbe Altı|Dome Hall, Kehanet Odası|Oracle Room, Tapınak Arenası|Temple Arena`.trim().split('\n').map(r => r.split(';').map(L));
-const KINDS = L(`Kayıp|Lost, Kadim|Ancient, Fısıldayan|Whispering, Unutulmuş|Forgotten, Sessiz|Silent, Gizli|Hidden, Parlak|Shining, Titreyen|Trembling, Sonsuz|Endless, Uğultulu|Howling, Yanık|Scorched, Solgun|Pale, Lanetli|Cursed, Büyülü|Enchanted, Uçan|Floating, Dönen|Spinning, Çatlak|Cracked, Devrik|Toppled, Öfkeli|Raging, Uykulu|Drowsy, Şarkı Söyleyen|Singing, Puslu|Hazy, Derin|Deep, Yankılı|Echoing, Zincirli|Chained, Mühürlü|Sealed, Çökük|Sagging, Işıltılı|Glittering, Tozlu|Dusty, Islak|Dripping, Sivri|Jagged, Eğri|Crooked, Baş Aşağı|Upside-Down, İkiz|Twin, Yalnız|Lonely, Kara|Black, Ak|White, Son|Last, İlk|First, Yasak|Forbidden, Görkemli|Grand, Vahşi|Wild, Paslı|Rusty, Gömülü|Buried, Kırık|Broken, Bekleyen|Waiting, Dev|Giant`);
+const KINDS = L(`Kayıp|Lost, Kadim|Ancient, Fısıldayan|Whispering, Unutulmuş|Forgotten, Sessiz|Silent, Gizli|Hidden, Parlak|Shining, Titreyen|Trembling, Sonsuz|Endless, Uğultulu|Howling, Yanık|Scorched, Solgun|Pale, Lanetli|Cursed, Büyülü|Enchanted, Uçan|Floating, Dönen|Spinning, Çatlak|Cracked, Devrik|Toppled, Öfkeli|Raging, Uykulu|Drowsy, Şarkı Söyleyen|Singing, Puslu|Hazy, Derin|Deep, Yankılı|Echoing, Zincirli|Chained, Mühürlü|Sealed, Çökük|Sagging, Işıltılı|Glittering, Tozlu|Dusty, Islak|Dripping, Sivri|Jagged, Eğri|Crooked, Baş Aşağı|Upside-Down, İkiz|Twin, Yalnız|Lonely, Karanlık|Dark, Ak|White, Son|Last, İlk|First, Yasak|Forbidden, Görkemli|Grand, Vahşi|Wild, Paslı|Rusty, Gömülü|Buried, Kırık|Broken, Bekleyen|Waiting, Koca|Huge`);
 const STUFF = L(`Yakut|Ruby, Zümrüt|Emerald, Safir|Sapphire, Ametist|Amethyst, Topaz|Topaz, Opal|Opal, Kehribar|Amber, Yeşim|Jade, Obsidyen|Obsidian, Sedef|Nacre, Altın|Golden, Gümüş|Silver, Bakır|Copper, Bronz|Bronze, Çelik|Steel, Kristal|Crystal, Cam|Glass, Mermer|Marble, Fildişi|Ivory, Kemik|Bone, Ay Taşı|Moonstone, Güneş Taşı|Sunstone, Yıldız Tozu|Stardust, Mercan|Coral, İnci|Pearl, Lav Taşı|Lavastone, Buz|Ice, Granit|Granite, Elmas|Diamond, Gölge|Shadow, Rüya|Dream`);
 const THINGS = L(`Pusula|Compass, Fener|Lantern, Kupa|Goblet, Kılıç|Sword, Taç|Crown, Yüzük|Ring, Anahtar|Key, Tılsım|Talisman, Boynuz|Horn, Maske|Mask, Davul|Drum, Flüt|Flute, Kum Saati|Hourglass, Harita|Map, Kalkan|Shield, Miğfer|Helmet, Asa|Staff, Çan|Bell, Ayna|Mirror, Tüy|Feather, Yumurta|Egg, Küre|Orb, Kolye|Necklace, Zar|Die, Satranç Atı|Chess Knight, Kazma|Pickaxe, Çekiç|Hammer, Dişli|Gear, Kalp|Heart, Göz|Eye, Kitap|Book, Tohum|Seed, Deniz Kabuğu|Seashell, Ok|Arrow, Eldiven|Glove, Çizme|Boot, Dürbün|Spyglass, Müzik Kutusu|Music Box, Uçurtma|Kite, Heykelcik|Figurine, Şamdan|Candlestick`);
 
@@ -108,8 +108,8 @@ const zones = new Map();
 // everything about zone k >= 0
 export function zoneAt(k) {
   let z = zones.get(k); if (z) return z; if (zones.size > 60) zones.clear();
-  const a = mod(k * 7 + 3, 19), b = mod(a + 1 + Math.floor(dice(k, 1) * 18), 19), c = COLOURS[mod(k * 18 + 27, N)], variant = mod(Math.floor(k / 19) + Math.floor(k / 57), 3);
-  z = { k, a, b, ...c, name: join(c.name, PLACES[a][0][variant], Math.floor(k / (57 * N))), sky: 1 + mod(k * 5 + Math.floor(k / SKIES) * 7 + 4, SKIES), lake: mod(k * 7 + Math.floor(k / LAKES) * 5 + 2, LAKES), wind: mod(k * 5 + Math.floor(k / 14) * 3, 14), base: mod(k * 11 + Math.floor(k / BASES) * 5, BASES), law: LAWS[mod(k * 5 + Math.floor(k / LAWS.length) * 2 + 1, LAWS.length)] };
+  const a = mod(k * 7 + 3, 19), b = mod(a + 1 + Math.floor(dice(k, 1) * 18), 19), c = COLOURS[k % N], variant = mod(Math.floor(k / 19), 3);
+  z = { k, a, b, ...c, name: join(c.name, PLACES[a][0][variant], Math.floor(k / (57 * N))), sky: 1 + mod(k * 5 + Math.floor(k / SKIES) * 5 + 4, SKIES), lake: mod(k * 7 + Math.floor(k / LAKES) * 4 + 2, LAKES), wind: mod(k * 5 + Math.floor(k / 14) * 3, 14), base: mod(k * 11 + Math.floor(k / BASES) * 5, BASES), law: LAWS[mod(k * 5 + Math.floor(k / LAWS.length) * 2 + 1, LAWS.length)] };
   zones.set(k, z); return z;
 }
 export const zoneOf = i => zoneAt(Math.floor(i / 10) - FROM / 10);
