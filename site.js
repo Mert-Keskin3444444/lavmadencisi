@@ -2,9 +2,36 @@
   // isimsiz günlük ziyaret sayısı, bkz. gizlilik.html
   import(new URL('oyun/src/stats.js', document.currentScript.src)).then(m => m.count('z')).catch(() => {});
   const $ = id => document.getElementById(id), root = document.documentElement;
+  const EN = root.lang === 'en', d = (tr, en) => (EN ? en : tr);
+
+  // ---------- her sayfada: menü, görsel büyütme, metin kopyalama ----------
+  const menu = document.querySelector('.menu');
+  if (menu) {
+    menu.addEventListener('click', e => { if (e.target.closest('a')) menu.open = false; });
+    document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.open = false; });
+    menu.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+  }
+  const buyuk = $('buyuk');
+  if (buyuk?.showModal) {
+    for (const a of document.querySelectorAll('.buyut')) a.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      const i = buyuk.querySelector('img'); i.src = a.href; i.alt = a.querySelector('img').alt;
+      buyuk.showModal();
+    });
+    buyuk.addEventListener('click', e => { if (e.target === buyuk) buyuk.close(); });
+  }
+  async function kopyala(b, metin) {
+    const eski = b.dataset.yazi ??= b.textContent;
+    try { await navigator.clipboard.writeText(metin); b.textContent = d('Kopyalandı', 'Copied'); } catch { b.textContent = d('Kopyalanamadı', 'Could not copy'); }
+    setTimeout(() => { b.textContent = eski; }, 2500);
+  }
+  for (const b of document.querySelectorAll('[data-kopya]')) b.addEventListener('click', () => kopyala(b, $(b.dataset.kopya).textContent));
+
+  if ($('sahne')) anaSayfa();
+  function anaSayfa() {
   const adres = document.querySelector('link[rel=canonical]').href;
   const sahne = $('sahne'), R = window.REKLAM || {};
-  const EN = document.documentElement.lang === 'en', d = (tr, en) => (EN ? en : tr);
   let cerceve = null;
 
   // ---------- oyun ----------
@@ -26,15 +53,20 @@
     if (kucuk()) tam(true); else sahne.scrollIntoView({ block: 'start' });
   }
   // Çıkınca oyun kapanır; ilerleme oyunun kendi kaydında durur.
-  function cik() { cerceve?.remove(); cerceve = null; root.classList.remove('oyunda'); tam(false); $('oyna').focus(); }
+  function cik() { cerceve?.remove(); cerceve = null; root.classList.remove('oyunda'); tam(false); $('oyna').focus({ preventScroll: true }); sahne.scrollIntoView({ block: 'start' }); }
 
-  $('oyna').addEventListener('click', () => {
+  const basla = () => {
     if (!(R.oyunOncesi && R.adsense && window.adsbygoogle?.loaded)) return oyna();
     let bitti = false;
     const devam = () => { if (!bitti) { bitti = true; oyna(); } };
     window.adBreak({ type: 'preroll', name: 'oyun-oncesi', adBreakDone: devam });
-  });
+  };
+  $('oyna').addEventListener('click', basla);
+  for (const a of document.querySelectorAll('[data-oyna]')) a.addEventListener('click', e => { e.preventDefault(); basla(); });
+  // başka sayfadaki "Oyna" düğmesi buraya #oyna ile gelir
+  if (location.hash === '#oyna') { history.replaceState(null, '', location.pathname + location.search); addEventListener('load', basla); }
   $('kapat').addEventListener('click', cik);
+  $('cik').addEventListener('click', cik);
   $('tamEkran').addEventListener('click', () => {
     if (sahne.requestFullscreen) sahne.requestFullscreen().then(() => cerceve?.focus()).catch(() => tam(true)); else tam(true);
   });
@@ -50,11 +82,12 @@
     ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`],
     ['Reddit', `https://www.reddit.com/submit?url=${u}&title=${s}`],
   ].map(([ad, l]) => `<a class="btn" target="_blank" rel="noopener" href="${l.replace(/&/g, '&amp;')}">${ad}</a>`).join(''));
-  $('kopyala').addEventListener('click', async e => {
-    const b = e.currentTarget;
-    try { await navigator.clipboard.writeText(adres); b.textContent = d('Kopyalandı', 'Copied'); } catch { b.textContent = adres; }
-    setTimeout(() => { b.textContent = d('Bağlantıyı kopyala', 'Copy link'); }, 2500);
-  });
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+    const b = document.createElement('button'); b.textContent = d('Paylaş', 'Share');
+    b.addEventListener('click', () => navigator.share({ title: document.title, text: soz, url: adres }).catch(() => {}));
+    $('dugmeler').prepend(b);
+  }
+  $('kopyala').addEventListener('click', e => kopyala(e.currentTarget, adres));
 
   // ---------- reklam ----------
   const alanlar = [...document.querySelectorAll('.reklam')];
@@ -82,4 +115,5 @@
   }
   const goster = () => alanlar.forEach(a => a.classList.toggle('goster', location.hash === '#reklam'));
   goster(); addEventListener('hashchange', goster);
+  }
 }

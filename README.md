@@ -8,10 +8,15 @@ A free 3D incremental browser game about digging treasure out of a live volcano.
 
 Volkanın içinde vinçle maden kazdığın ücretsiz 3D tarayıcı oyunu. İndirme ve üyelik yok.
 
+Press kit: [English](https://mert-keskin3444444.github.io/lavmadencisi/en/press.html) · [Türkçe](https://mert-keskin3444444.github.io/lavmadencisi/basin.html)
+
 You are welcome to record, stream and monetize videos of the game.
 
 ## Geliştirme
 
 - `oyun/`: oyunun kendisi (Türkçe). `en/oyun/` bundan üretilir, elle düzenlenmez: `node tools/en.mjs`
+- `index.html`, `rehber.html`, `basin.html`, `gizlilik.html` ve `en/` altındaki karşılıkları: site sayfaları. Bir metin değişince iki dilde de değiştir.
+- `site.css` ya da `site.js` değişince sayfalardaki `?v=` sayısını bir artır, yoksa tarayıcılar eskisini gösterebilir.
+- `img/basin/` içindeki adresler oyun sitelerinde kullanılıyor, dosya adlarını değiştirme.
 - `reklam.js`: reklam ayarları
 - Yayın: `main` güncellenir, sonra `git push origin main:gh-pages`
