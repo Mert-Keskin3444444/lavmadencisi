@@ -410,7 +410,7 @@ canvas { display: block; }
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 739px) { .tc { left: calc(16.2em + var(--sl)); right: calc(9.4em + var(--sr)); width: auto; transform: none; } .titled .tc, .cine .tc { transform: translateY(-70%); } .anger { width: 94%; } .card .cd-nm { font-size: .84em; } }
 @media (max-height: 335px) and (min-width: 560px) { .title { padding-block: 0 calc(4px + var(--sb)); } .ti-logo { width: min(24em, 66vh); } .ti-b { gap: .3em; } .skills { gap: 6px; } .lm .skill { width: 40px; height: 40px; } .sk-in .i { font-size: 25px; } .lm .mode button { min-height: 34px; } .lm .autob { min-height: 34px; } .combo { left: 5em; top: 4.6em; } }
 /* fingers: small switches and tabs get a full-size touch area */
-@media (pointer: coarse) { .lm .seg button { min-height: 42px; } .tog::after, .ti-v::after { content: ''; position: absolute; inset: -7px; } }
+@media (pointer: coarse) { .lm kbd { display: none; } .lm .seg button { min-height: 42px; } .tog::after, .ti-v::after { content: ''; position: absolute; inset: -7px; } }
 
 /* ============================== 2.0 ============================== */
 .lm { --foot: 11em; }
