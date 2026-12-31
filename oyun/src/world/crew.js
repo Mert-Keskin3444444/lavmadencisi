@@ -1,9 +1,9 @@
 import * as T from 'three';
-import { Build, clamp, damp, rng } from './util.js';
+import { Build, clamp, damp, rng, ss } from './util.js';
 import { U, propMaterial, litMaterial } from './lit.js';
 import { POS } from '../config.js';
 import { DECK, deckHeight } from './props.js';
-import { Y, YD, DK, ST, IR, TEAL, RED, WHITE, glow } from './palette.js';
+import { Y, YD, DK, ST, IR, TEAL, RED, WHITE, GOLD, WOODD, glow } from './palette.js';
 
 const MAXR = 14;
 export function createRobots(scene) {
@@ -50,40 +50,115 @@ if(rid>3.5&&rid<4.5){em*=mix(.8+.5*sin(uTime*3.+vInst.w*9.),step(.5,fract(uTime*
   };
 }
 
+// The little miner: one skinned mesh (the part number of Build picks the bone), so all his props and faces cost a single draw call.
+// Hands are posed by target points and two-bone IK, so an act is only a list of places and moods.
+const MB = 27, LEG = 1, TORSO = 3, HEADB = 4, HELM = 5, EYE = 6, PUP = 7, MOUTH = 8, BROW = 9, ARMB = 11, GLASS = 17, CLOTH = 18, BEARD = 19, ARC = 20, STEAM = 21, ZZZ = 23, UPL = .27, LOL = .3;
+const REST = [.8, .62, .24]; // the tea glass on its crate
 export function createMiner(scene) {
-  const mat = propMaterial(), b = new Build(), root = new T.Group(); root.position.set(6.55, DECK.y, 6.2); root.rotation.y = .05; root.scale.setScalar(1.42); scene.add(root);
-  const mesh = (p) => { const o = new T.Mesh(b.build(), mat); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
-  const SUIT = { c: '#ff6a22', g: '#d8450f', r: .7 }, SKIN = { c: '#ffd0a4', g: '#ffb688', r: .6 }, BOOT = { c: '#5a3422', r: .7 }, HAIR = { c: '#ffece0', g: '#e8c8b4', r: .85 }, GLOVE = { c: '#ffd23c', r: .6 }, REF = { c: '#ffe98a', e: .35, r: .4 };
-  // legs + torso
-  const bodyG = new T.Group(); root.add(bodyG);
-  for (const s of [-1, 1]) { b.box(.27, .36, .3, { c: '#3d3a63', r: .8 }, s * .17, .32, 0, null, .09, 2); b.box(.31, .22, .46, BOOT, s * .18, .11, .06, null, .09, 2); b.box(.32, .06, .47, DK, s * .18, .03, .06, null, .02); } mesh(root);
-  b.sph(.42, SUIT, 0, .78, 0, [1, .98, .86], 18, 12); b.torus(.405, .055, BOOT, 0, .58, 0, [Math.PI / 2, 0, 0], 6, 22); b.box(.16, .13, .06, ST, 0, .58, .37, null, .02); for (const s of [-1, 1]) b.geo(new T.TorusGeometry(.4, .04, 5, 16, Math.PI * .95), REF, s * .17, .74, 0, [0, Math.PI / 2, .1], [.92, 1.02, 1]);
-  b.box(.42, .46, .2, { c: '#2fb4a6', r: .6 }, 0, .86, -.4, null, .08, 2); b.cyl(.07, .07, .34, 8, YD, .13, .92, -.53); mesh(bodyG);
-  // head pivots at the neck
-  const head = new T.Group(); head.position.y = 1.16; bodyG.add(head);
-  b.sph(.43, SKIN, 0, .28, 0, [1, .94, .96], 20, 14); for (const s of [-1, 1]) { b.sph(.1, SKIN, s * .42, .24, 0, [.6, 1, 1], 8, 6); b.sph(.075, { c: '#ff8f72', r: .8 }, s * .25, .17, .325, [1.1, .8, .5], 8, 6); b.box(.19, .07, .08, HAIR, s * .165, .45, .385, [-.1, 0, s * -.2], .03); }
-  b.sph(.115, { c: '#ff9d74', r: .5 }, 0, .2, .44, [1, .9, .9], 12, 9);
-  for (let k = 0; k < 9; k++) { const a = (k / 8 - .5) * 2.7; b.sph(.17 - Math.abs(k - 4) * .012, HAIR, Math.sin(a) * .34, -.03 - Math.cos(a) * .1, Math.cos(a) * .3 + .02, [1, 1.15, .9], 9, 7); } b.sph(.2, HAIR, 0, -.16, .27, [1, 1.05, .8], 10, 8);
-  for (const s of [-1, 1]) b.sph(.12, HAIR, s * .115, .1, .42, [1.35, .62, .7], 9, 7);
-  b.at(0, .4, -.05, 0, 1, -.3); b.geo(new T.SphereGeometry(.47, 22, 10, 0, 6.2832, 0, 1.5), Y, 0, .0, 0); b.cyl(.535, .535, .05, 26, YD, 0, .04, .02); b.geo(new T.TorusGeometry(.47, .055, 6, 14, Math.PI * .8), YD, 0, .01, 0, [0, Math.PI / 2, Math.PI * .1]); b.cyl(.15, .15, .12, 14, DK, 0, .24, .43, [1.3, 0, 0]); b.cyl(.115, .115, .06, 14, glow('#fff4cc', 3), 0, .255, .5, [1.3, 0, 0]); b.end();
-  mesh(head);
-  for (const s of [-1, 1]) { b.sph(.105, { c: '#ffffff', e: .25, r: .3 }, s * .16, 0, -.03, [.95, 1.2, .5], 10, 8); b.sph(.066, { c: '#1b1222', r: .15 }, s * .15, -.005, .02, [.9, 1.2, .5], 9, 7); b.sph(.024, glow('#ffffff', 1.2), s * .15 + .022, .035, .052, null, 5, 4); } const eyes = mesh(head); eyes.castShadow = false; eyes.position.set(0, .315, .385);
-  b.sph(.085, { c: '#6a1420', r: .6 }, 0, 0, 0, [1, 1, .4], 10, 8); const mouth = mesh(head); mouth.castShadow = false; mouth.position.set(0, .02, .47);
-  const arms = [-1, 1].map((s) => { b.sph(.13, SUIT, 0, 0, 0, null, 9, 7); b.beam([0, 0, 0], [0, -.27, 0], .1, SUIT, 9); b.beam([0, -.26, 0], [0, -.42, .07], .085, SUIT, 8); b.torus(.09, .03, REF, 0, -.36, .04, [Math.PI / 2 - .3, 0, 0], 5, 10); b.sph(.115, GLOVE, 0, -.49, .09, null, 9, 7); const g = new T.Group(); g.position.set(s * .39, .98, .02); bodyG.add(g); mesh(g); return g; });
-  let mode = 0, tm = 0, blink = 2, jy = 0; const cur = { yaw: 0, pitch: 0, aL: 0, aR: 0, zL: 0, zR: 0, m: 0, e: 1, y: 0, sq: 0 }, v = new T.Vector3();
-  return {
-    root, cheer() { mode = 1; tm = 1.5; }, scared() { mode = 2; tm = 1.7; },
+  const b = new Build(), M = Array.from({ length: MB }, () => new T.Matrix4()), uM = { value: M }, root = new T.Group(); root.position.set(6.55, DECK.y, 6.2); root.rotation.y = .05; root.scale.setScalar(1.42); scene.add(root);
+  const SUIT = { c: '#ff6a22', g: '#d8450f', r: .7 }, SKIN = { c: '#ffd0a4', g: '#ffb688', r: .6 }, BOOT = { c: '#5a3422', r: .7 }, HAIR = { c: '#ffece0', g: '#e8c8b4', r: .85 }, GLOVE = { c: '#ffd23c', r: .6 }, REF = { c: '#ffe98a', e: .35, r: .4 }, INK = { c: '#1b1222', r: .15 }, CU = { c: '#e8843c', g: '#a84818', r: .28, m: .7 }, TEA = { c: '#e0341a', g: '#8a0f0c', e: .45, r: .12 }, GLASSY = { c: '#fff3e2', e: .3, r: .1 };
+  let id = 0; const I = (s) => ({ ...s, id });
+  // legs hang from the hip, so they can tap, dangle and stretch out when he sits
+  for (const s of [-1, 1]) { id = LEG + (s > 0 ? 1 : 0); b.box(.27, .36, .3, I({ c: '#3d3a63', r: .8 }), 0, -.18, 0, null, .09, 2); b.box(.31, .22, .46, I(BOOT), s * .01, -.39, .06, null, .09, 2); b.box(.32, .06, .47, I(DK), s * .01, -.47, .06, null, .02); }
+  id = TORSO; b.sph(.42, I(SUIT), 0, .78, 0, [1, .98, .86], 18, 12); b.torus(.405, .055, I(BOOT), 0, .58, 0, [Math.PI / 2, 0, 0], 6, 22); b.box(.16, .13, .06, I(ST), 0, .58, .37, null, .02); for (const s of [-1, 1]) b.geo(new T.TorusGeometry(.4, .04, 5, 16, Math.PI * .95), I(REF), s * .17, .74, 0, [0, Math.PI / 2, .1], [.92, 1.02, 1]);
+  b.box(.42, .46, .2, I({ c: '#2fb4a6', r: .6 }), 0, .86, -.4, null, .08, 2); b.cyl(.07, .07, .34, 8, I(YD), .13, .92, -.53);
+  id = HEADB; b.sph(.43, I(SKIN), 0, .28, 0, [1, .94, .96], 20, 14); for (const s of [-1, 1]) { b.sph(.1, I(SKIN), s * .42, .24, 0, [.6, 1, 1], 8, 6); b.sph(.075, I({ c: '#ff8f72', r: .8 }), s * .25, .17, .325, [1.1, .8, .5], 8, 6); }
+  b.sph(.115, I({ c: '#ff9d74', r: .5 }), 0, .2, .44, [1, .9, .9], 12, 9); for (const s of [-1, 1]) b.sph(.12, I(HAIR), s * .115, .1, .42, [1.35, .62, .7], 9, 7);
+  for (let k = 0; k < 7; k++) { const a = k / 6 * 2.3 - 1.15 + Math.PI; b.sph(.1, I(HAIR), Math.sin(a) * .37, .2, Math.cos(a) * .35, [1, 1.2, .8], 7, 5); } // hair that only shows without the helmet
+  b.geo(new T.ConeGeometry(.035, .24, 5), I(HAIR), .03, .74, -.02, [.35, 0, -.5]); b.geo(new T.ConeGeometry(.03, .2, 5), I(HAIR), -.04, .73, -.02, [.3, 0, .45]);
+  id = BEARD; for (let k = 0; k < 9; k++) { const a = (k / 8 - .5) * 2.7; b.sph(.17 - Math.abs(k - 4) * .012, I(HAIR), Math.sin(a) * .34, -.03 - Math.cos(a) * .1, Math.cos(a) * .3 + .02, [1, 1.15, .9], 9, 7); } b.sph(.2, I(HAIR), 0, -.16, .27, [1, 1.05, .8], 10, 8);
+  id = HELM; b.geo(new T.SphereGeometry(.47, 22, 10, 0, 6.2832, 0, 1.5), I(Y), 0, .0, 0); b.cyl(.535, .535, .05, 26, I(YD), 0, .04, .02); b.geo(new T.TorusGeometry(.47, .055, 6, 14, Math.PI * .8), I(YD), 0, .01, 0, [0, Math.PI / 2, Math.PI * .1]); b.cyl(.15, .15, .12, 14, I(DK), 0, .24, .43, [1.3, 0, 0]); b.cyl(.115, .115, .06, 14, I(glow('#fff4cc', 3)), 0, .255, .5, [1.3, 0, 0]); b.cyl(.43, .43, .02, 18, I({ c: '#6a3a12', r: .9 }), 0, .012, .02);
+  for (const s of [-1, 1]) { id = EYE; b.sph(.105, I({ c: '#ffffff', e: .25, r: .3 }), s * .16, 0, -.03, [.95, 1.2, .5], 10, 8); id = PUP; b.sph(.066, I(INK), s * .15, -.005, .02, [.9, 1.2, .5], 9, 7); b.sph(.024, I(glow('#ffffff', 1.2)), s * .15 + .022, .035, .052, null, 5, 4); id = ARC; b.geo(new T.TorusGeometry(.08, .025, 5, 10, Math.PI), I(INK), s * .16, -.03, .015, null, [1, .85, 1]); id = BROW + (s > 0 ? 1 : 0); b.box(.19, .07, .08, I(HAIR), 0, 0, 0, [-.1, 0, 0], .03); }
+  id = MOUTH; b.sph(.085, I({ c: '#6a1420', r: .6 }), 0, 0, 0, [1, 1, .4], 12, 9); b.sph(.05, I({ c: '#ff7a78', r: .6 }), 0, -.04, .012, [1, .6, .5], 8, 6);
+  for (const s of [-1, 1]) { const A = ARMB + (s > 0 ? 3 : 0); id = A; b.sph(.13, I(SUIT), 0, 0, 0, null, 9, 7); b.beam([0, 0, 0], [0, -UPL, 0], .1, I(SUIT), 9); id = A + 1; b.sph(.1, I(SUIT), 0, 0, 0, null, 8, 6); b.beam([0, 0, 0], [0, -.2, 0], .088, I(SUIT), 9); b.torus(.09, .03, I(REF), 0, -.17, 0, [Math.PI / 2, 0, 0], 5, 10); id = A + 2; b.sph(.115, I(GLOVE), 0, 0, 0, null, 9, 7); b.sph(.055, I(GLOVE), s * -.07, .02, .08, null, 7, 5); b.sph(.05, I(GLOVE), 0, -.1, .02, [1.5, 1, 1], 7, 5); }
+  // a proper Turkish tea corner: crate, double teapot over embers, tulip glass on its saucer
+  id = 0; b.box(.66, .46, .56, I({ c: '#b87444', g: '#8a4f2c', r: .85 }), .98, .23, .04, null, .03); for (const y of [.1, .36]) b.box(.7, .07, .6, I(WOODD), .98, y, .04, null, .02); b.cyl(.13, .13, .02, 14, I({ c: '#fff6ea', r: .3 }), REST[0], .47, REST[2]); b.torus(.11, .015, I(RED), REST[0], .482, REST[2], [Math.PI / 2, 0, 0], 4, 16);
+  { const x = 1.08, z = -.02; b.cyl(.13, .15, .07, 12, I(DK), x, .5, z); b.torus(.13, .02, I(glow('#ff7a20', 2.2)), x, .535, z, [Math.PI / 2, 0, 0], 5, 14); b.sph(.17, I(CU), x, .66, z, [1, .78, 1], 14, 9); b.sph(.12, I(CU), x, .86, z, [1, .8, 1], 12, 8); b.cyl(.105, .115, .03, 12, I(GOLD), x, .785, z); b.cyl(.05, .09, .03, 10, I(GOLD), x, .955, z); b.sph(.032, I(DK), x, .99, z, null, 6, 5); b.beam([x - .1, .64, z + .06], [x - .25, .76, z + .12], .026, I(CU), 6); b.beam([x - .07, .85, z + .04], [x - .18, .93, z + .09], .02, I(CU), 6); b.torus(.085, .02, I(DK), x + .15, .68, z - .04, [0, .4, 0], 5, 10); b.torus(.06, .017, I(DK), x + .115, .87, z - .03, [0, .4, 0], 5, 10); }
+  id = GLASS; { const pr = (l) => l.map(([x, y]) => new T.Vector2(x, y)); b.geo(new T.LatheGeometry(pr([[.0, -.145], [.07, -.145], [.074, -.125], [.045, -.105], [.075, -.07], [.082, -.035], [.062, .02], [.064, .06], [.074, .095]]), 12), I(TEA)); b.geo(new T.LatheGeometry(pr([[.074, .093], [.086, .135], [.078, .135], [.066, .09], [0, .088]]), 12), I(GLASSY)); b.torus(.083, .009, I(GOLD), 0, .135, 0, [Math.PI / 2, 0, 0], 4, 14); b.torus(.075, .008, I(GOLD), 0, -.075, 0, [Math.PI / 2, 0, 0], 4, 14); }
+  id = CLOTH; b.box(.24, .05, .2, I({ c: '#fff4e0', r: .9 }), 0, -.03, .06, [.2, 0, 0], .02); b.box(.25, .055, .05, I({ c: '#e8392c', r: .9 }), 0, -.03, .1, [.2, 0, 0], .01); b.box(.1, .18, .04, I({ c: '#fff4e0', r: .9 }), .03, -.14, .1, [.25, 0, .2], .01);
+  for (let k = 0; k < 2; k++) { id = STEAM + k; b.sph(.055, I({ c: '#fff2e4', e: .5, r: 1 }), 0, 0, 0, null, 7, 5); b.sph(.04, I({ c: '#fff2e4', e: .5, r: 1 }), .05, .04, 0, null, 6, 4); }
+  for (let k = 0; k < 3; k++) { id = ZZZ + k; const Z = I(glow('#bfe6ff', 1.5)); b.box(.2, .05, .05, Z, 0, .09, 0, null, 0); b.box(.2, .05, .05, Z, 0, -.09, 0, null, 0); b.bar([.075, .08, 0], [-.075, -.08, 0], .05, .05, Z); }
+  const mesh = new T.Mesh(b.build(), propMaterial({ key: 'miner', uniforms: { uM }, vp: `uniform mat4 uM[${MB}];`, vm: 'mat4 bm=uM[int(aMat.w+.5)];transformed=(bm*vec4(transformed,1.)).xyz;transformedNormal=normalize(normalMatrix*(mat3(bm)*objectNormal));vNormal=transformedNormal;' }));
+  mesh.customDepthMaterial = new T.ShaderMaterial({ uniforms: { uM }, vertexShader: `uniform mat4 uM[${MB}];attribute vec4 aMat;void main(){gl_Position=projectionMatrix*modelViewMatrix*uM[int(aMat.w+.5)]*vec4(position,1.);}`, fragmentShader: '#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}' });
+  mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; root.add(mesh);
+
+  // ---------- posing ----------
+  const E = new T.Euler(0, 0, 0, 'YXZ'), Q = new T.Quaternion(), P3 = new T.Vector3(), S3 = new T.Vector3(), W3 = new T.Vector3(), X = new T.Vector3(), Y3 = new T.Vector3(), Z = new T.Vector3(), H = new T.Vector3(), EL = new T.Vector3(), D = new T.Vector3(), POLE = new T.Vector3(), L = new T.Matrix4(), base = new T.Matrix4(), headL = new T.Matrix4(), ZERO = new T.Matrix4().makeScale(0, 0, 0);
+  const put = (m, parent, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { E.set(rx, ry, rz, 'YXZ'); L.compose(P3.set(x, y, z), Q.setFromEuler(E), S3.set(sx, sy, sz)); return parent ? m.multiplyMatrices(parent, L) : m.copy(L); };
+  const seg = (m, from, to, len, parent) => { Y3.subVectors(from, to); const l = Y3.length() || 1e-3; Y3.multiplyScalar(1 / l); Z.copy(POLE).addScaledVector(Y3, -POLE.dot(Y3)).normalize(); X.crossVectors(Y3, Z); L.makeBasis(X, Y3.multiplyScalar(l / len), Z).setPosition(from); m.multiplyMatrices(parent, L); };
+  const arm = (s, h) => {
+    const A = ARMB + (s > 0 ? 3 : 0); W3.set(s * .39, .98, .02); D.subVectors(h, W3); const d = Math.max(.12, D.length()); D.multiplyScalar(1 / d); const k = Math.max(1, d / ((UPL + LOL) * .995)), a = UPL * k, c = LOL * k, x = (a * a + d * d - c * c) / (2 * d), y = Math.sqrt(Math.max(0, a * a - x * x));
+    POLE.set(s * .85, -.45, -.4); POLE.addScaledVector(D, -POLE.dot(D)).normalize(); EL.copy(W3).addScaledVector(D, x).addScaledVector(POLE, y); seg(M[A], W3, EL, UPL, M[TORSO]); seg(M[A + 1], EL, h, LOL, M[TORSO]); Y3.subVectors(EL, h).normalize(); Z.copy(POLE).addScaledVector(Y3, -POLE.dot(Y3)).normalize().multiplyScalar(-1); X.crossVectors(Y3, Z); L.makeBasis(X, Y3, Z).setPosition(h); M[A + 2].multiplyMatrices(M[TORSO], L);
+  };
+  // p = wanted pose, c = shown pose. lh / rh = 1: the hand target is measured from the head, so it sticks to helmet, brow and mouth
+  const p = { yaw: 0, pitch: 0, tilt: 0, lean: 0, twist: 0, sway: 0, sq: 0, mo: 0, mw: 0, eye: 1, pup: 1, bY: 0, bA: 0, jaw: 0, sit: 0, hr: 0, legL: 0, legR: 0, cloth: 0, gT: 0, lx: 0, ly: 0, lz: 0, rx: 0, ry: 0, rz: 0, lh: 0, rh: 0 }, c = { ...p }, KEYS = Object.keys(p), still = { by: 0, spin: 0, hy: 0, hs: 0, arc: 0, hold: 0, ox: 0, k: 12 }, q = { ...still }; // q: used as it is, without smoothing
+  const left = (x, y, z, h = 0) => { p.lx = x; p.ly = y; p.lz = z; p.lh = h; }, right = (x, y, z, h = 0) => { p.rx = x; p.ry = y; p.rz = z; p.rh = h; }, hop = (u, a, d, h) => { const x = (u - a) / d; return x > 0 && x < 1 ? 4 * h * x * (1 - x) : 0; }, abs = Math.abs, sin = Math.sin;
+  const ACT = {
+    wave: [2.7, (u) => { right(.66 + sin(u * 11) * .17, 1.62, .2); left(-.5, .62, .16); p.pitch = .46; p.yaw = .05; p.tilt = sin(u * 5.5) * .1; p.twist = .1; p.sway = sin(u * 5.5) * .05; p.mo = .8; p.bY = .8; q.arc = u > .25 && u < 2.3 ? 1 : 0; q.by = abs(sin(u * 5.5)) * .04; }],
+    wipe: [3.3, (u) => { p.cloth = u > .15 && u < 2.7 ? 1 : 0; if (u < 2.1) { left(sin(u * 6.5) * .23 - .04, .47, .52, 1); p.pitch = .34; p.yaw *= .3; p.tilt = sin(u * 6.5) * .1; p.hr = -.3; p.eye = .35; p.bA = .5; p.bY = .5; } else { left(-.62, .55, .3); p.mo = 1; p.sq = .1; p.pitch = .1; p.bA = .5; q.arc = -1; p.sway = sin(u * 3) * .05; } right(.5, .62, .16); }],
+    tea: [8.2, (u) => {
+      const sip = u > 1.7 && u < 3.3 || u > 5 && u < 6.3; q.hold = u > .72 && u < 7.55 ? 1 : 0; left(-.5, .62, .16);
+      if (u < .72 || u > 7) { right(REST[0] - .02, REST[1] + .03, REST[2] + .06); p.yaw = .85; p.pitch = -.05; p.twist = .32; }
+      else if (sip) { right(.05, .02, .63, 1); p.pitch = .42; p.yaw = .1; p.gT = .95; q.arc = -1; p.bY = .5; }
+      else { right(.3, 1.0, .5); p.pitch = .38; p.yaw = .05; if (u > 3.3) { p.mo = .75; q.arc = 1; p.bY = .7; p.tilt = sin(u * 4) * .12; p.sway = sin(u * 4) * .06; } }
+    }],
+    tap: [4.6, (u) => { left(-.52, .64, .12); right(.52, .64, .12); p.legR = -.42 * Math.max(0, sin(u * 9)); p.yaw = sin(u * 1.5) * .6; p.pitch = .3; p.bA = -.55; p.tilt = .1; p.sway = .05; if (u > 3.2) { p.bA = .5; p.sq = .06; left(-.68, .95, .3); right(.68, .95, .3); p.tilt = sin(u * 5) * .14; p.mo = .4; p.yaw = 0; p.legR = 0; } }],
+    helm: [2.2, (u) => { left(-.44, .5, .22, 1); right(.44, .5, .22, 1); p.hr = sin(u * 13) * .16 * ss(2, 1.4, u); q.hy = abs(sin(u * 6.5)) * .05; p.pitch = .3; p.eye = .8; p.bY = .5; p.mo = u > 1.5 ? .5 : 0; }],
+    dance: [5, (u) => { const s = sin(u * 6.6); q.by = abs(s) * .16; p.sway = s * .16; p.twist = sin(u * 3.3) * .3; left(-.66, 1.15 + s * .38, .22); right(.66, 1.15 - s * .38, .22); p.legL = s > 0 ? -.55 * s : 0; p.legR = s < 0 ? .55 * s : 0; p.tilt = -s * .14; p.pitch = .36; p.yaw = 0; p.mo = .7; p.bY = .6; q.arc = 1; }],
+    fists: [1.8, (u) => { const s = sin(u * 9); q.by = abs(s) * .44; left(-.56, 1.72 + s * .16, .16); right(.56, 1.72 - s * .16, .16); p.pitch = .4; p.mo = 1.35; p.jaw = .5; p.bY = 1; p.legL = .5 * abs(s); p.legR = -.5 * abs(s); q.arc = 1; q.hy = abs(sin(u * 9 - .5)) * .1; }],
+    toss: [2.1, (u) => { const x = clamp((u - .28) / 1.12), up = x > 0 && x < 1; q.hy = 4 * 1.25 * x * (1 - x); q.hs = x * 12.566; q.by = hop(u, .1, .5, .3) + hop(u, 1.45, .4, .2); if (u < .28) right(.4, .62, .1, 1); else right(.42, up ? 1.75 : 1.55, .2); if (u > .9 && u < 1.6) left(-.42, 1.72, .2); else left(-.6, 1.5, .1); p.pitch = up ? .85 : .4; p.mo = 1.2; p.jaw = .4; p.bY = 1; q.arc = up ? 0 : 1; p.sq = u < .12 ? .2 : 0; }],
+    twirl: [1.9, (u) => { q.spin = ss(.16, .8, u) * 6.2832; q.by = hop(u, .14, .66, .62) + hop(u, .95, .32, .22) + hop(u, 1.3, .32, .22); left(-.62, 1.6, .1); right(.62, 1.6, .1); p.sq = u < .14 || u > .8 && u < .92 ? .22 : 0; p.pitch = .4; p.mo = 1.3; p.jaw = .5; p.bY = 1; q.arc = 1; p.legL = -.3; p.legR = .3; q.hy = hop(u, .5, .5, .18); }],
+    scared: [2, (u) => { left(-.4, .52, .2, 1); right(.4, .52, .2, 1); q.by = hop(u, 0, .28, .3); q.ox = sin(u * 46) * .016; p.sq = u > .22 ? .22 : -.1; p.hr = .16; q.hy = -.03 + hop(u, .02, .3, .2); p.eye = 1.45; p.pup = .55; p.bA = 1; p.bY = .8; p.mo = .95; p.mw = .6 + sin(u * 34) * .3; p.pitch = .22; p.yaw = sin(u * 40) * .07; p.lean = -.1; p.legL = sin(u * 38) * .12; p.legR = -p.legL; }],
+    worry: [1e9, (u) => { left(-.36, .13, .46, 1); right(.36, .13, .46, 1); p.eye = 1.3; p.pup = .65; p.bA = 1; p.bY = .9; p.mo = 1.1; p.jaw = .7; p.pitch = .34; p.yaw = sin(u * 1.9) * .5; p.sway = sin(u * 9) * .05; q.by = abs(sin(u * 9)) * .05; p.legL = -.35 * Math.max(0, sin(u * 9)); p.legR = -.35 * Math.max(0, -sin(u * 9)); q.ox = sin(u * 41) * .008; }],
+    awe: [3.4, (u) => {
+      const n = aweSec - .55, f = u > n ? clamp((u - n) / .3) : 0, pop = u < .12 ? 0 : 1; p.sq = u < .12 ? .26 : -.07; q.by = hop(u, .12, .36, .34); q.hy = pop * (u > n ? .62 * (1 - f * f) + hop(u, n + .3, .22, .1) : .62 * (1 - Math.exp(-(u - .12) * 9) * Math.cos((u - .12) * 13)) + sin(u * 5) * .035); q.hs = u > n ? 0 : sin(u * 2.4) * .5 * pop; p.hr = pop && u < n ? -.12 + sin(u * 3.7) * .1 : 0;
+      p.eye = 1.6; p.pup = .62; p.bY = 1.9; p.mo = 1.75; p.jaw = 1.25; p.lean = -.2; p.yaw = clamp(aimY, -.62, .62); p.pitch = Math.min(.72, aimP); p.twist = clamp(aimY, -.5, .5) * .5; W3.set(sin(aimY) * Math.cos(aimP), sin(aimP), Math.cos(aimY) * Math.cos(aimP)).multiplyScalar(.66);
+      if (aimY < 0) { left(-.39 + W3.x, .98 + W3.y + sin(u * 17) * .02, .02 + W3.z); right(.47, .0, .34, 1); } else { right(.39 + W3.x, .98 + W3.y + sin(u * 17) * .02, .02 + W3.z); left(-.47, .0, .34, 1); }
+      if (u > n + .3) { p.mo = .9; p.jaw = .3; q.arc = 1; }
+    }],
+    doze: [1e9, (u) => { const s = sin(u * 1.5), jerk = Math.max(0, sin(u * .45 + 4)) ** 24; p.sit = 1; p.legL = -1.42; p.legR = -1.42; left(-.17, .56, .44); right(.17, .56, .44); p.pitch = .1 - .12 * s + jerk * .2; p.yaw = .22; p.tilt = .26 + s * .05 - jerk * .2; p.lean = -.06; p.sq = s * .035; p.mo = .3 + s * .28; p.hr = .13; q.arc = -1; p.bY = -.3; q.k = 4; }],
+    wake: [1, (u) => { q.by = hop(u, .02, .42, .42); p.eye = 1.5; p.pup = .6; p.bY = 1.4; p.mo = u < .5 ? 1.2 : .3; left(-.72, 1.2, .15); right(.72, 1.2, .15); q.hy = hop(u, .05, .55, .5); p.pitch = .35; }],
+  };
+  const IDLE = ['tea', 'wave', 'wipe', 'dance', 'helm', 'wave', 'tea', 'wipe'], JOY = ['fists', 'toss', 'twirl'], v = new T.Vector3(), old = new T.Vector3(), hL = new T.Vector3(-.58, .6, .2), hR = new T.Vector3(.58, .6, .2), G = new T.Vector3(...REST), pt = new T.Vector3(), g3 = new T.Vector3();
+  let act = '', at = 0, dur = 0, gap = 3.5, idle = 0, joy = 0, blink = 2, quiet = 0, zz = 0, aweSec = 3.4, aimY = 0, aimP = .8, aimAt = null, vy = 0, beard = 0, lastBy = 0, st = 0;
+  const go = (n, sec) => { act = n; at = 0; dur = sec || (n ? ACT[n][0] : 0); }, wakeUp = () => { quiet = 0; };
+  return root.userData.miner = {
+    root, get act() { return act; },
+    cheer() { wakeUp(); if (act === 'awe' || act === 'scared' && at < .8) return; go(JOY[joy++ % JOY.length]); },
+    scared() { wakeUp(); go('scared'); },
+    // at: a point that may move (the live position of the phoenix), he looks and points at it; without one he looks straight up over the mine
+    awe(at_ = null, sec = 3.4) { wakeUp(); aimAt = at_; aweSec = Math.max(1.4, sec); go('awe', aweSec); },
+    play(n) { if (ACT[n]) go(n); },
     update(dt, t, look, anger) {
-      if (tm > 0) { tm -= dt; if (tm <= 0) mode = 0; }
-      v.copy(look).sub(root.position); const yaw = clamp(Math.atan2(v.x, v.z) - root.rotation.y, -.95, .95), dist = Math.hypot(v.x, v.z); let hy = clamp(yaw, -.55, .55), hp = clamp(Math.atan2(v.y - 2.2, dist) * .6 + .2, -.05, .6);
-      const calm = mode === 0; let aL = .35 + Math.sin(t * 1.3) * .06, aR = .35 + Math.sin(t * 1.3 + .5) * .06, zL = -.28, zR = .28, m = 0, e = 1, y = 0, tw = clamp(yaw - hy, -1.3, 1.3) * .6 + yaw * .15;
-      if (calm) { const c = (t * .11) % 1; if (c > .72 && c < .9) { aR = 2.5 + Math.sin(t * 9) * .0; zR = -.35 + Math.sin(t * 8) * .28; m = .5; } if (anger > .75) { aL = 1.9; aR = 1.9; m = .55; hp = .5; } }
-      else if (mode === 1) { aL = aR = 2.9; zL = -.35 + Math.sin(t * 18) * .22; zR = .35 - Math.sin(t * 18) * .22; m = 1.15; y = Math.abs(Math.sin(t * 9)) * .42; hp = .35; e = .55; }
-      else { aL = aR = 2.55; zL = .55; zR = -.55; m = .8; e = 1.35; y = 0; hp = -.3; hy += Math.sin(t * 40) * .06; tw += Math.sin(t * 38) * .05; }
-      const k = Math.min(1, dt * 12), f = (n, x) => { cur[n] += (x - cur[n]) * k; }; f('yaw', hy); f('pitch', hp); f('aL', aL); f('aR', aR); f('zL', zL); f('zR', zR); f('m', m); f('e', e); cur.y += (y - cur.y) * Math.min(1, dt * 24); f('sq', mode === 2 ? .16 : 0); cur.tw = (cur.tw || 0) + (tw - (cur.tw || 0)) * Math.min(1, dt * 5);
-      blink -= dt; if (blink < 0) blink = 1.6 + (Math.sin(t * 91) + 1) * 1.6; const bl = blink < .12 ? .12 : 1;
-      const br = Math.sin(t * 2.1) * .012; bodyG.position.y = cur.y; bodyG.scale.set(1 + cur.sq * .4 - br, 1 - cur.sq + br * 1.6, 1 + cur.sq * .4 - br); bodyG.rotation.y = cur.tw; head.rotation.set(-cur.pitch, cur.yaw, Math.sin(t * .9) * .03, 'YXZ');
-      arms[0].rotation.set(-cur.aL, 0, cur.zL); arms[1].rotation.set(-cur.aR, 0, cur.zR); eyes.scale.set(1, cur.e * bl, 1); mouth.scale.setScalar(.001 + cur.m);
+      st += dt; at += dt; if (look.y < 4.3 || abs(look.x - old.x) + abs(look.z - old.z) > 1.8) { quiet = 0; old.copy(look); } else { quiet += dt; old.lerp(look, Math.min(1, dt * .5)); } // somebody plays: the scoop digs or really travels
+      // what to do next
+      if (act && at > dur) { const was = act; go(''); gap = 2.5 + (sin(st * 37) + 1) * 2; if (was === 'scared' && ++idle % 2) go('wipe'); }
+      if (act === 'worry' && anger < .6) go(''); if (act === 'doze' && quiet < .5) go('wake');
+      if (anger > .75 && (!act || act === 'doze' || ACT[act][0] > 2.1 && act !== 'awe' && act !== 'worry')) go('worry');
+      if (!act) { gap -= dt; if (quiet > 26) go('doze'); else if (gap < 0) go(quiet > 7 && idle++ % 2 ? 'tap' : IDLE[idle++ % IDLE.length]); }
+      // resting pose: breathing, eyes and head on the scoop
+      v.copy(look).sub(root.position); const yaw = clamp(Math.atan2(v.x, v.z) - root.rotation.y, -.95, .95), dist = Math.hypot(v.x, v.z), hy = clamp(yaw, -.55, .55), hp = clamp(Math.atan2(v.y - 2.2, dist) * .6 + .2, -.05, .6);
+      for (const n of KEYS) p[n] = 0; for (const n in still) q[n] = still[n]; p.eye = p.pup = 1; p.yaw = hy; p.pitch = hp; p.tilt = sin(t * .9) * .03; p.twist = clamp(yaw - hy, -1.3, 1.3) * .6 + yaw * .15; p.sway = sin(t * .7) * .025; left(-.58, .6 + sin(t * 1.3) * .015, .2); right(.58, .6 + sin(t * 1.3 + .5) * .015, .2);
+      if (act === 'awe') { if (aimAt) { g3.set(aimAt.x, aimAt.y, aimAt.z).sub(root.position); g3.y -= 2; aimY = clamp(Math.atan2(g3.x, g3.z) - root.rotation.y, -1.9, 1.9); aimP = clamp(Math.atan2(g3.y, Math.hypot(g3.x, g3.z)) + .25, .3, .95); } else { aimY = -.7; aimP = .8; } }
+      if (act) ACT[act][1](at);
+      const kk = 1 - Math.exp(-dt * q.k); for (const n of KEYS) if (n !== 'lh' && n !== 'rh') c[n] += (p[n] - c[n]) * kk;
+      blink -= dt; if (blink < 0) blink = 1.6 + (sin(st * 91) + 1) * 1.6; const bl = blink < .12 ? .12 : 1, br = sin(t * 2.1) * .012;
+      // spring for the beard
+      const a = clamp((q.by - lastBy) / Math.max(dt, .004), -6, 6); lastBy = q.by; vy += ((-a * .05 - beard) * 160 - vy * 13) * Math.min(dt, .03); beard = clamp(beard + vy * Math.min(dt, .03), -.25, .25);
+      // skeleton
+      put(base, null, q.ox, q.by - c.sit * .33, -c.sit * .12, 0, q.spin, 0); put(M[TORSO], base, 0, .4 * c.sq, 0, c.lean, c.twist, c.sway, 1 + c.sq * .4 - br, 1 - c.sq + br * 1.6, 1 + c.sq * .4 - br); M[0].identity();
+      for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; put(M[LEG + i], base, s * .17, .5 - c.sq * .1, 0, i ? c.legR : c.legL, s * (.06 + c.sit * .22), 0, 1, 1 - Math.max(0, c.sq) * .5, 1); }
+      put(headL, null, 0, 1.16, 0, -c.pitch, c.yaw, c.tilt); M[HEADB].multiplyMatrices(M[TORSO], headL); const hd = M[HEADB];
+      put(M[HELM], hd, 0, .4, -.05, -.3 + c.hr + c.pitch * Math.min(1, q.hy * 1.7), q.hs, -c.tilt * Math.min(1, q.hy * 1.7)); M[HELM].elements[13] += q.hy; put(M[BEARD], hd, 0, -c.jaw * .1 + beard, c.jaw * .02, c.jaw * .16 - beard * .6, 0, 0, 1, 1 + c.jaw * .1 + beard * .5, 1);
+      const gx = act ? 0 : clamp(yaw - hy, -1, 1), arc = q.arc !== 0; if (arc) { M[EYE].copy(ZERO); M[PUP].copy(ZERO); put(M[ARC], hd, 0, .315 + (q.arc < 0 ? .0 : -.0), .39, q.arc < 0 ? Math.PI : 0, 0, 0); } else { M[ARC].copy(ZERO); put(M[EYE], hd, 0, .315, .385, 0, 0, 0, 1, c.eye * bl, 1); put(M[PUP], hd, gx * .035, .315 + (act === 'awe' ? .03 : 0), .385 + (c.eye - 1) * .012, 0, 0, 0, 1, c.pup * Math.min(1.1, c.eye) * bl, 1); }
+      for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; put(M[BROW + i], hd, s * .165, .45 + c.bY * .035 + Math.max(0, c.eye - 1) * .04, .385 + c.bY * .004, 0, 0, s * (-.2 - c.bA * .4)); }
+      put(M[MOUTH], hd, 0, .02 - c.jaw * .055, .47 - c.jaw * .015, 0, 0, 0, Math.max(.001, c.mo * (1 + c.mw * .5) * (1 - c.jaw * .15)), Math.max(.001, c.mo * (1 - c.mw * .4) * (1 + c.jaw * .3)), Math.max(.001, c.mo));
+      // hands
+      pt.set(p.lx, p.ly, p.lz); if (p.lh) pt.applyMatrix4(headL); hL.lerp(pt, 1 - Math.exp(-dt * (q.k > 5 ? 17 : 5))); arm(-1, hL); pt.set(p.rx, p.ry, p.rz); if (p.rh) pt.applyMatrix4(headL); hR.lerp(pt, 1 - Math.exp(-dt * (q.k > 5 ? 17 : 5))); arm(1, hR);
+      // things
+      if (q.hold) { g3.copy(hR); g3.y += .1; g3.z += .05; g3.applyMatrix4(M[TORSO]); G.lerp(g3, 1 - Math.exp(-dt * 40)); } else G.lerp(g3.set(REST[0], REST[1], REST[2]), 1 - Math.exp(-dt * 20)); put(M[GLASS], null, G.x, G.y, G.z, -c.gT, 0, 0, 1.12); put(M[CLOTH], M[ARMB + 2], 0, 0, 0, 0, 0, 0, Math.max(.001, c.cloth));
+      for (let i = 0; i < 2; i++) { const f = (st * .42 + i * .5) % 1; put(M[STEAM + i], null, .83 - f * .06 + sin(st * 2 + i * 3) * .03, .8 + f * .5, .12, 0, st + i, 0, Math.max(.001, sin(f * 3.14) * 1.1)); }
+      zz += ((act === 'doze' && at > 1.2 ? 1 : 0) - zz) * Math.min(1, dt * 4); for (let i = 0; i < 3; i++) { if (zz < .02) { M[ZZZ + i].copy(ZERO); continue; } const f = (st * .3 + i / 3) % 1; put(M[ZZZ + i], null, .32 + f * .55 + sin(st * 1.8 + i * 2) * .06, 1.25 + f * 1.15, .3, -.45, .1, sin(st * 2 + i) * .25, Math.max(.001, zz * sin(Math.min(1, f * 1.15) * 3.14) * (.65 + f * .9))); }
     },
   };
 }
