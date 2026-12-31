@@ -3,7 +3,12 @@ import { icon } from './icons.js';
 
 const T = {
   move: ['Move the scoop', 'Move your mouse, the scoop follows you.', 'Drag your finger, the scoop follows you.', 'scoop', 'hand'],
-  dig: ['Hold to dig', 'Hold the mouse button over the pile to lower the scoop.', 'Hold your finger over the pile to lower the scoop.', 'press', 'hand'],
+  dig: ['Hold to dig', 'Hold the mouse button over the pile to lower the scoop.', 'Hold your finger over the pile to lower the scoop.', 'pile', 'hand'],
+  // answers to a mistake (game.js teach)
+  hold: ['Don’t click, hold', 'Keep the mouse button down, the scoop digs until it is full.', 'Keep your finger down, the scoop digs until it is full.', 'pile', 'hand'],
+  more: ['Wait a little longer', 'You let go before it was full. Hold until the ring reaches the green.', null, 'gate', 'ptr'],
+  late: ['Let go a little sooner', 'Release as soon as the ring reaches the green. Too late and the load spills, then melts.', null, 'gate', 'ptr'],
+  edge: ['Dig where the pile is high', 'Low down the lava is close and the scoop overheats before it is full.', null, 'heat', 'ptr'],
   release: ['Let go on green', 'Release when the ring reaches the green at the top: a perfect load pays extra.', null, 'gate', 'ptr'],
   unload: ['Take it to the hopper', 'Move the scoop over the hopper on the right, it unloads by itself.', 'Now tap the hopper, the scoop goes and unloads.', 'hopper', 'ptr'],
   heat: ['Mind the heat', 'If the lower arc fills, your load melts. Do not linger, the scoop cools in the air.', null, 'heat', 'ptr'],
@@ -35,6 +40,7 @@ export function createTutorial(ctx, parent, hud) {
     get step() { return step; },
     show(id) {
       id = T[id] ? id : null;
+      if (id === 'move' && ctx.touch) id = 'dig'; // a finger moves and digs at once
       if (id === step) return;
       step = id; d = id ? T[id] : null; sx = -1;
       cls(tip, 'on', !!d); cls(ptr, 'on', !!(d && d[3]));
@@ -50,7 +56,8 @@ export function createTutorial(ctx, parent, hud) {
     update(s) {
       if (!d || !d[3] || FIXED[d[3]]) return;
       if (d[3] === 'gate') cls(ptr, 'on', s.lowered && s.fill < 0.9);
-      const p = d[3] === 'spot' ? s.tutAt : d[3] === 'hopper' ? s.hopperScreen : s.scoopScreen; if (!p) return;
+      if (d[3] === 'pile') cls(ptr, 'on', !s.lowered);
+      const p = d[3] === 'spot' || d[3] === 'pile' ? s.tutAt : d[3] === 'hopper' ? s.hopperScreen : s.scoopScreen; if (!p) return;
       const x = Math.round(p.x), y = Math.round(p.y); if (x === sx && y === sy) return;
       sx = x; sy = y;
       const R = ctx.ringR;
@@ -58,7 +65,7 @@ export function createTutorial(ctx, parent, hud) {
       if (d[3] === 'gate') { tx = x - R * 0.72; ty = y - R * 1.36; a = 48; }
       else if (d[3] === 'heat') { tx = x - R * 1.35; ty = y + R * 1.1; a = -38; }
       else if (d[3] === 'spot' || d[3] === 'hopper') { ty = y - (d[3] === 'spot' ? 22 : 8); a = 90; }
-      else { tx = x + R * 1.12; ty = y + R * 0.75; }
+      else if (d[3] !== 'pile') { tx = x + R * 1.12; ty = y + R * 0.75; }
       tx = Math.max(24, Math.min(ctx.w - 24, tx)); ty = Math.max(24, Math.min(ctx.h - 24, ty));
       ptr.style.transform = `translate3d(${tx}px,${ty}px,0) rotate(${a}deg)`;
     },
