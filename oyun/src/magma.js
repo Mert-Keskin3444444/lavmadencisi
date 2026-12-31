@@ -12,8 +12,7 @@ const KINDS = ['might', 'scoop', 'robots', 'tornado', 'eye', 'phoenix', 'luck', 
 const WORD = { might: 'income', scoop: 'hand', robots: 'robots', tornado: 'tornado', eye: 'veins', phoenix: 'phoenix', luck: 'chest', focus: 'combo', dream: 'offline' }; // the kinds as adlar.js calls them
 const DESC = { might: t('Bütün kazancın artar', 'All your income grows'), scoop: t('Elle taşıdığın yük daha çok para eder', 'Loads by hand pay more'), robots: t('Robotlar daha çok taşır', 'Robots carry more'), tornado: t('Lav Hortumu daha çok kazandırır', 'The Lava Tornado earns more'), eye: t('Parlayan damarlar daha değerli', 'Glowing veins are worth more'), phoenix: t('Anka daha büyük hazine bırakır', 'The phoenix drops more treasure'), luck: t('Sandıklardan daha çok para çıkar', 'Chests hold more money'), focus: t('Kusursuz yükün ödülü büyür', 'Perfect loads pay a bigger bonus'), dream: t('Sen yokken kazancın artar', 'You earn more while away') };
 // Kinds that raise one side income only. Their milestones double all income instead, and what they add to their own kind grows slowly: a tornado or a chest never outruns digging by more than a few digits.
-const SIDE = { tornado: 1, eye: 1, phoenix: 1, luck: 1, focus: 1, dream: 1 }, SLOW = 0.2;
-for (const k in SIDE) DESC[k] += t('. Her 25 seviyede bütün kazancın 2 katına çıkar', '. Every 25 levels double all your income');
+export const SIDE = { tornado: 1, eye: 1, phoenix: 1, luck: 1, focus: 1, dream: 1 }, SLOW = 0.2;
 // ring 0: the old steps up to `top`, then towards `lim`; add: income (or the kind's own pay) per level past it
 const OLD = {
   might: { kind: 'might', add: 0.4 }, eye: { kind: 'eye', add: 0.5 }, dream: { kind: 'dream', add: 0.25 },

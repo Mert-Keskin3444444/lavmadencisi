@@ -166,7 +166,7 @@ export function createHud(ctx, parent, open, juice) {
     const done = s.cleared && s.phase === 'play';
     cls(descend, 'show', done);
     cls(descend, 'locked', !!s.armorNeed); cls(ctx.root, 'dsc', done);
-    if (done) txt(descend, s.armorNeed ? `Isı Zırhı Sv. ${s.armorNeed} gerekli` : s.drop > 1 ? `${s.drop} katman birden düş` : 'Sonraki katmana in');
+    if (done) txt(descend, s.armorNeed ? `Isı Zırhı Sv. ${s.armorNeed} gerekli` : s.drop > 1 ? `${s.drop} katman birden in` : 'Sonraki katmana in');
 
     cards.update(s);
     cls(pres, 'ready', s.canPrestige);
