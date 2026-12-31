@@ -21,6 +21,11 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     sync,
     afterReset() { title.refresh(); },
   };
+  // On a phone our own site shows the game full screen with an exit button on top (#kapat), right over the money and the layer name.
+  // While playing it is hidden, and the pause menu offers the exit instead.
+  let host = null; try { host = window.parent !== window ? window.parent.document.getElementById('kapat') : null; } catch { /* another site's page */ }
+  const hostShow = (v) => { if (host && host.style.visibility !== v) host.style.visibility = v; };
+  ctx.exit = () => (host && window.parent.document.documentElement.classList.contains('tam') ? () => { hostShow(''); host.click(); } : null);
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
   const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), floatL = lay('float-l');
   const open = { atlas: () => openAtlas(ctx, modals), road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
@@ -46,12 +51,19 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     if (m) hud.stopHold();
   }
   function resize() {
-    ctx.w = innerWidth; ctx.h = innerHeight; ctx.big = ctx.w > 700 && ctx.h > 480;
+    ctx.w = innerWidth; ctx.h = innerHeight; ctx.big = ctx.w > 700 && ctx.h > 480 && !(ctx.w <= 1100 && ctx.h >= ctx.w); // the phone layout of style.css also serves upright tablets
     ctx.ringR = Math.max(44, Math.min(124, 1.62 * Math.min(ctx.h * 0.057, ctx.w / 20.5) * 1.22));
     ring.size(ctx.w, ctx.h); requestAnimationFrame(tut.place);
   }
   addEventListener('resize', resize); resize();
   addEventListener('pointerdown', (e) => { ctx.touch = e.pointerType === 'touch'; cls(root, 'touch', ctx.touch); cls(root, 'kb', false); }, true);
+  // While one finger digs, browsers send no click for a second finger. Give it one, so skills and buttons work with the other hand.
+  const second = new Map(); let mine = null, mineT = 0;
+  const under = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.lm button:not(.card)');
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) second.set(e.pointerId, under(e)); }, true);
+  addEventListener('pointercancel', (e) => second.delete(e.pointerId), true);
+  addEventListener('pointerup', (e) => { const b = second.get(e.pointerId); second.delete(e.pointerId); if (b && b === under(e)) { mine = null; b.click(); mine = b; mineT = e.timeStamp; } }, true);
+  addEventListener('click', (e) => { if (e.isTrusted && mine && e.timeStamp - mineT < 500 && mine.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } mine = null; }, true); // a browser that does send one must not press twice
   addEventListener('blur', () => hud.stopHold());
   root.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('keydown', (e) => {
@@ -72,7 +84,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
       const s = getState(); if (!s) return;
       if (s.settings && !!s.settings.reducedMotion !== !!reducedSet) setReduced(!!s.settings.reducedMotion);
       const cine = s.phase === 'cinematic' || (s.phase === 'title' && !title.on && !titled);
-      cls(root, 'cine', cine);
+      cls(root, 'cine', cine); hostShow(s.phase === 'title' ? '' : 'hidden');
       ring.update(s, dt); hud.update(s, dt); tut.update(s); if (ctx.big || !view.shown()) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s);
       const lv = s.erupting ? 3 : s.anger > 0.9 ? 2 : s.anger > 0.75 ? 1 : 0;
       if (danger._l !== lv) { danger._l = lv; danger.dataset.l = lv; }

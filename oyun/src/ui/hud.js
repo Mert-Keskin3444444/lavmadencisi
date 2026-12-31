@@ -155,7 +155,7 @@ export function createHud(ctx, parent, open) {
     }
     const L = layerAt(s.layer);
     txt(lyN, `Katman ${(s.layer || 0) + 1}: ${L.name}`);
-    txt(lyP, s.progress >= 1 ? 'Temizlendi!' : `${pct(s.progress || 0)} temizlendi`);
+    txt(lyP, s.progress >= 1 ? 'Temizlendi!' : ctx.w > 620 ? `${pct(s.progress || 0)} temizlendi` : pct(s.progress || 0));
     const G = s.goal; cls(lyG, 'done', G.done); txt(lyT, G.done ? G.relic || G.text : G.text); txt(lyC, G.done ? '✓' : `${G.have}/${G.n}`);
     const done = s.cleared && s.phase === 'play';
     cls(descend, 'show', done);
