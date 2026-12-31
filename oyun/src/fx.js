@@ -27,8 +27,10 @@ export function createFX({ scene, camera, quality = 'high' }) {
   });
   const beam = veinBeam(u), chestBeam = veinBeam(u, '.85', '2.4'), mag = magnetField(u), tor = new Tornado(u, ctx), blasts = new Blasts(u), feather = makeFeathers(u, 64), shard = makeShards(u, 72), aura = new Aura(u), fount = new Fountains(u, ctx);
   const pools = [glow, puff, gem, blob, coin, conf, spike, rings, bombs.pool, geysers.pool, blasts, feather, shard];
-  for (const p of pools) { root.add(p.mesh); for (const f of p.followers) root.add(f); }
-  root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, dyn.mesh, loops.mesh, beam, chestBeam, mag, aura.mesh, fount.mesh, ...tor.meshes);
+  // what no first minute needs waits in a group of its own: world.js opens the game without it, compiles it in the background and then wakes it
+  const rare = new THREE.Group(), seldom = [blasts, feather, shard]; rare.matrixAutoUpdate = false; root.add(rare); rare.userData.later = () => { for (const o of [...seldom, dyn, aura, fount, tor]) o.warm = 3; };
+  for (const p of pools) { const g = seldom.includes(p) ? rare : root; g.add(p.mesh); for (const f of p.followers) g.add(f); }
+  root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, loops.mesh, beam, chestBeam, mag); rare.add(dyn.mesh, aura.mesh, fount.mesh, ...tor.meshes);
   const vU = beam.userData.uni, mU = mag.userData.uni, lU = loops.uni;
   lU.uVPos = vU.uPos; lU.uVCol = vU.uCol; lU.uMPos = mU.uPos; lU.uMTop = mU.uTop;
 

@@ -28,10 +28,14 @@ export function createBosses(scene) {
   const cache = new Map(); let id = -1, cast = null, soak = 0, q = 'high', calm = 1;
   // bones by name for the poses: armL is b.armL and b.L.arm, neck2 is b.neck[2], leg1L0 is b.L.leg[1][0], t13 is b.t[1][3]: nobody has to build a name during a frame
   function names(c) { const h = { L: {}, R: {} }; for (const b of c.bones) { const o = bones[c.idx[b.name]], m = /^([a-z]+?)(\d*)([LR]?)(\d*)$/.exec(b.name); h[b.name] = o; if (!m) continue; const t = m[3] ? h[m[3]] : h, [, n, i, S, j] = m; if (S && i && !j) t[n + i] = o; else if (S && i) ((t[n] ||= [])[i] ||= [])[j] = o; else if (S && j) (t[n] ||= [])[j] = o; else if (S) t[n] = o; else if (n === 't' && i.length === 2) ((t.t ||= [])[i[0]] ||= [])[i[1]] = o; else if (i) (t[n] ||= [])[+i] = o; } return h; }
-  function make(i) {
-    let c = cache.get(i); if (c) return c; const B = BOSSES[i], D = BODIES[i], s = new Sculpt(77 + i * 131); D.make(s, { rock: B.rock, dark: B.dark, glow: B.glow }); c = s.build(D.cells || 60); Object.assign(c, { def: D, glow: new T.Color(D.glow || B.glow), rim: new T.Color(D.rim || '#88bbff'), h: names(c) });
+  function* cook(i) {
+    const B = BOSSES[i], D = BODIES[i], s = new Sculpt(77 + i * 131); D.make(s, { rock: B.rock, dark: B.dark, glow: B.glow }); yield; const c = yield* s.pack(D.cells || 60); Object.assign(c, { def: D, glow: new T.Color(D.glow || B.glow), rim: new T.Color(D.rim || '#88bbff'), h: names(c) });
     for (const [k, o] of cache) if (k !== id && k !== i) { o.body.dispose(); o.veil?.dispose(); cache.delete(k); } cache.set(i, c); return c;
   }
+  // a body takes many frames' worth of work: it grows in slices of idle frames before its layer, and in one go only when it is called early
+  let brew = null;
+  function make(i) { if (cache.has(i)) return cache.get(i); const it = brew?.i === i ? brew.it : cook(i); let s; do s = it.next(); while (!s.done); if (brew?.i === i) brew = null; return cache.get(i); }
+  function simmer() { const t = performance.now(), b = brew; do if (b.it.next().done) { brew = null; use(b.i); break; } while (performance.now() - t < .8); }
   function use(i) {
     if (id === i) return; cast = make(i); id = i; rig.clear(); for (let k = 0; k < NB; k++) { bones[k].clear(); const b = cast.bones[k]; inv[k].identity(); if (!b) continue; inv[k].makeTranslation(-b.x, -b.y, -b.z); }
     cast.bones.forEach((b, k) => { (b.p < 0 ? rig : bones[b.p]).add(bones[k]); }); rest();
@@ -75,17 +79,19 @@ export function createBosses(scene) {
 
   const api = {
     HOME, heart, attach(vw, heightAt) { view = vw; vw.boss.x = HOME.x; vw.boss.z = HOME.z; vw.boss.y = 4; },
-    prepare(i) { i = ((i % 10) + 10) % 10; if (!st) { use(i); } else make(i); }, setCalm(b) { calm = b ? .35 : 1; },
+    // the first step cannot be cut, so call it while the picture is hidden or busy
+    prepare(i) { i = ((i % 10) + 10) % 10; if (cache.has(i)) { if (!st) use(i); } else if (brew?.i !== i) { brew = { i, it: cook(i) }; brew.it.next(); } }, setCalm(b) { calm = b ? .35 : 1; },
     // world height of the heart at rest (it breathes by about .1; the live place is `heart`)
     heartOf(i) { return BODIES[((i % 10) + 10) % 10].heart; },
-    setQuality(n) { q = n; lim = n === 'low' ? 40 : POOL; head = 0; P.fill(0); }, setTheme() {},
+    setQuality(n) { q = n; lim = n === 'low' ? 40 : POOL; head = 0; P.fill(0); },
+    setTheme(n) { if (n % 10 > 7) api.prepare(Math.floor(n / 10)); }, // the guardian lives on every tenth layer, its body is ready one layer earlier
     warm(on) { if (on) { if (!cast) { u.uK.value.fill(1); } for (const m of all) m.visible = true; sp.quad.instanceCount = 1; sp.data[3] = .01; pool.position.y = -30; pool.updateMatrix(); u.uPool.value = u.uHalo.value = .001; } else { pool.position.y = 0; pool.updateMatrix(); if (!st) quiet(); } },
     get busy() { return st > 0 && st < 5; }, get stats() { return cast && { id, tris: cast.tris, veil: cast.veil ? cast.veil.attributes.position.count / 3 : 0, bones: cast.bones.length, spots: cast.spots.length }; },
     update(dt, t) {
       if (!view) return; const B = view.boss, gone = B.dead || B.mode === 'fall';
       if (!st) {
-        if (B.on && !gone) wake(B.id);
-        else { if (soak > 0) { soak--; const on = soak > 0; body.visible = on; veil.visible = on && !!cast?.veil; body.geometry.setDrawRange(0, on ? 3 : Infinity); veil.geometry.setDrawRange(0, on ? 3 : Infinity); if (on) { rig.position.set(0, -60, 0); rig.updateMatrixWorld(true); } } return; } // first draw uploads the new body while nobody looks
+        if (B.on && !gone) wake(B.id); 
+        else { if (brew) simmer(); if (soak > 0) { soak--; const on = soak > 0; body.visible = on; veil.visible = on && !!cast?.veil; body.geometry.setDrawRange(0, on ? 3 : Infinity); veil.geometry.setDrawRange(0, on ? 3 : Infinity); if (on) { rig.position.set(0, -60, 0); rig.updateMatrixWorld(true); } } return; } // first draw uploads the new body while nobody looks
         body.geometry.setDrawRange(0, Infinity); veil.geometry.setDrawRange(0, Infinity);
       }
       if (st === 5) { if (!B.on || !gone) { st = 0; if (B.on && !gone) wake(B.id); } if (st !== 1) return; }
