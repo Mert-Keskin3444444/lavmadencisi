@@ -353,3 +353,6 @@ canvas { display: block; }
 .menu-g .tile:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; }
 @media (max-width: 700px) { .boost { margin-top: .5em; } .bst .toasts { margin-top: 2.9em; } .bst.dsc .toasts { margin-top: 7.2em; } .rk-tabs button { font-size: .95em; } }
 @media (max-height: 480px) and (min-width: 560px) { .boost { margin-top: .35em; padding: .16em .7em .16em .4em; } .boost .i { font-size: 1.35em; } .bst .banner { margin-top: 2.4em; } .menu-g .tile:last-child:nth-child(odd) { grid-column: auto; justify-content: flex-start; } .ti-r { flex-wrap: wrap; justify-content: center; } .lm .ti-v { min-height: 32px; padding-block: 0; } }
+/* narrow phones (375, 360 px and less): the row above the cards has to fit side by side */
+@media (max-width: 389px) { .bottom { column-gap: .4em; } .skills { gap: .35em; } .lm .skill, .lm .prestige { width: 48px; height: 48px; } .sk-in .i, .prestige .cd-ic { font-size: 29px; } }
+@media (max-width: 340px) { .lm .skill, .lm .prestige { width: 44px; height: 44px; } .lm .mode button { min-width: 32px; } }
