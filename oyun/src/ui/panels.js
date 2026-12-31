@@ -1,11 +1,13 @@
-import { TREE, MUTATORS, layerAt } from '../config.js';
+import { MUTATORS, layerAt } from '../config.js';
 import { el, txt, cls, bar, esc } from './dom.js';
 import { icon } from './icons.js';
+import { openTree } from './tree.js';
 import { fmt, clock } from './format.js';
 import { decodeSave } from '../save.js';
-import { ROAD, digits, longName, zeroName, zeros } from '../numbers.js';
+import { ROAD, coin, essence, count, digitsLg, fmtLg, lg, longNameLg, roadNeed, zeroName, zerosLg } from '../numbers.js';
 import { NEWS, newsLang, newsSeen, VERSION } from '../news.js';
 import { canWrite, sendNote, NOTE_MAX } from '../gorus.js';
+import { openAchievements, openDaily } from './goals.js';
 
 const FOCUS = 'button:not([disabled]),input,textarea,[tabindex="0"]';
 
@@ -113,24 +115,14 @@ export function createPanels(ctx, modals, open) {
       const f2 = el('div', 'md-f'); f2.append(btn('Kodu yükle', 'ghost', () => {
         const s = decodeSave(inp.value); if (!s) { txt(msg, 'Bu kod eksik ya da hatalı. Tamamını kopyaladığından emin ol.'); return; }
         txt(msg, ''); const st = getState();
-        confirm({ title: 'Bu kayıt yüklensin mi?', text: `Koddaki kayıt: Katman ${s.layer + 1}, ${fmt(s.money)} para, ${s.runs} volkan patlatma. Buradaki kaydın (Katman ${(st.layer || 0) + 1}, ${fmt(st.money || 0)} para) silinir ve yerine bu gelir.`, yes: 'Evet, yükle', danger: true, onYes: () => {
+        const theirs = fmtLg(s.big?.u ? lg(s.big.m) + s.big.u : lg(s.money));
+        confirm({ title: 'Bu kayıt yüklensin mi?', text: `Koddaki kayıt: Katman ${s.layer + 1}, ${theirs} para, ${s.runs} volkan patlatma. Buradaki kaydın (Katman ${(st.layer || 0) + 1}, ${coin(st.money || 0)} para) silinir ve yerine bu gelir.`, yes: 'Evet, yükle', danger: true, onYes: () => {
           const title = st.phase === 'title'; modals.closeAll(); if (actions.loadCode?.(s)) { if (title) ctx.afterReset?.(); else actions.start?.(); ctx.toast('Kaydın yüklendi', 'win'); } } });
       })); b.append(msg, f2);
     } });
   }
 
-  // ---- daily tasks
-  function daily() {
-    let list, foot, last = '';
-    const upd = (s) => {
-      const d = s.daily, key = JSON.stringify(d); if (key === last || !list) return; last = key;
-      list.innerHTML = d.tasks.map((t) => `<li class="${t.done ? 'done' : ''}"><span class="a-ic">${icon(t.done ? 'check' : 'daily')}</span><div><b>${esc(t.text)}</b><div class="track"><div class="fillb" style="transform:translate3d(${(t.have / t.goal - 1) * 100}%,0,0)"></div></div></div><span class="dy-n">${t.have} / ${t.goal}</span></li>`).join('');
-      txt(foot, d.all ? `Bugünlük bitti. Yarın 3 yeni görev var${d.streak > 1 ? `. ${d.streak} gündür aksatmadın` : ''}.` : `Üçünü de bitir: +${d.reward} Magma Özü${d.streak > 0 ? `. ${d.streak} gündür aksatmadın` : ''}.`);
-    };
-    modals.open({ id: 'daily', title: 'Günün görevleri', ic: 'daily', cls: 'mid', build(b) {
-      list = el('ul', 'ach dy'); foot = el('p', 'lead'); b.append(list, foot, el('p', 'note', 'Her görev para kazandırır. Üst üste 3 gün bitirirsen günlük ödül 2, 7 gün bitirirsen 3 Magma Özü olur.')); upd(getState());
-    }, update: upd });
-  }
+  const daily = () => openDaily(ctx, modals), achievements = () => openAchievements(ctx, modals);
 
   // ---- what's new
   function news() {
@@ -157,31 +149,25 @@ export function createPanels(ctx, modals, open) {
     } });
   }
 
-  function achievements() {
-    const L = getState().achievements || [], d = L.filter((a) => a.done).length;
-    modals.open({ id: 'ach', title: 'Başarımlar', ic: 'trophy', cls: 'wide', build(b) {
-      b.append(el('div', 'ach-sum', `<span>${d} / ${L.length} tamamlandı</span><div class="track"><div class="fillb" style="transform:translate3d(${(L.length ? d / L.length - 1 : -1) * 100}%,0,0)"></div></div>`));
-      b.append(el('ul', 'ach', [...L].sort((x, y) => !!y.done - !!x.done).map((a) => `<li class="${a.done ? 'done' : ''}"><span class="a-ic">${icon(a.done ? 'trophy' : 'lock')}</span><div><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div></li>`).join('')));
-    } });
-  }
-
   function stats() {
     let last = '', dl;
     const html = () => rows(Object.entries(getState().stats || {}));
     modals.open({ id: 'stats', title: 'İstatistikler', ic: 'stats', cls: 'mid', build(b) { dl = el('div'); b.append(dl); dl.innerHTML = last = html(); }, update() { const h = html(); if (h !== last) dl.innerHTML = last = h; } });
   }
 
-  // ---- the road to 100 zeros
+  // ---- the road of zeros: to 100 first, then on for ever
   function road() {
     let big, name, line, zn, list, key = '';
     const upd = (s) => {
-      const v = s.earned || 0, z = zeros(v), k = fmt(v) + '/' + s.road; if (k === key || !big) return; key = k;
-      txt(big, digits(v).replace(/[.,]/g, '$&\u200b')); // may break only after a separator
-      txt(name, longName(v)); txt(zn, `${z} / 100`); bar(line, Math.min(1, z / 100));
-      const next = ROAD[s.road]; if (list._r === s.road) return; list._r = s.road;
-      list.innerHTML = ROAD.map((r, i) => `<li class="${i < s.road ? 'done' : r === next ? 'next' : ''}"><b>${r}</b><span>${esc(zeroName(r))}</span></li>`).join('');
+      const v = s.lgEarned || 0, z = zerosLg(v), at = s.road || 0, k = longNameLg(v) + '/' + at; if (k === key || !big) return; key = k;
+      const d = digitsLg(v); txt(big, d.text.replace(/[.,]/g, '$&\u200b') + (d.more ? ` … ${count(d.more)} basamak daha` : '')); // may break only after a separator
+      const last = z < 100 ? 0 : roadNeed(at - 1), next = z < 100 ? 100 : roadNeed(at);
+      txt(name, longNameLg(v)); txt(zn, `${count(z)} / ${count(next)}`); bar(line, Math.min(1, (z < 100 ? z : v - last) / (next - last)));
+      if (list._r === at) return; list._r = at;
+      const from = at < ROAD.length ? 0 : at - 4, n = at < ROAD.length ? ROAD.length : 16; // the whole way to 100 zeros, later the steps around you
+      list.innerHTML = Array.from({ length: n }, (_, j) => { const i = from + j, r = roadNeed(i); return `<li class="${i < at ? 'done' : i === at ? 'next' : ''}"><b>${count(r)}</b><span>${esc(zeroName(r))}</span></li>`; }).join('') + `<li class="end"><b>∞</b><span>Sonu yok</span></li>`;
     };
-    modals.open({ id: 'road', title: '100 sıfıra doğru', ic: 'gem', cls: 'mid roadm', build(b) {
+    modals.open({ id: 'road', title: (getState().lgEarned || 0) < 100 ? '100 sıfıra doğru' : 'Sonsuza doğru', ic: 'gem', cls: 'mid roadm', build(b) {
       b.append(el('div', 'rd-top', '<small>Toplam kazancın</small><b class="rd-name"></b><p class="rd-big"></p><div class="rd-bar"><div class="track"><div class="fillb"></div></div><span></span></div>'));
       name = b.querySelector('.rd-name'); big = b.querySelector('.rd-big'); line = b.querySelector('.rd-bar .fillb'); zn = b.querySelector('.rd-bar span');
       list = el('ul', 'rd'); b.append(el('p', 'note', 'Her basamakta kazancın 2 katına çıkar ve hep öyle kalır, volkanı patlatsan bile.'), list); upd(getState());
@@ -202,42 +188,13 @@ export function createPanels(ctx, modals, open) {
     } });
   }
 
-  function tree() {
-    const nodes = {}; let ess, gain, pb;
-    modals.open({ id: 'tree', title: 'Magma Özü Ağacı', ic: 'essence', cls: 'wide treem', build(b) {
-      const h = el('div', 'tr-h', `<div class="tr-e">${icon('essence')}<b></b><span>Magma Özü</span></div>`); ess = h.querySelector('b');
-      const p = el('div', 'tr-p'); gain = el('span', 'tr-g'); pb = btn('Volkanı patlat', 'go', () => prestige()); p.append(gain, pb); h.append(p);
-      const t = el('div', 'tree-g');
-      TREE.forEach((d, i) => {
-        const pips = d.max > 100 ? '<span class="pips none"></span>' : d.max <= 8 ? `<span class="pips">${'<i></i>'.repeat(d.max)}</span>` : '<span class="pips bar"><u class="fillb"></u></span>';
-        const n = el('button', 'node', `<span class="nd-ic">${icon(d.id)}</span><b class="nd-n">${esc(d.name)}</b><small>${esc(d.desc).replace(/[+-]%?\d+/g, '<span class="nb">$&</span>')}</small>${pips}<span class="nd-f"><span class="nd-l"></span><span class="nd-c">${icon('essence')}<b></b></span></span>`);
-        n.style.setProperty('--i', i);
-        n.addEventListener('click', () => { const st = getState().tree?.[d.id]; if (st?.can) { actions.buyTree?.(d.id); if (!ctx.reduced) n.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 220 }); } else { actions.buyTree?.(d.id); if (!ctx.reduced) n.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 180 }); } });
-        nodes[d.id] = { n, d, l: n.querySelector('.nd-l'), c: n.querySelector('.nd-c b'), p: [...n.querySelectorAll('.pips i')], u: n.querySelector('.pips u') };
-        t.append(n);
-      });
-      b.append(h, el('p', 'note', 'Bu güçler hep senin, volkan patlasa da gitmez.'), t);
-      upd(getState());
-    }, update: upd });
-    function upd(s) {
-      txt(ess, fmt(s.essence || 0));
-      txt(gain, s.canPrestige ? `Şimdi patlatırsan +${fmt(s.essenceGain || 0)}` : 'Patlatmak için Katman 3’e ulaş');
-      if (pb._on !== !!s.canPrestige) { pb._on = !!s.canPrestige; pb.disabled = !s.canPrestige; }
-      for (const id in nodes) {
-        const o = nodes[id], st = s.tree?.[id]; if (!st) continue;
-        const max = st.level >= (st.max ?? o.d.max);
-        txt(o.l, max ? 'En üst' : o.d.max > 100 ? `Sv. ${st.level}` : `${st.level} / ${st.max ?? o.d.max}`); txt(o.c, max ? 'Tamam' : fmt(st.cost));
-        o.p.forEach((p, i) => cls(p, 'on', i < st.level)); if (o.u) bar(o.u, st.level / o.d.max);
-        cls(o.n, 'can', st.can); cls(o.n, 'max', max); cls(o.n, 'own', st.level > 0);
-      }
-    }
-  }
+  function tree() { openTree(ctx, modals, prestige); }
 
   function prestige() {
     const s = getState();
     if (!s.canPrestige) return tree();
     modals.open({ id: 'prestige', title: 'Volkanı patlatalım mı?', ic: 'volcano', cls: 'mid erup', build(b, m) {
-      b.append(el('div', 'bigwin', `${icon('essence')}<b>+${fmt(s.essenceGain || 0)}</b><span>Magma Özü</span>`));
+      b.append(el('div', 'bigwin', `${icon('essence')}<b>+${essence(s.essenceGain || 0)}</b><span>Magma Özü</span>`));
       b.append(el('div', 'two', `<div class="lose"><h3>${icon('minus')}Lavda kalır</h3><p>Paran, yükseltmelerin ve bulunduğun katman</p></div><div class="keep"><h3>${icon('plus')}Seninle gelir</h3><p>Magma Özü ağacın, müzen, başarımların ve istatistiklerin</p></div>`));
       b.append(el('p', 'note', 'Ardından yeni volkanın için üç özellikten birini seçersin.'));
       const f = el('div', 'md-f'); f.append(btn('Biraz daha kazayım', 'ghost', () => m.close()), btn('Volkanı patlat!', 'go big', () => { modals.closeAll(); actions.prestige?.(); }, true)); b.append(f);
@@ -269,7 +226,7 @@ export function createPanels(ctx, modals, open) {
     if (has(info.best)) r.push(['En hızlı bitirişin', typeof info.best === 'number' ? clock(info.best) : info.best]);
     if (has(info.perfects)) r.push(['Kusursuz kepçe', v(info.perfects)]);
     if (has(info.bestCombo)) r.push(['En yüksek kombo', 'x' + info.bestCombo]);
-    if (info.canPrestige && has(info.essenceGain)) r.push(['Şimdi patlatırsan', `+${v(info.essenceGain)} Magma Özü`]);
+    if (info.canPrestige && has(info.essenceGain)) r.push(['Şimdi patlatırsan', `+${essence(info.essenceGain)} Magma Özü`]);
     return r;
   }
 
@@ -287,9 +244,9 @@ export function createPanels(ctx, modals, open) {
   // ---------- the festive windows: an emblem in a turning light, the prize counting up, the rest as small tiles
   const crown = (ic, side) => el('div', 'fs-c', `<div class="burst"></div><span class="fs-l">${icon(side)}</span><span class="fs-m">${icon(ic)}</span><span class="fs-l r">${icon(side)}</span>`);
   function prize(amount, shown, label, ic = 'gem') {
-    const e = el('div', 'fs-p', `${label ? `<small>${label}</small>` : ''}<div>${icon(ic)}<b></b></div>`), b = e.querySelector('b'), text = '+' + (shown ?? fmt(amount)); txt(b, text);
+    const e = el('div', 'fs-p', `${label ? `<small>${label}</small>` : ''}<div>${icon(ic)}<b></b></div>`), b = e.querySelector('b'), text = '+' + (shown ?? coin(amount)); txt(b, text);
     if (ctx.reduced || typeof amount !== 'number' || !(amount > 0)) return e;
-    const t0 = performance.now() + 260, tick = (now) => { const k = Math.min(1, Math.max(0, (now - t0) / 800)), q = 1 - (1 - k) ** 3; txt(b, k < 1 ? '+' + fmt(amount * q) : text); if (k < 1 && (b.isConnected || now < t0)) requestAnimationFrame(tick); else b.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); };
+    const t0 = performance.now() + 260, tick = (now) => { const k = Math.min(1, Math.max(0, (now - t0) / 800)), q = 1 - (1 - k) ** 3; txt(b, k < 1 ? '+' + coin(amount * q) : text); if (k < 1 && (b.isConnected || now < t0)) requestAnimationFrame(tick); else b.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); };
     requestAnimationFrame(tick); return e;
   }
   const tiles = (list) => { const e = el('dl', 'fs-t', list.map(([a, b]) => `<div class="${String(b).length > 16 ? 'w' : ''}"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')); if (!ctx.reduced) [...e.children].forEach((x, i) => x.animate?.([{ transform: 'translateY(40%) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: 220 + i * 70, fill: 'backwards', easing: 'cubic-bezier(.2,1.3,.4,1)' })); return e; };
