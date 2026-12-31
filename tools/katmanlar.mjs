@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 const SITE = 'https://mert-keskin3444444.github.io/lavmadencisi/';
 const RENK = [['#ff9a5c', '#2a1512'], ['#7fd8ff', '#0f2440'], ['#ffb02e', '#25202c'], ['#a6ff62', '#0e2a1c'], ['#ffd98a', '#33200f'], ['#4fe0c0', '#0a2c2c'], ['#c9b6ff', '#2a1644'], ['#ff6a78', '#30121a'], ['#9aa6ff', '#12123a'], ['#ff7fe2', '#321026']];
+const ALTI = [118, 157, 217, 254, 343, 1003]; // resimleri img/site/derin-1..6.webp (site-cekim/derinlik/yer.js)
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 async function yaz(en) {
@@ -24,6 +25,9 @@ async function yaz(en) {
       + (bek ? `<p class="yer">${esc(L.name)}</p>` : '') + (olay ? `<p class="olay">${olay}</p>` : '')
       + `<dl><div><dt>${t('Derinlik', 'Depth')}</dt><dd>${sayi((i + 1) * 100)} m</dd></div><div><dt>${t('Isı zırhı', 'Heat armor')}</dt><dd>${L.armor ? t('Sv. ', 'Lv. ') + L.armor : t('gerekmez', 'not needed')}</dd></div><div><dt>${t('Hazine', 'Relic')}</dt><dd>${esc(a.relic)}</dd></div><div><dt>${t('Görev', 'Task')}</dt><dd>${esc(g.text)}</dd></div></dl></div></li>`;
   };
+  const alti = (i, k) => { const ilk = Math.floor(i / 10) * 10 + 1, L = A.lawAt(i), b = A.bossAt(ilk + 8), y = '★'.repeat(Math.min(5, b.star));
+    const ara = [ilk, A.regionOf(i), b.name, L.name].join(' ').toLocaleLowerCase(en ? 'en' : 'tr');
+    return `<li data-ara="${esc(ara)}"><img src="${p}img/site/derin-${k + 1}.webp" width="960" height="540" loading="lazy" alt="${esc(A.regionOf(i))}"><div><h3 class="sade">${esc(A.regionOf(i))}</h3><p class="yer">${t('Katman', 'Layers')} ${ilk}-${ilk + 9}</p><dl><div><dt>${t('Kural', 'Rule')}</dt><dd>${esc(L.name)}: ${esc(L.text)}</dd></div><div><dt>${t('Bekçi', 'Guardian')}</dt><dd>${esc(b.name)}${b.star > 5 ? ` (${b.star} ★)` : ` <span aria-label="${b.star} ${t('yıldız', b.star > 1 ? 'stars' : 'star')}">${y}</span>`}</dd></div></dl></div></li>`; };
   const bolge = k => { const ad = A.REGIONS[k];
     return `<section class="kuyuda kaya" id="${t('bolge', 'region')}-${k + 1}" style="--r:${RENK[k][0]};--k:${RENK[k][1]}"><div class="in"><h2>${esc(ad)}</h2><p>${t(`Katman ${k * 10 + 1}-${k * 10 + 10}`, `Layers ${k * 10 + 1}-${k * 10 + 10}`)}</p><ol>${Array.from({ length: 10 }, (_, j) => '\n' + kart(k * 10 + j)).join('')}\n</ol></div></section>`; };
   const kisa = A.REGIONS.map((ad, k) => `<a href="#${t('bolge', 'region')}-${k + 1}" style="--r:${RENK[k][0]}"><b>${k * 10 + 1}-${k * 10 + 10}</b><span>${esc(ad)}</span></a>`).join('');
@@ -70,7 +74,8 @@ ${ust}
 <nav class="durak in" aria-label="${t('Bölgeler', 'Regions')}">${kisa}</nav>
 <p class="in sonuc" id="sonuc" role="status"></p>
 ${A.REGIONS.map((_, k) => bolge(k)).join('\n')}
-<div class="in dip"><h2>${t('100’ün altı', 'Below 100')}</h2><p>${t('Maden burada bitmez. Daha aşağıda her katman üç olayı yeniden karıştırır, her onuncu katmanda bir bekçi yine seni bekler.', 'The mine does not end here. Further down every layer mixes three events anew, and a guardian still waits on every tenth.')}</p><a class="btn" href="./#oyna">${t('Kazmaya başla', 'Start digging')}</a></div>
+<section class="kuyuda kaya" id="${t('alti', 'below')}" style="--r:#7fe9ff;--k:#0b1230"><div class="in"><h2>${t('100. katmanın altı', 'Below layer 100')}</h2><p>${t('Buradan sonra her on katmanda yeni bir bölge başlar ve bunun sonu yok. Her bölgenin kendi gökyüzü, havası ve kuralı var. İşte altısı.', 'From here on a new region starts every ten layers, and there is no last one. Each has its own sky, weather and rule. Here are six of them.')}</p><ol>${ALTI.map((i, k) => '\n' + alti(i, k)).join('')}\n</ol></div></section>
+<div class="in dip"><h2>${t('Sıradaki bölge kimsenin görmediği bir yer olabilir', 'The next region may be one nobody has seen')}</h2><p>${t('Yendiğin bekçiler orada geri döner: her yüz katmanda bir yıldız, yeni bir zırh ve yeni bir saldırıyla.', 'The guardians you beat return down there: one more star, new armor and a new attack every hundred layers.')}</p><a class="btn" href="./#oyna">${t('Kazmaya başla', 'Start digging')}</a></div>
 </main>
 ${alt}`);
   delete globalThis.document;
