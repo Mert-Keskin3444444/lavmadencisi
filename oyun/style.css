@@ -141,6 +141,9 @@ canvas { display: block; }
 .can .cd-glow { opacity: .55; } .lm .card:hover .cd-glow, .lm .prestige.ready:hover .cd-glow { opacity: 1; }
 .lm .card:active, .lm .prestige:active { transform: translateY(.18em); }
 .card kbd { position: absolute; right: .55em; top: .5em; min-width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: .42em; color: #d9bccb; background: rgba(12,3,12,.6); }
+/* ---------- first game: parts of the screen that have not arrived yet (hud.js updParts) keep their place, unseen ---------- */
+.lm .soon { visibility: hidden; opacity: 0; pointer-events: none; }
+.card.soon { order: 1; }
 .card.max .cost { background: linear-gradient(180deg, #5a4a86, #3a2c62); color: #e2d6ff; }
 .need { position: absolute; left: 50%; top: -1.5em; z-index: 2; transform: translateX(-50%); display: none; white-space: nowrap; font-weight: 800; padding: .3em .7em .22em; border-radius: .6em; background: #e2331f; color: #fff; box-shadow: 0 0 0 .16em #14060f; }
 .needed .need { display: block; } .urgent .need { animation: bob .7s ease-in-out infinite alternate; }
@@ -265,7 +268,7 @@ canvas { display: block; }
   .lm { --pad: 9px; font-size: clamp(12.5px, 3.55vw, 16px); }
   .lm .money { min-width: 11.5em; padding: .35em 1em .4em .6em; } .m-ic { font-size: 2.35em; } .m-n { font-size: 2em; }
   .tl { gap: .55em; right: calc(4.2em + var(--sr)); } .chips { position: absolute; left: 13.2em; top: 0; flex-direction: column; } .chip.ess .c-l { display: none; } .lm .chip { padding-block: .28em; } .chip.mut .c-l { display: none; } .chip.mut .i { font-size: 1.4em; } .lm .chip.mut { padding-right: .5em; }
-  .combo { position: absolute; top: 14em; } .cb-n { font-size: 3.4em; }
+  .combo { position: absolute; top: 12.2em; } .cb-n { font-size: 3.4em; }
   .wide { } .tr .wide { display: none; }
   .tc { width: auto; left: calc(var(--pad) + var(--sl)); right: calc(var(--pad) + var(--sr)); top: calc(4.6em + var(--pad) + var(--st)); transform: none; } .titled .tc, .cine .tc { transform: translateY(-70%); }
   .layer { padding: .4em .95em .7em; } .anger { width: 92%; }
@@ -392,7 +395,3 @@ canvas { display: block; }
 .rls { display: flex; flex-wrap: wrap; gap: .3em; margin-top: .25em; } .rl { padding: .12em .55em .08em; border-radius: .5em; font-size: .86em; font-weight: 700; color: hsl(var(--h) 95% 85%); background: hsl(var(--h) 60% 27%); }
 @media (max-width: 700px) { .in-on .toasts { opacity: 0; } .intro { top: calc(15.4em + var(--st)); } .evt { font-size: .98em; } .ev .toasts { margin-top: 3em; } .ev.bst .toasts { margin-top: 5.7em; } .ev.dsc .toasts { margin-top: 7.8em; } .at-r ul { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 480px) and (min-width: 560px) { .lm .layer { padding: .25em .9em .22em; } .ly-g { margin-top: .16em; font-size: .88em; } .evt { margin-top: .3em; padding: .12em .7em; font-size: .92em; } .intro { top: calc(7.6em + var(--st)); width: 32em; padding: .4em .9em .5em; font-size: .92em; } .in-h b { font-size: 1.5em; } .in-h { flex-direction: row; justify-content: center; align-items: baseline; gap: .8em; } .ev .intro, .ev .banner { margin-top: 1.7em; } }
-
-/* ---------- first game: parts of the screen that have not arrived yet (hud.js updParts) keep their place, unseen ---------- */
-.lm .soon { visibility: hidden; opacity: 0; pointer-events: none; }
-.card.soon { order: 1; }
