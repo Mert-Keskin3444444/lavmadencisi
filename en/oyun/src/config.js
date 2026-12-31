@@ -167,21 +167,4 @@ export const TREE = [
   { id: 'dream', name: 'Sleep Income', desc: 'Income while away +25%', cost: 2, growth: 1.8, from: 4, late: 2.4 },
 ];
 
-export const MUTATORS = [
-  { id: 'rush', name: 'Gold Rush', good: 'Income x1.8', bad: 'The volcano gets angry twice as fast' },
-  { id: 'giant', name: 'Giant Scoop', good: 'Capacity x1.7', bad: 'Crane 30% slower' },
-  { id: 'ember', name: 'Red Hot', good: 'Vein income x4', bad: 'Scoop heats 40% faster' },
-  { id: 'swarm', name: 'Robot Party', good: 'Robots carry x2.5', bad: 'Your own loads -35%' },
-  { id: 'glass', name: 'Glass Scoop', good: 'Perfect bonus x7', bad: 'One hit costs you the combo and the load' },
-  { id: 'storm', name: 'Storm Chaser', good: 'Untouched eruption bonus x4', bad: '60% more lava bombs' },
-];
-
-// what a treasure chest can hold; seconds
-export const BOOSTS = [
-  { id: 'gold', name: 'Golden Touch', desc: 'Every load you carry pays double', time: 25 },
-  { id: 'breeze', name: 'Cool Breeze', desc: 'The scoop barely heats up', time: 25 },
-  { id: 'turbo', name: 'Turbo Crew', desc: 'Robots are 3 times faster', time: 30 },
-  { id: 'fire', name: 'Phoenix Fire', desc: 'All your income is tripled', time: 20, bird: true }, // only from the phoenix, never from a chest
-];
-
 export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement', 'ultReady', 'milestone', 'ult', 'nova', 'evolve', 'evolveDone', 'phoenix', 'phoenixHit', 'treasure', 'bossIn', 'bossHurt', 'bossDown', 'arrive', 'slam', 'roar', 'rage', 'step', 'ignite', 'wing', 'omen', 'supernova', 'warp'];

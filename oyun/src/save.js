@@ -1,5 +1,6 @@
-import { UPGRADES, TREE, MUTATORS, SKILLS, LAW, lawsFit } from './config.js';
+import { UPGRADES, TREE, SKILLS, LAW, lawsFit } from './config.js';
 import { nodeOf } from './magma.js';
+import { isRule } from './kurallar.js';
 
 import { COUNT } from './atlas.js';
 import { packDeep, readDeep } from './deep.js';
@@ -18,6 +19,7 @@ export function blankSave() {
     up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])),
     tree: Object.fromEntries(TREE.map(u => [u.id, 0])),
     cd: Object.fromEntries(SKILLS.map(s => [s.id, 0])),
+    rules: {}, // how often each rule of a volcano was picked (kurallar.js); a save without it starts every rule at its first strength
     mutator: null, pendingMut: null, runEarned: 0, runTime: 0, anger: 0, bestLayer: 0, vent: 0, bestWin: 0,
     ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '', n: 0 }, relics: [],
     deep: '', // the museum below layer 100, see packDeep in deep.js
@@ -53,9 +55,11 @@ export function sanitize(raw) {
   for (const u of TREE) s.tree[u.id] = int(tree[u.id], 0, 0, MANY);
   for (const id of Object.keys(tree)) if (nodeOf(id) && int(tree[id], 0, 0, MANY) > 0) s.tree[id] = int(tree[id], 0, 0, MANY);
   for (const k of SKILLS) s.cd[k.id] = num(cd[k.id], 0, 0, k.cooldown);
-  s.mutator = MUTATORS.some(m => m.id === raw.mutator) ? raw.mutator : null;
+  s.mutator = isRule(raw.mutator) ? raw.mutator : null;
+  const had = obj(raw.rules); for (const id of Object.keys(had)) if (isRule(id) && int(had[id], 0, 0, MANY) > 0) s.rules[id] = int(had[id], 0, 0, MANY);
+  if (s.mutator) s.rules[s.mutator] ||= 1;
   if (Array.isArray(raw.pendingMut)) {
-    const p = [...new Set(raw.pendingMut)].filter(id => MUTATORS.some(m => m.id === id)).slice(0, 3);
+    const p = [...new Set(raw.pendingMut)].filter(isRule).slice(0, 3);
     if (p.length) s.pendingMut = p;
   }
   s.runEarned = num(raw.runEarned, 0);

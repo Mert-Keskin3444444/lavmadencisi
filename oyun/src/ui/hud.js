@@ -1,4 +1,4 @@
-import { SKILLS, MUTATORS, BOOSTS, layerAt } from '../config.js';
+import { SKILLS, layerAt } from '../config.js';
 import { el, txt, cls, attr, bar } from './dom.js';
 import { icon, VOLCANO_FACE } from './icons.js';
 import { fmt, pct } from './format.js';
@@ -84,7 +84,7 @@ export function createHud(ctx, parent, open, juice) {
   const prL = pres.querySelector('.cd-lv'), prV = pres.querySelector('.cd-v'), prC = pres.querySelector('.co-n');
   pres.addEventListener('click', () => { ctx.click(); open.prestige(); });
   ess.addEventListener('click', () => { ctx.click(); open.tree(); });
-  mut.addEventListener('click', () => { ctx.click(); const m = MUTATORS.find((x) => x.id === ctx.getState().mutator); if (m) ctx.toast(`${m.name}: ${m.good}, ${m.bad.charAt(0).toLocaleLowerCase('tr') + m.bad.slice(1)}`, 'info'); });
+  mut.addEventListener('click', () => { ctx.click(); const m = ctx.getState().rule; if (m) ctx.toast(`${m.name}: ${m.good}, ${m.bad.charAt(0).toLocaleLowerCase('tr') + m.bad.slice(1)}`, 'info'); });
   descend.addEventListener('click', () => {
     ctx.click(); const s = ctx.getState();
     if (s.armorNeed) { cards.needArmor(); shake(descend); } else actions.nextLayer?.();
@@ -158,8 +158,8 @@ export function createHud(ctx, parent, open, juice) {
 cls(nov, 'show', !!s.nova?.open);     let eT = essence(s.essence || 0); if (!ctx.big && eT.length > 7) eT = eT.replace(/[.,]\d+/, ''); txt(essB, eT); cls(ess, 'long', eT.length > 3); cls(ess, 'xlong', eT.length > 6);
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
     if (mut._m !== s.mutator) {
-      mut._m = s.mutator; const m = MUTATORS.find((x) => x.id === s.mutator);
-      cls(mut, 'show', !!m); if (m) { mutIc.innerHTML = icon(m.id); mutL.textContent = m.name; }
+      mut._m = s.mutator; const m = s.mutator && s.rule;
+      cls(mut, 'show', !!m); if (m) { mutIc.innerHTML = icon(m.ic); mutL.textContent = m.name; }
     }
     const L = layerAt(s.layer);
     txt(lyN, `Katman ${(s.layer || 0) + 1}: ${L.name}`);
@@ -244,7 +244,7 @@ cls(nov, 'show', !!s.nova?.open);     let eT = essence(s.essence || 0); if (!ctx
 
   function updBoost(s) {
     if (boost._b !== s.boost) {
-      boost._b = s.boost; const b = BOOSTS.find((x) => x.id === s.boost); cls(boost, 'on', !!b); cls(ctx.root, 'bst', !!b);
+      boost._b = s.boost; const b = s.boosts?.[s.boost]; cls(boost, 'on', !!b); cls(ctx.root, 'bst', !!b);
       if (b) { boI.innerHTML = icon(b.id); boT.textContent = b.name; boost._t = b.time; }
     }
     if (s.boost) bar(boB, s.boostLeft / boost._t, 200);

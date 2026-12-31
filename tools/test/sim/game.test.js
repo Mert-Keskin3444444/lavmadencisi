@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, TUNE, fmt } from '../../../oyun/src/game.js';
 import { offered, skyOf } from '../../../oyun/src/evren.js';
-import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX, STAR, layerAt, lgPrice, lgSum, levelsFor, lgMass, pace, leap, PACE, NOVA, novaNeed, novaDust, novaQuick, LAW, lawsFit, lawFx as W } from '../../../oyun/src/config.js';
+import { LAYERS, POS, UPGRADES, TREE, SFX, STAR, layerAt, lgPrice, lgSum, levelsFor, lgMass, pace, leap, PACE, NOVA, novaNeed, novaDust, novaQuick, LAW, lawsFit, lawFx as W } from '../../../oyun/src/config.js';
 import { LAWS, universeName } from '../../../oyun/src/adlar.js';
 import { nodeOf, ringIds, treeFx } from '../../../oyun/src/magma.js';
 import { unit } from '../../../oyun/src/numbers.js';
 import { MASTERY, reachOf, payOf, gainText, addText } from '../../../oyun/src/ustalik.js';
 import { ULT } from '../../../oyun/src/power.js';
+import { FIRST, MADE, GOOD, BAD, isRule, ruleOf, ruleFx, drawRules, boostOf, BOOST_IDS } from '../../../oyun/src/kurallar.js';
 import { sanitize, blankSave, SAVE_KEY } from '../../../oyun/src/save.js';
 import { stubs, stubUI, mulberry } from './stubs.js';
 import { realField } from './realfield.js';
@@ -118,7 +119,7 @@ test('full flow through all five layers to the win, then prestige', () => {
   assert.equal(win, 1); assert.deepEqual([...seen], [0, 1, 2, 3, 4]); assert.ok(g.S.won && g.S.canPrestige && g.S.essenceGain > 0);
   g.run(3); assert.equal(g.S.phase, 'play'); assert.ok(g.st.field.remaining > 0.3);
   const gain = g.S.essenceGain; g.game.actions.buyTree('might'); assert.equal(g.game.actions.prestige(), true); g.run(8);
-  assert.ok(g.S.essence >= gain); assert.equal(g.S.runs, 1); assert.equal(g.S.phase, 'play'); assert.equal(g.S.layer, 0); assert.ok(MUTATORS.some(m => m.id === g.S.mutator)); assert.ok(g.S.money < 1e4); assert.equal(g.S.won, false);
+  assert.ok(g.S.essence >= gain); assert.equal(g.S.runs, 1); assert.equal(g.S.phase, 'play'); assert.equal(g.S.layer, 0); assert.ok(FIRST.includes(g.S.mutator)); assert.ok(g.S.money < 1e4); assert.equal(g.S.won, false);
   for (const u of UPGRADES) assert.equal(g.S.upgrades[u.id].level, 0);
   assert.ok(g.S.achievements.find(a => a.id === 'win').done); assert.ok(g.S.skills.dynamite.unlocked, 'skills stay');
 });
@@ -407,3 +408,50 @@ test('the tornado never clears new ground in one go, however deep and however of
     const took = r - g.st.field.remaining; assert.ok(took < ULT.share * reachOf('ult', 99) + 0.14, `layer ${layer}: ${took}`); assert.ok(g.S.ult.n > 30, `its force still counts: ${g.S.ult.n}`); finite(g.S);
   }
 });
+
+// ---------- the rules of a volcano never run out ----------
+test('rules: the first six are at first exactly what they have always been', () => {
+  const want = { rush: { lgAll: Math.log10(1.8), anger: 2 }, giant: { cap: 1.7, speed: 0.7 }, ember: { gem: 4, heat: 1.4 }, swarm: { lgCarry: Math.log10(2.5), hand: 0.65 }, glass: { lgPerfect: Math.log10(7), glass: 1 }, storm: { lgClean: Math.log10(4), bombs: 1.6 } }, none = ruleFx();
+  assert.deepEqual(FIRST, Object.keys(want)); for (const id of FIRST) { const R = ruleFx(id); for (const k in none) if (k !== 'id') near(R[k], want[id][k] ?? none[k], 1e-12, `${id}.${k}`); }
+  assert.deepEqual(['good', 'bad'].map(k => ruleOf('rush')[k]), ['Kazanç x1,8', 'Volkan iki kat çabuk kızar']); assert.deepEqual(['good', 'bad'].map(k => ruleOf('giant')[k]), ['Kapasite x1,7', 'Vinç %30 yavaş']);
+});
+
+test('rules: every one has its own name, plain texts and an effect, and grows without breaking', () => {
+  const all = [...FIRST, ...MADE], names = new Set(), LEVEL = ['cap', 'charge', 'birds', 'cd', 'heat', 'dig', 'anger', 'speed', 'hand', 'bombs', 'work', 'comboTime', 'stun']; assert.ok(MADE.length > 120); assert.equal(new Set(all).size, all.length);
+  for (const id of all) {
+    assert.ok(isRule(id)); names.add(ruleOf(id).name);
+    for (const r of [0, 1, 2, 9, 60, 5000]) { const q = ruleOf(id, r); assert.equal(q.rank, r); for (const k of ['name', 'good', 'bad', 'ic']) { assert.ok(q[k]); assert.doesNotMatch(q[k], /NaN|undefined|Infinity|∞|-\d+%/, `${id} ${r}: ${q[k]}`); } const R = ruleFx(id, r); finite({ ...R, id: 0 }); for (const k of LEVEL) assert.ok(R[k] >= 0.4 && R[k] <= 2.7, `${id} ${r} ${k} ${R[k]}`); }
+    const pays = r => Object.entries(ruleFx(id, r)).filter(([k]) => k.startsWith('lg')).reduce((s, [, v]) => s + v, 0); for (let r = 0; r < 40; r++) assert.ok(pays(r + 1) > pays(r) + 0.05, `${id} pays more at rank ${r + 1}`);
+  }
+  assert.equal(names.size, all.length); for (const bad of ['', 'hack', 'all_', 'all_anger', 'constructor', '__proto__', null, 7]) assert.ok(!isRule(bad)); assert.equal(ruleOf('hack'), null);
+});
+
+test('rules: always one that is new and one that has grown, until all are known, and then they go on growing', () => {
+  const rng = mulberry(11), had = {}, total = FIRST.length + MADE.length; let n = 0, fresh = 0;
+  for (let run = 1; run <= 900; run++) {
+    const l = drawRules(rng, had, run), known = Object.keys(had).length, open = Math.min(total, FIRST.length + (run - 1) * 3); assert.equal(new Set(l).size, 3); assert.ok(l.every(isRule)); if (run === 1) assert.ok(l.every(id => FIRST.includes(id)));
+    if (known < open) assert.ok(l.some(id => !had[id]), `new in run ${run}`); if (known) assert.ok(l.some(id => had[id]), `known in run ${run}`);
+    const id = l.find(q => !had[q]) || l.sort((a, b) => had[b] - had[a])[0]; if (!had[id]) fresh++; had[id] = (had[id] || 0) + 1; n++;
+  }
+  assert.equal(fresh, total); assert.ok(Math.max(...Object.values(had)) > 15);
+});
+
+test('rules: picking one counts it, a reload keeps the count, an old save loses nothing', () => {
+  let list = null; const g = make({ save: { runs: 4, pendingMut: ['rush', 'chest_glass', 'storm'], rules: { rush: 3, hack: 9, storm: -2 } } }); g.ui.showMutatorChoice = (l, cb) => { list = { l, cb }; }; g.game.load(sanitize(g.game.getSnapshot())); g.S.phase = 'title'; g.game.start();
+  assert.deepEqual(list.l.map(q => [q.id, q.rank, q.isNew]), [['rush', 3, false], ['chest_glass', 0, true], ['storm', 0, true]]); const w = g.G.D.lgWorth; list.cb('rush'); assert.equal(g.S.rule.rank, 3); near(g.G.D.lgWorth - w, Math.log10(1.8 * 1.2 ** 3), 1e-9);
+  const s = sanitize(g.game.getSnapshot()); assert.deepEqual(s.rules, { rush: 4 }); assert.equal(s.mutator, 'rush'); const h = make({ save: s }); assert.equal(h.S.rule.rank, 3); near(h.G.D.lgWorth, g.G.D.lgWorth, 1e-9);
+  const old = { ...blankSave(), runs: 2, mutator: 'giant' }; delete old.rules; const o = sanitize(old); assert.deepEqual(o.rules, { giant: 1 }); const q = make({ save: o }); assert.equal(q.S.rule.rank, 0); near(q.S.cap, 17, 1e-9); assert.deepEqual(sanitize({ ...old, mutator: null, rules: [1, 2] }).rules, {}); assert.equal(make().S.rule, null);
+});
+
+test('rules: all of them can be played', () => {
+  const plain = make({ save: { ...DEEP, mutator: null } }), keys = ['lgCap', 'lgCarry', 'lgHand', 'lgWorth', 'lgPay', 'lgPush', 'speed', 'dig', 'heat', 'lgVein', 'comboTime', 'lgPerfect', 'lgStorm', 'lgBird', 'lgLuck', 'bombs'], P = keys.map(k => plain.G.D[k]);
+  for (const id of [...FIRST, ...MADE]) { const g = make({ save: { ...DEEP, mutator: id, rules: { [id]: 6 } } }), D = g.G.D; g.game.actions.skill('dynamite'); g.run(1.5); finite(g.S, id); const [a, b] = FIRST.includes(id) ? [] : id.split('_'), same = keys.every((k, i) => D[k] === P[i]); assert.ok(!same || a === 'clean' || a === 'skill', id); if (b === 'slow') assert.ok(D.speed < plain.G.D.speed * 0.7); if (b === 'vague') assert.ok(g.S.skills.frost.cdMax > plain.S.skills.frost.cdMax); }
+});
+
+test('chests: what they hold lasts longer and pays more with every star', () => {
+  const at = n => make({ save: rich({ layer: 3, bestLayer: 3, life: { chests: n, birds: n, deliveries: 900 } }) }), a = at(0), b = at(5000);
+  for (const id of BOOST_IDS) { const x = a.S.boosts[id], y = b.S.boosts[id]; assert.equal(x.star, 0); assert.ok(y.star > 5 && y.goal > 5000 && y.have === 5000); assert.ok(y.time > x.time * 1.3 && y.time <= x.time * 1.5); assert.ok(y.pay > x.pay); assert.notEqual(x.desc, y.desc); for (const n of [3, 50, 900]) { const q = boostOf(id, n); assert.ok(q.time <= x.time * 1.5 && Number.isFinite(q.pay)); assert.doesNotMatch(q.desc, /NaN|undefined|Infinity|∞/); } }
+  assert.equal(a.S.boosts.gold.desc, 'Elle taşıdığın her yük x2 para eder');
+  const fire = g => { g.game.project = (x, y, z) => ({ x: x * 20 + 400, y: 300 - y * 20 }); g.run(3); const w = g.G.D.lgWorth; g.G.pw.summon(); g.until(() => g.S.bird, 8); for (let i = 0; i < 40 && g.S.boost !== 'fire'; i++) { g.run(0.1); if (g.S.bird) g.G.pw.tap(g.S.bird.x, g.S.bird.y, true); } return g.S.boost === 'fire' ? g.G.D.lgWorth - w : null; }, x = fire(a), y = fire(b); assert.ok(x !== null && y !== null, "the phoenix was caught"); near(x, Math.log10(3), 0.02); near(y, Math.log10(3) + b.S.boosts.fire.pay, 0.02);
+});
+

@@ -9,12 +9,12 @@ const t = (tr, en) => (EN ? en : tr);
 // fam: the family in ach.js. reach: how much longer or stronger the ability can get at most, 0.4 = 40%
 export const MASTERY = { frost: { fam: 'frosts', reach: 0.4 }, magnet: { fam: 'magnets', reach: 0.5 }, dynamite: { fam: 'dynamites', reach: 1 }, ult: { fam: 'ults', reach: 0.5 } };
 export const ULT_NAME = t('Lav Hortumu', 'Lava Tornado');
-export const EASE = 0.8, PAY = 1.2, LG = Math.log10(PAY);
-export const reachOf = (id, n) => 1 + MASTERY[id].reach * (1 - EASE ** Math.max(0, n)); // a factor
+export const EASE = 0.8, PAY = 1.2, LG = Math.log10(PAY), level = n => 1 - EASE ** Math.max(0, n); // level: 0 at the start, then ever closer to 1
+export const reachOf = (id, n) => 1 + MASTERY[id].reach * level(n); // a factor
 export const payOf = n => LG * Math.max(0, n); // log10
 
-const dec = (v, d = 1) => { const s = String(+v.toFixed(d)); return EN ? s : s.replace('.', ','); }, pct = v => (EN ? dec(v) + '%' : '%' + dec(v)), round = v => (v >= 9.95 ? Math.round(v) : v);
-const times = l => 'x' + (l < 2 ? dec(10 ** l) : fmtLg(l));
+export const dec = (v, d = 1) => { const s = String(+v.toFixed(d)); return EN ? s : s.replace('.', ','); }, pct = v => (EN ? dec(v) + '%' : '%' + dec(v)), round = v => (v >= 9.95 ? Math.round(v) : v);
+export const times = l => 'x' + (l < 2 ? dec(10 ** l) : fmtLg(l));
 const WORD = { frost: t('süre', 'time'), magnet: t('süre', 'time'), dynamite: t('patlama', 'blast'), ult: t('güç', 'force') };
 // what all stars together give now
 export function gainText(id, n, sec) {
