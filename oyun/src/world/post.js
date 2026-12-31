@@ -52,7 +52,7 @@ void main(){vec2 q=u-.5;vec3 c;
   let low = false;
   const alloc = (s) => { if (hdr && samples === s) return; hdr?.dispose(); samples = s; hdr = small(new T.WebGLRenderTarget(W, H, { ...hdrOpt, samples: s })); hd.value = hdr.texture; };
   return Object.assign(api, {
-    target: () => (low ? null : hdr), anyTarget: () => mips[0],
+    target: () => (low ? null : hdr), anyTarget: () => mips[0], passes: [[first], [down], [upM], [final, true]], // the last one draws to the screen
     setQuality(q) { low = q === 'low' || !ok; if (!low) alloc(q === 'medium' ? 2 : 4); },
     resize(w, h, pr) { W = Math.max(2, Math.floor(w * pr)); H = Math.max(2, Math.floor(h * pr)); asp.value = w / h; if (hdr) hdr.setSize(W, H); let a = W, c = H; for (const m of mips) { a = Math.max(2, a >> 1); c = Math.max(2, c >> 1); m.setSize(a, c); } },
     render(t) {
