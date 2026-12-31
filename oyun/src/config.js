@@ -15,9 +15,9 @@ export const POS = {
 export const LAYERS = [
   { id: 'copper', name: 'Bakır Yatağı', depth: 100, mass: 1250, value: 1, heatRate: 0.55, geyser: 0, bombs: 5, armor: 0, colors: ['#ff9a5c', '#c65a2e', '#ffd0a0'], gem: '#53e6c8' },
   { id: 'gold', name: 'Altın Damarı', depth: 200, mass: 13500, value: 4, heatRate: 0.75, geyser: 0.06, bombs: 8, armor: 3, colors: ['#ffc83a', '#e8981a', '#dfe9f6'], gem: '#ff2f5f' },
-  { id: 'diamond', name: 'Elmas Mağarası', depth: 300, mass: 86000, value: 16, heatRate: 0.95, geyser: 0.1, bombs: 11, armor: 7, colors: ['#7fe9ff', '#3fa8ff', '#f4fbff'], gem: '#ff5fd0' },
-  { id: 'obsidian', name: 'Obsidyen Krateri', depth: 400, mass: 430000, value: 64, heatRate: 1.2, geyser: 0.15, bombs: 14, armor: 12, colors: ['#5a3a9a', '#2c1f4a', '#c08bff'], gem: '#9dff5a' },
-  { id: 'heart', name: 'Volkanın Kalbi', depth: 500, mass: 1900000, value: 256, heatRate: 1.5, geyser: 0.22, bombs: 17, armor: 17, colors: ['#ff4fd8', '#a020f0', '#ffe27a'], gem: '#ffffff' },
+  { id: 'diamond', name: 'Elmas Mağarası', depth: 300, mass: 185000, value: 16, heatRate: 0.95, geyser: 0.1, bombs: 11, armor: 7, colors: ['#7fe9ff', '#3fa8ff', '#f4fbff'], gem: '#ff5fd0' },
+  { id: 'obsidian', name: 'Obsidyen Krateri', depth: 400, mass: 1900000, value: 64, heatRate: 1.2, geyser: 0.15, bombs: 14, armor: 12, colors: ['#5a3a9a', '#2c1f4a', '#c08bff'], gem: '#9dff5a' },
+  { id: 'heart', name: 'Volkanın Kalbi', depth: 500, mass: 18000000, value: 256, heatRate: 1.5, geyser: 0.22, bombs: 17, armor: 17, colors: ['#ff4fd8', '#a020f0', '#ffe27a'], gem: '#ffffff' },
   { id: 'ruby', name: 'Yakut Fırını', colors: ['#ff4a5e', '#b3122f', '#ffc2b0'], gem: '#ffd24a' },
   { id: 'emerald', name: 'Zümrüt Bahçesi', colors: ['#35e08a', '#0f8a55', '#d2ffd0'], gem: '#ff7ad8' },
   { id: 'storm', name: 'Fırtına Kuyusu', colors: ['#6a8cff', '#2f3fb8', '#e6efff'], gem: '#ffe94a' },
@@ -30,7 +30,7 @@ export const NAMED = LAYERS.length;
 // Everything below the Heart follows one rule, so the mine never ends. Checked with tools/denge.mjs.
 // Past the tenth layer it climbs faster (fast), so that lifetime earnings pass 1 followed by 100 zeros near layer 60; below that it calms down again.
 // mound: size as log10; five layers by hand, then so much more per layer. It outgrows a player who never lets the volcano erupt by about a sixth of a digit per layer, so the tree is what carries you deeper.
-export const DEEP = { value: 3, armor: 3, fast: { from: 10, to: 62, value: 4, armor: 5 }, mound: { from: 10, near: [7.0, 7.7, 8.6, 9.6, 10.7], fast: 1.4, far: 1.0 } };
+export const DEEP = { value: 3, armor: 3, fast: { from: 10, to: 62, value: 4, armor: 5 }, mound: { from: 10, near: [8.05, 8.6, 9.3, 10.2, 11.2], fast: 1.4, far: 0.97 } };
 const lg10 = Math.log10;
 // money per unit of ore and size of the mound of layer i, as log10
 const split = i => { const F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1); return [i - HEART - f, f]; };
@@ -38,14 +38,17 @@ export const lgValue = i => { if (i <= HEART) return Math.log10(LAYERS[i].value)
 export const lgMass = i => { if (i <= HEART) return Math.log10(LAYERS[i].mass); const P = DEEP.mound; return i < P.from ? P.near[i - HEART - 1] : P.near[P.near.length - 1] + (Math.min(i, DEEP.fast.to) - P.from + 1) * P.fast + Math.max(0, i - DEEP.fast.to) * P.far; };
 // How long a layer lasts, in seconds of the full power of scoop and crew. need: log10 of the seconds its mound would take (mound / power).
 // A layer never vanishes at once and never stalls: far too strong or far too weak, the time only creeps towards a floor or a ceiling. That is what keeps the mine playable at any depth.
-export const PACE = { par: 480, back: 75, floor: 0.2, backFloor: 12, ceil: 0.7, ease: 0.15 };
-export function pace(need, i, best) {
-  const P = PACE, wait = Math.min(P.par, 30 + 90 * Math.max(0, i - 3)), at = i < best ? P.back : wait, y = need - lg10(P.par), quick = d => Math.max(P.floor, 1 / (1 + P.ease * d));
-  const full = y <= 0 ? (need > lg10(wait) ? 10 ** need : wait * quick(lg10(wait) - need)) : i < 6 ? Math.min(10 ** need, 4 * P.par) : P.par * (1 + P.ceil * (1 - 10 ** (-y / 2)));
-  if (i >= best) return full; const d = lg10(at) - need; return d > 0 ? Math.max(P.backFloor, at / (1 + P.ease * d)) : Math.min(full, 10 ** need);
+// Past layer 9 the time of a new layer comes from the pressure: every layer deeper than the record of the last eruption is packed harder, an eruption lets the pressure out.
+// Power helps or hurts within bounds, so the rhythm (3 to 15 minutes a layer, then an eruption pays again) is the same at layer 20 and at layer 20,000. Layers seen before pass quickly, several at once when the record is far.
+export const PACE = { par: 480, back: 75, floor: 0.2, backFloor: 12, ease: 0.15, low: 0.55, high: 2.2, from: 9, press: 0.115, half: 10, help: 0.55, unit: 2 };
+export const pressure = (i, vent) => Math.max(0, i - Math.max(vent, PACE.from));
+export function pace(need, i, best, vent = 0) {
+  const P = PACE, wait = Math.min(P.par, 30 + 90 * Math.max(0, i - 3)), y = need - lg10(P.par); let full;
+  if (i < P.from) full = need > lg10(wait) ? (y <= 0 || i < 6 ? Math.min(10 ** need, 4 * P.par) : P.par * (1 + 0.7 * (1 - 10 ** (-y / 2)))) : wait * Math.max(P.floor, 1 / (1 + P.ease * (lg10(wait) - need)));
+  else { const h = Math.log1p(Math.abs(y) / P.unit) * P.help, help = y < 0 ? -Math.min(1.4, h) : Math.min(0.5, h), z = (pressure(i, vent) - P.half) * P.press + help; full = P.par * (P.low + (P.high - P.low) / (1 + Math.exp(-z))); }
+  if (i >= best) return full; const at = P.backFloor + (P.back - P.backFloor) / (1 + (best - i) / 25); return Math.min(full, Math.max(P.backFloor, at / (1 + P.ease * Math.max(0, lg10(at) - need))));
 }
-// Layers a much stronger player falls through at once on the way back down to the deepest one reached. Only layers seen before, never past the last of them.
-export const leap = (need, i, best) => Math.max(1, Math.min(10, best - i, Math.floor((lg10(PACE.back) - need) / 4)));
+export const leap = (need, i, best) => Math.max(1, Math.ceil((best - i - 20) / 12), Math.min(Math.ceil((best - i) / 10), Math.floor((lg10(PACE.back) - need) / 1.6)));
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
 function deepNumbers(i) {
   const n = i - HEART, H = LAYERS[HEART], F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1), c = n - f, armor = H.armor + DEEP.armor * c + F.armor * f;
@@ -83,10 +86,10 @@ export const UPGRADES = [
   { id: 'robots', name: 'Robotlar', cost: 220, growth: 3, from: 12, late: 10 },
   { id: 'belt', name: 'Robot Motoru', cost: 300, growth: 1.8, from: 50, late: 1.94 },
   { id: 'refinery', name: 'Rafineri', cost: 130, growth: 1.75, from: 50, late: 1.94 },
-  { id: 'storm', name: 'Hortum Gücü', cost: 4e8, growth: 4, opens: 5 },
-  { id: 'vein', name: 'Damar Gücü', cost: 2e13, growth: 4, opens: 9 },
-  { id: 'focus', name: 'Kusursuz Yük', cost: 1e22, growth: 4.5, opens: 14 },
-  { id: 'luck', name: 'Sandık Şansı', cost: 1e31, growth: 5, opens: 19 },
+  { id: 'storm', name: 'Hortum Gücü', cost: 4e8, growth: 5, opens: 5 },
+  { id: 'vein', name: 'Damar Gücü', cost: 2e13, growth: 5, opens: 9 },
+  { id: 'focus', name: 'Kusursuz Yük', cost: 1e22, growth: 5.5, opens: 14 },
+  { id: 'luck', name: 'Sandık Şansı', cost: 1e31, growth: 6, opens: 19 },
 ];
 // ---------- prices without a ceiling: everything is a log10, so a level of a million still has a price ----------
 const lg = lg10, rate = u => (u.lg ??= { c: lg(u.cost), g: lg(u.growth), l: lg(u.late || u.growth), f: u.late ? u.from : Infinity });

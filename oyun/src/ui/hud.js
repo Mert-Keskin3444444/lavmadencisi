@@ -212,7 +212,7 @@ export function createHud(ctx, parent, open, juice) {
     const done = s.cleared && s.phase === 'play';
     cls(descend, 'show', done);
     cls(descend, 'locked', !!s.armorNeed); cls(ctx.root, 'dsc', done);
-    if (done) txt(descend, s.armorNeed ? `Isı Zırhı Sv. ${s.armorNeed} gerekli` : 'Sonraki katmana in');
+    if (done) txt(descend, s.armorNeed ? `Isı Zırhı Sv. ${s.armorNeed} gerekli` : s.drop > 1 ? `${s.drop} katman birden düş` : 'Sonraki katmana in');
 
     for (const id in cd) {
       const c = cd[id], st = s.upgrades?.[id];

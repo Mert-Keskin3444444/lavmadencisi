@@ -33,7 +33,7 @@ export function nodeOf(id) {
   const have = made.get(id); if (have) return have;
   const m = /^r([1-9]\d{0,2})\.([0-5])$/.exec(id); if (!m || +m[1] > 700) return null; // ring 700 would cost more essence than any log10 can count
   const ring = +m[1], slot = +m[2], kind = kindOf(ring, slot);
-  const n = { id, ring, slot, kind, ic: kind, name: `${NAMES[kind]} ${ring + 1}`, desc: DESC[kind], add: 0.15, lg: { c: base(ring) + 0.12 * slot, g: 0.45 + 0.25 * ring, l: 0, f: Infinity } };
+  const n = { id, ring, slot, kind, ic: kind, name: `${NAMES[kind]} ${ring + 1}`, desc: DESC[kind], add: 0.15, lg: { c: base(ring) + 0.12 * slot, g: 0.7 + 0.45 * ring, l: 0, f: Infinity } };
   made.set(id, n); return n;
 }
 export const ringName = r => t(`${r + 1}. Halka`, `Ring ${r + 1}`);
@@ -42,14 +42,17 @@ export const ringNeed = r => 10 + 4 * r;
 
 // ---------- effects ----------
 const past = (n, l) => (n.top ? Math.max(0, l - n.top) : l);
-// the endless part of a node as log10 of its multiplier
-export const lgNode = (n, l) => { const p = past(n, l); return lg(1 + n.add * p) + (n.top && !p ? 0 : starOf(l) * L2); };
+// Kinds that raise one side income only. Their milestones double all income instead, and what they add to their own kind grows slowly: a tornado or a chest never outruns digging by more than a few digits.
+const SIDE = { tornado: 1, eye: 1, phoenix: 1, luck: 1, focus: 1, dream: 1 }, SLOW = 0.2;
+const lgSelf = (n, l) => lg(1 + n.add * past(n, l)) * (SIDE[n.kind] ? SLOW : 1), lgStar = (n, l) => (n.top && !past(n, l) ? 0 : starOf(l) * L2);
+// the endless part of a node as log10 of what its own kind of income gains
+export const lgNode = (n, l) => lgSelf(n, l) + lgStar(n, l);
 // the part that has a limit: full steps to `top`, then an ever shorter way to the limit
 export const bounded = (n, l) => (n.step || 0) * Math.min(l, n.top) + (n.lim || 0) * (1 - 0.9 ** Math.max(0, l - n.top));
 // everything the tree does. The multipliers are sums of log10, so they never run out of digits.
 export function treeFx(tree) {
   const F = { might: 0, scoop: 0, robots: 0, tornado: 0, eye: 0, phoenix: 0, luck: 0, focus: 0, dream: 0 };
-  for (const id in tree) { const l = tree[id], n = l > 0 && nodeOf(id); if (n) F[n.kind] += lgNode(n, l); }
+  for (const id in tree) { const l = tree[id], n = l > 0 && nodeOf(id); if (n) { F[n.kind] += lgSelf(n, l); F[SIDE[n.kind] ? 'might' : n.kind] += lgStar(n, l); } }
   const b = id => bounded(made.get(id), tree[id] || 0);
   F.speed = 1 + b('swift'); F.heat = 0.93 ** Math.min(6, tree.cool || 0) * (1 - b('cool')); F.crew = Math.min(5, tree.crew || 0); F.chain = b('chain'); F.cd = 1 - b('arcane');
   F.hours = 8 + 0.5 * (tree.dream || 0);
