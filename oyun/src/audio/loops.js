@@ -34,7 +34,15 @@ export function createLoops(e, th) {
       return { stop: [s, k, lfo, o1, o2], all: [s, k, lfo, o1, o2, g, bp, c, t, am, dep], set(v) { const x = Math.max(0, (v - 0.35) / 0.65), y = x * x; e.ramp(g.gain, y * 0.13, 0.08); e.ramp(bp.frequency, 2600 + 3600 * x, 0.1); e.ramp(c.gain, y * 0.3, 0.08); e.ramp(t.gain, y * 0.15, 0.08); e.ramp(lfo.frequency, 3.5 + 11 * y, 0.1); const p = mtof(th.base(57)) * Math.pow(2, x * 7 / 12); e.ramp(o1.frequency, p, 0.1); e.ramp(o2.frequency, p * (1 + 0.012 * y), 0.1); } };
     },
   };
-  const LEVEL = { dig: 0.25, crane: 0.22, lava: 0.32, magnet: 0.32, heat: 0.48 }, outs = {}; for (const n in LEVEL) outs[n] = G(LEVEL[n], e.loopOut);
+  // the lava tornado: wind that turns, ore rattling round in it, a low growl. Its own sample may arrive late, then noise stands in
+  DEF.tornado = out => {
+    const name = e.buf('wind') ? 'wind' : 'pink', g = G(0, out), lp = filt('lowpass', 1200, 0.6, g), w = src(name, 0.8, lp), w2 = src(name, 0.52, lp), lo = G(0, out), lf = filt('lowpass', 210, 0.6, lo), q = src('rumble', 0.7, lf);
+    const ore = G(0, out), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1), am = G(0.6, pan), k = src('crunchLoop', 1.05, am), z = G(0.5, am), gl = src('glassLoop', 0.92, z); pan.connect(ore);
+    const l1 = osc('sine', 1.5, (() => { const d = G(0.75); if (pan.pan) d.connect(pan.pan); return d; })()), l2 = osc('sine', 3, G(0.38, am.gain)), dn = G(0, g), f = mtof(th.base(33)), o1 = osc('sawtooth', f, lp2(dn), -8), o2 = osc('sawtooth', f * 1.5, lp2(dn), 7);
+    function lp2(to) { return filt('lowpass', 420, 1, to); }
+    return { stop: [w, w2, q, k, gl, l1, l2, o1, o2], all: [w, w2, q, k, gl, l1, l2, o1, o2, g, lp, lo, lf, ore, pan, am, z, dn], set(v) { const u = Math.sqrt(v), W = R(0.92, 1.08); e.ramp(g.gain, u * 0.8 * W, 0.08); e.ramp(lp.frequency, 500 + 6500 * v * W, 0.12); e.ramp(w.playbackRate, 0.62 + 0.42 * v * W, 0.2); e.ramp(w2.playbackRate, 0.42 + 0.2 * v, 0.2); e.ramp(lo.gain, u * 0.55, 0.1); e.ramp(ore.gain, v * 0.62, 0.1); e.ramp(k.playbackRate, 0.8 + 0.35 * v * W, 0.2); e.ramp(l1.frequency, 0.8 + 1.1 * v, 0.2); e.ramp(l2.frequency, 1.6 + 2.2 * v, 0.2); e.ramp(dn.gain, v * 0.14, 0.15); } };
+  };
+  const LEVEL = { dig: 0.25, crane: 0.22, lava: 0.32, magnet: 0.32, heat: 0.48, tornado: 0.3 }, outs = {}; for (const n in LEVEL) outs[n] = G(LEVEL[n], e.loopOut);
   const names = Object.keys(DEF), L = {}; for (const n of names) L[n] = { target: 0, cur: -1, node: null, idle: 0, a: -1 };
 
   return {
@@ -44,9 +52,9 @@ export function createLoops(e, th) {
       for (let i = 0; i < names.length; i++) {
         const n = names[i], l = L[n], v = l.target;
         if (!l.node) { if (v < 0.004) continue; l.node = DEF[n](outs[n]); l.cur = -1; }
-        if (v < 0.004) { l.idle += dt; if (l.idle > (n === 'lava' ? 3 : 1)) { for (const s of l.node.stop) s.stop(); for (const s of l.node.all) s.disconnect(); l.node = null; continue; } } else l.idle = 0;
+        if (v < 0.004) { l.idle += dt; if (l.idle > (n === 'lava' ? 3 : n === 'tornado' ? 0.5 : 1)) { for (const s of l.node.stop) s.stop(); for (const s of l.node.all) s.disconnect(); l.node = null; continue; } } else l.idle = 0;
         // dig keeps wobbling so the grind stays alive; others only move when their value moved
-        if (n === 'dig' ? v > 0 || l.cur !== 0 : Math.abs(v - l.cur) > 0.004 || (n === 'lava' && Math.abs(anger - l.a) > 0.01) || (v === 0 && l.cur !== 0)) { l.node.set(v, anger); l.cur = v; l.a = anger; }
+        if (n === 'dig' || n === 'tornado' ? v > 0 || l.cur !== 0 : Math.abs(v - l.cur) > 0.004 || (n === 'lava' && Math.abs(anger - l.a) > 0.01) || (v === 0 && l.cur !== 0)) { l.node.set(v, anger); l.cur = v; l.a = anger; }
       }
     },
   };
