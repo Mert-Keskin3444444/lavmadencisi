@@ -51,6 +51,7 @@ h1{width:100%}#sahne h1 img{width:100%;margin-left:-3%}
 #oyna:active{box-shadow:0 3px 0 var(--deep),0 0 60px #ff7a1f99}
 #oyna svg{width:30px;height:30px}
 .kapak small{font-size:16px;color:var(--soft)}
+.yeni{display:inline-flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:var(--bone);text-decoration:none;min-height:44px}.yeni b{background:var(--gold);color:#2a1024;border-radius:8px;padding:2px 9px}.yeni:hover{text-decoration:underline}
 #sahne iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#1a0a1e}
 #cubuk{display:none;gap:12px;align-items:center;padding:14px 0 18px;flex-wrap:wrap}
 #cubuk span{margin-right:auto;font-weight:700}
@@ -191,6 +192,7 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
 .yok .en,html[lang=en] .yok .tr{display:none}html[lang=en] .yok .en{display:grid}
 
 /* 2.0: kepçenin on biçimi, hortum, bekçiler */
+.metin h2+img{display:block;margin:6px 0 16px}
 .evrim{padding:clamp(56px,7vw,100px) 0 clamp(90px,10vw,150px)}
 .evrim ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px 14px}
 .evrim li,.bekciler li a{display:grid;align-content:start}
