@@ -128,7 +128,7 @@ export function universeName(n) {
 // The laws a universe is born with. What they do is in LAW in config.js: change text and numbers together.
 export const LAWS = [
   { id: 'slowmo', name: t('Ağır Çekim', 'Slow Motion'), good: t('Elle taşıdığın yük x3 para eder', 'Loads you carry pay x3'), bad: t('Vinç %35 yavaş', 'The crane is 35% slower') },
-  { id: 'republic', name: t('Robot Cumhuriyeti', 'Robot Republic'), good: t('Robotlar x4 taşır', 'Robots carry x4'), bad: t('Elinin ekibe göre payı üçte bire iner', 'Next to theirs, your own loads count for a third') },
+  { id: 'republic', name: t('Robot Cumhuriyeti', 'Robot Republic'), good: t('Robotlar x4 taşır', 'Robots carry x4'), bad: t('Kepçen robotların yanında üçte bir iş görür', 'Next to them, your scoop does a third of the work') },
   { id: 'oneman', name: t('Tek Kişilik Gösteri', 'One-Miner Show'), good: t('Kepçen x3 maden taşır', 'Your scoop carries x3 ore'), bad: t('Robotlar yarı hızda çalışır', 'Robots work at half speed') },
   { id: 'windy', name: t('Rüzgâr Ektik', 'Wind Farm'), good: t('Lav Hortumu iki kat çabuk dolar', 'The Lava Tornado charges twice as fast'), bad: t('Hortum yokken kazanç -%25', '-25% income while no tornado is on') },
   { id: 'season', name: t('Anka Mevsimi', 'Phoenix Season'), good: t('Anka iki kat sık gelir', 'The phoenix comes twice as often'), bad: t('Düşürmek için beş kez vurmalısın', 'It takes five hits to bring it down') },
@@ -136,10 +136,10 @@ export const LAWS = [
   { id: 'powder', name: t('Barut Fıçısı', 'Powder Keg'), good: t('Bütün kazanç x3', 'All income x3'), bad: t('Lav bombaları iki kat fazla', 'Twice as many lava bombs') },
   { id: 'grumpy', name: t('Uykusunu Alamamış Volkan', 'Grumpy Volcano'), good: t('Vurulmadan atlatma ödülü x5', 'Reward for a clean dodge x5'), bad: t('Volkan iki kat çabuk kızar', 'The volcano gets angry twice as fast') },
   { id: 'web', name: t('Damar Ağı', 'Web of Veins'), good: t('Damar kazancı x5', 'Vein income x5'), bad: t('Damar dışındaki maden %30 ucuz', 'Ore outside the veins pays 30% less') },
-  { id: 'escape', name: t('Büyük Kaçış', 'The Great Escape'), good: t('Sandıklar iki kat sık çıkar', 'Chests appear twice as often'), bad: t('Sandıkların hepsi kaçar', 'Every chest runs away') },
+  { id: 'escape', name: t('Büyük Kaçış', 'The Great Escape'), good: t('Sandıklar çok daha sık çıkar', 'Chests appear much more often'), bad: t('Sandıkların hepsi kaçar', 'Every chest runs away') },
   { id: 'beat', name: t('Ritmi Kaçırma', 'Keep the Beat'), good: t('Kombo kazancı iki katına çıkar', 'Combo income is doubled'), bad: t('Kombo iki kat çabuk söner', 'The combo fades twice as fast') },
   { id: 'heaps', name: t('Dağ Gibi', 'Like a Mountain'), good: t('Maden x3 değerli, sonraki Süpernova %50 fazla yıldız tozu bırakır', 'Ore is worth x3 and the next Supernova leaves 50% more stardust'), bad: t('Yığınlar iki kat büyük', 'The piles are twice as big') },
   { id: 'lights', name: t('Işıklar Kesildi', 'Power Cut'), good: t('Bütün kazanç x2,5', 'All income x2.5'), bad: t('Bütün katmanlar karanlık', 'Every layer is dark') },
   { id: 'sleepwalk', name: t('Uyurgezer', 'Sleepwalker'), good: t('Sen yokken kazanç x3', 'Income while you are away x3'), bad: t('Sen oynarken kazanç -%20', '-20% income while you play') },
 ];
-export const lawPace = time => { const p = Math.round(Math.abs(1 - time) * 100); return !p ? '' : time < 1 ? t(`Yeni katmanlar %${p} kısa`, `New layers are ${p}% shorter`) : t(`Yeni katmanlar %${p} uzun`, `New layers are ${p}% longer`); };
+export const lawPace = time => { const p = Math.round(Math.abs(1 - time) * 100); return !p ? '' : time < 1 ? t(`Yeni katmanlar %${p} kısa sürer`, `New layers take ${p}% less time`) : t(`Yeni katmanlar %${p} uzun sürer`, `New layers take ${p}% more time`); };
