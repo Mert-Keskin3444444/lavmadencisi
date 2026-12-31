@@ -43,7 +43,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
   const num = v => Math.ceil(v * k);
 
   const vein = { on: false, x: 0, y: 0, z: 0, r: 1.4, c: col('#ffd23a'), show: 0, drawn: 0, moved: false, tgt: 1.4 };
-  const chest = { on: false, x: 0, y: 0, z: 0, show: 0 };
+  const chest = { on: false, x: 0, y: 0, z: 0, show: 0, r: 0.01, g: 0.8, b: 0.2 };
   const magnet = { on: false, x: 0, y: 4, z: 0, r: 3, show: 0, gy: 0 };
   const drip = { x: 0, y: 0, z: 0, rate: 0, acc: 0, smoke: 0 };
 
@@ -99,7 +99,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
       magnet.gy += (gy - magnet.gy) * Math.min(1, dt * 10);
       mU.uPos.value.set(magnet.x, magnet.gy, magnet.z, magnet.r); mU.uTop.value.set(Math.max(magnet.y, magnet.gy + 1.6), 0, 1.15, ms);
       beam.visible = vs > 0 && tor.k < 0.98 || warm > 0; mag.visible = ms > 0 || warm > 0;
-      chest.show += ((chest.on ? 1 : 0) - chest.show) * Math.min(1, dt * 6); chestBeam.visible = chest.show > 0.004 || warm > 0; chestBeam.userData.uni.uPos.value.set(chest.x, chest.y, chest.z, 1.9); chestBeam.userData.uni.uCol.value.set(0.01, 0.8, 0.2, chest.show < 0.004 ? 0 : chest.show);
+      chest.show += ((chest.on ? 1 : 0) - chest.show) * Math.min(1, dt * 6); chestBeam.visible = chest.show > 0.004 || warm > 0; chestBeam.userData.uni.uPos.value.set(chest.x, chest.y, chest.z, 1.9); chestBeam.userData.uni.uCol.value.set(chest.r, chest.g, chest.b, chest.show < 0.004 ? 0 : chest.show);
       if (warm > 0) warm--;
       { const q = dusk.material.uniforms.k; q.value += ((duskT > 0 ? 1 : 0) - q.value) * Math.min(1, dt * (duskT > 0 ? 6 : 2.2)); if (duskT > 0) duskT -= dt; else if (q.value < 0.01) q.value = 0; dusk.visible = q.value > 0 || duskW > 0; if (duskW > 0) duskW--; }
       // drip
@@ -325,7 +325,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
       if (L) sparks(x, y, z, num(10 + m * 0.6), 11, L.a[0] * 2 + 0.4, L.a[1] * 2 + 0.4, L.a[2] * 2 + 0.4, 0.8, 0.15, 8); else sparks(x, y, z, num(10 + m * 0.6), 11, 2.4, 1.2, 0.25, 0.8, 0.15, 8);
     },
 
-    chest: { set(o) { chest.on = o.on; if (o.on) { chest.x = o.x; chest.y = o.y; chest.z = o.z; } } },
+    chest: { set(o) { chest.on = o.on; if (o.on) { chest.x = o.x; chest.y = o.y; chest.z = o.z; const c = o.look?.b; chest.r = c ? c[0] * 0.42 : 0.01; chest.g = c ? c[1] * 0.42 : 0.8; chest.b = c ? c[2] * 0.42 : 0.2; } } },
 
     frostWave(x, z) {
       const life = 1.5, far = 17;

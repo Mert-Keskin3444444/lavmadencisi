@@ -48,7 +48,7 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
   const setColors = (i) => { const L = layerAt(i), c = [...L.colors, L.gem]; props.setColors(c); robots.setColors(c); sig.set(i); };
   const each = (f, ...a) => { for (const e of extras) e[f]?.(...a); };
   const applyQ = () => {
-    terrain.setQuality(q); atmos.setQuality(q); post.setQuality(q); each('setQuality', q);
+    terrain.setQuality(q); atmos.setQuality(q); post.setQuality(q); chest.setQuality(q); each('setQuality', q);
     const sh = q !== 'low', size = q === 'medium' ? 1024 : q === 'ultra' ? 3072 : 2048; every = q === 'ultra' ? 1 : q === 'high' ? 2 : 3;
     renderer.shadowMap.enabled = sh; sun.castShadow = sh;
     if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; }
@@ -56,10 +56,10 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
   };
   const warmer = createWarmer({ renderer, scene, camera, sun, hemi, target: post.anyTarget, supported: post.supported, passes: post.passes, terrain });
   // compile() here also sets up the light state, without it the first shadow pass would build its programs for zero lights and again a frame later
-  const warm = () => { renderer.setRenderTarget(post.target()); renderer.compile(scene, camera); renderer.shadowMap.needsUpdate = q !== 'low'; const vis = lava.col.visible; lava.col.visible = true; sig.warmAll(true); chest.mesh.visible = true; actors.warm(true); each('warm', true); lava.col.scale.setScalar(.01); renderer.render(scene, camera); lava.col.visible = vis; sig.warmAll(false); chest.mesh.visible = false; actors.warm(false); each('warm', false); renderer.setRenderTarget(null); post.warm(); };
+  const warm = () => { renderer.setRenderTarget(post.target()); renderer.compile(scene, camera); renderer.shadowMap.needsUpdate = q !== 'low'; const vis = lava.col.visible; lava.col.visible = true; sig.warmAll(true); chest.warm(true); actors.warm(true); each('warm', true); lava.col.scale.setScalar(.01); renderer.render(scene, camera); lava.col.visible = vis; sig.warmAll(false); chest.warm(false); actors.warm(false); each('warm', false); renderer.setRenderTarget(null); post.warm(); };
   const none = new T.Object3D();
   // Quick start: only what is on the screen is compiled before the game opens. The hidden parts follow in the background, and each of them is drawn once, a pixel wide, in a frame of its own: a graphics card finishes a program only at its first draw.
-  const parts = [(on) => { lava.col.visible = on; lava.col.scale.setScalar(.01); }, (on) => sig.warmAll(on), (on) => { chest.mesh.visible = on; }, (on) => actors.warm(on), (on) => bosses.warm(on), (on) => phoenix.warm(on)]; let later = null, place = 0;
+  const parts = [(on) => { lava.col.visible = on; lava.col.scale.setScalar(.01); }, (on) => sig.warmAll(on), (on) => chest.warm(on), (on) => actors.warm(on), (on) => bosses.warm(on), (on) => phoenix.warm(on)]; let later = null, place = 0;
   const quick = async (onProgress) => {
     const early = [(on) => regions.warm(on), ...(place > 0 ? [parts[3]] : []), ...(place % 10 === 9 ? [parts[4]] : [])], seen = keep(), rare = []; scene.traverse((o) => { if (o.userData.later) rare.push(o); }); early.forEach((p) => p(true)); rare.forEach((o) => { o.visible = false; });
     await warmer.start(q, 30, onProgress); renderer.setRenderTarget(post.target()); renderer.compile(none, camera, scene); renderer.shadowMap.needsUpdate = q !== 'low'; renderer.render(scene, camera); early.reverse().forEach((p) => p(false)); seen(); rare.forEach((o) => { o.visible = false; }); regions.warm(false); renderer.setRenderTarget(null); post.warm(true);
