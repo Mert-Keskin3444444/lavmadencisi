@@ -111,7 +111,7 @@ for (const [f, pairs] of Object.entries(D)) {
   fs.writeFileSync(`${out}/${f}`, s);
 }
 // geride Türkçe harf kaldı mı (logo.js'teki İ harfi, isim süzgeci ve iki dilli news.js bilerek duruyor)
-const bilingual = f => /(^|[\\/])(logo|news|atlas|events|power|orb|boss|cinema|forms|ach|daily|goals|tree|magma|adlar|cards|deep)\.js$/.test(f);
+const bilingual = f => /(^|[\\/])(logo|news|atlas|events|power|orb|boss|cinema|forms|ach|daily|goals|tree|magma|adlar|cards|deep|evrim)\.js$/.test(f);
 for (const f of fs.readdirSync(out, { recursive: true })) {
   if (!/\.(js|html)$/.test(f) || /^vendor/.test(f)) continue;
   fs.readFileSync(`${out}/${f}`, 'utf8').split('\n').forEach((l, i) => { const c = code(l); if (/[çğışöüÇĞİŞÖÜ]/.test(c) && !bilingual(f) && !l.startsWith('const plain')) fail(`${f}:${i + 1}: çevrilmemiş: ${c.match(/.{0,40}[çğışöüÇĞİŞÖÜ].{0,40}/)[0]}`); });

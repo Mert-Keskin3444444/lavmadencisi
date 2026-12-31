@@ -201,7 +201,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     D.lgCap = Math.log10(T.cap0 * (giant ? 1.7 : 1)) + lgCard('scoop', T.capGrow);
     D.lgCarry = Math.log10(T.robotCarry * (mut('swarm') ? 2.5 : 1)) + lgCard('belt', T.robotGrow) + model() * Math.log10(T.model) + starOf(up.robots) * L2 + F.robots;
     D.lgHand = Math.max(0, up.crane - T.craneTop) * Math.log10(T.craneHand) + starOf(up.crane) * L2 + F.scoop + Math.log10(mut('swarm') ? 0.65 : 1);
-    D.lgWorth = lgCard('refinery', T.refGrow) + F.might + road * L2 + Math.log10((mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * ev.mult() * pw.mult() * (boosted('fire') ? T.boostFire : 1));
+    D.lgWorth = lgCard('refinery', T.refGrow) + F.might + road * L2 + Math.log10((mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * ev.mult() * (boosted('fire') ? T.boostFire : 1)) + pw.lgMult();
     D.scale = Math.min(1.7, (1 + 0.6 * (1 - Math.exp(-s / 16))) * (giant ? 1.12 : 1));
     D.radius = 1.45 * D.scale;
     const cr = 1 + T.craneSpeed * Math.min(up.crane, T.craneTop);
@@ -1175,7 +1175,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   const achCtx = {
     L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; },
-    get zeros() { return zerosLg(L.lgEarned); }, get formTop() { return state.forms.length; }, get essence() { return Math.max(0, L.lgEssence); },
+    get zeros() { return zerosLg(L.lgEarned); }, get formTop() { return Infinity; }, get essence() { return Math.max(0, L.lgEssence); },
   };
   const stars = state.stars = createStars(achCtx, state.achievements);
   function checkAch() {

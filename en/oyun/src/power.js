@@ -1,6 +1,8 @@
 // What 2.0 brought: the Lava Tornado, the evolution of the machine, the phoenix, and the short film scenes around them.
 // game.js calls step(), draw() and the on… hooks. Texts stay in both languages side by side, so this file is copied to en/ as it is.
 import { EN } from './atlas.js';
+import { DRAWN, formOf, stageAt, nextOf, stepsOf, tellOf, lookOf, ranksOf } from './evrim.js';
+import { lg, fmtLg } from './numbers.js';
 
 const t = (tr, en) => (EN ? en : tr), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -9,22 +11,8 @@ export const ULT = {
   perfect: 0.018, streak: 0.002, full: 0.012, vein: 0.02, royal: 0.06, chest: 0.06, brave: 0.08, first: 2.2, auto: 0.4, from: 2,
 };
 export const BIRD = { first: 70, gap: [150, 240], time: 10.5, need: 3, sec: 15, tap: 5, boost: 3, from: 6 };
-const FB = 0.1; // income per form
+const L2 = Math.log10(2), FB = 0.1; // income per evolution, form or rank; from the eleventh form on every new form also doubles it
 
-// at: the layer (counted from 1) that brings the form. colours: old shell and new light of the transformation
-export const FORMS = [
-  { at: 1, name: t('Çelik Kepçe', 'Steel Scoop'), desc: t('Her büyük madenci bununla başladı.', 'Every great miner started with this one.'), c: '#ff9a2e' },
-  { at: 2, name: t('Kor Kepçe', 'Ember Scoop'), desc: t('Çatlaklarının içinde lav parlıyor.', 'Lava glows in every crack.'), c: '#ff5a1a' },
-  { at: 3, name: t('Altın Kepçe', 'Golden Scoop'), desc: t('Saf altın, üstü mücevher. Biraz hava atmak hakkın.', 'Solid gold and gems. You earned the right to show off.'), c: '#ffd23a' },
-  { at: 5, name: t('Volkan Pençesi', 'Volcano Claw'), desc: t('Artık kepçe değil, pençe.', 'Not a scoop any more. A claw.'), c: '#ff4a16' },
-  { at: 7, name: t('Zümrüt Ejder', 'Emerald Dragon'), desc: t('Madeni kazmıyor, ısırıyor.', 'It doesn’t dig the ore. It bites.'), c: '#3fe08e' },
-  { at: 10, name: t('Çekirdek Motoru', 'Core Engine'), desc: t('Dünyanın çekirdeğiyle aynı ateşte çalışıyor.', 'Runs on the same fire as the core of the Earth.'), c: '#5cc8ff' },
-  { at: 20, name: t('Buz Kraliçesi', 'Ice Queen'), desc: t('Lavın ortasında buz gibi.', 'Ice cold in the middle of the lava.'), c: '#a8ecff' },
-  { at: 40, name: t('Fırtına Tacı', 'Storm Crown'), desc: t('Şimşekler artık senden yana.', 'The lightning is on your side now.'), c: '#8f9bff' },
-  { at: 70, name: t('Kara Delik Kepçesi', 'Black Hole Scoop'), desc: t('Işık bile kaçamıyor, maden nasıl kaçsın?', 'Not even light gets away. What chance does ore have?'), c: '#c06bff' },
-  { at: 100, name: t('Güneş Kalbi', 'Heart of the Sun'), desc: t('Volkana kendi güneşini getirdin.', 'You brought your own sun to the volcano.'), c: '#ffd84a' },
-];
-export const formAt = best => { let i = 0; while (i < FORMS.length - 1 && best + 1 >= FORMS[i + 1].at) i++; return i; };
 const ROBOT = [4, 10, 18, 28, 42], PLANT = [6, 14, 26, 42]; // levels of Robot Motoru and Rafineri at which the crew and the plant change their look
 const stepOf = (list, l) => { let n = 0; while (n < list.length && l >= list[n]) n++; return n; };
 
@@ -40,9 +28,15 @@ export const POWER_ACH = [
 export function createPower(g) {
   const { state, scoop, world, fx, audio, rng, L } = g, W = world;
   const u = state.ult = { k: 0, ready: false, on: false, left: 0, n: 0 };
-  state.form = 0; state.bird = null; state.bars = false;
-  const gain = n => (EN ? '+' + Math.round(n * FB * 100) + '%' : '+%' + Math.round(n * FB * 100));
-  state.forms = FORMS.map((f, i) => ({ name: f.name, desc: f.desc, at: f.at, have: i === 0, bonus: i ? gain(1) : '' }));
+  state.form = 0; state.rank = 0; state.bird = null; state.bars = false;
+  const pct = n => (EN ? '+' + Math.round(n * FB * 100) + '%' : '+%' + Math.round(n * FB * 100)), gain = (from, to) => (to.n >= DRAWN && to.n > from.n ? 'x' + fmtLg((to.n - Math.max(DRAWN - 1, from.n)) * L2) : pct(stepsOf(to.n, to.rank) - stepsOf(from.n, from.rank)));
+  // the gallery: every form so far (the newest forty) and the next three
+  state.forms = [];
+  function showForms() {
+    const F = state.forms, last = Math.max(DRAWN - 1, state.form + 3); F.length = 0;
+    for (let n = Math.max(0, state.form - 40); n <= last; n++) { const f = formOf(n), have = n <= state.form; f.have = have; f.rank = n < state.form ? 9 : n === state.form ? state.rank : 0; f.bonus = !n ? '' : n >= DRAWN ? 'x2' : pct(1); F.push(f); }
+  }
+  showForms();
 
   // ---------- things that happen a moment later; they run in every phase except a pause ----------
   const cues = [];
@@ -56,17 +50,17 @@ export function createPower(g) {
 
   // ---------- film scenes: the game holds its breath, the camera plays, then everything goes on ----------
   let scene = null;
-  function play(name, at, sec, end, bars = true) {
+  function play(name, at, sec, end, bars = true, seed = 0) {
     if (scene) finish();
     const s = scene = { t: sec + 0.5, end, name }; state.phase = 'cinematic'; state.bars = bars; g.pointer.down = false;
-    if (W.cam?.play) W.cam.play(name, at, sec, () => { if (scene === s) finish(); }); else finish();
+    if (W.cam?.play) W.cam.play(name, at, sec, () => { if (scene === s) finish(); }, seed); else finish();
   }
   function finish() { const s = scene; if (!s) return; scene = null; state.bars = false; if (state.phase === 'cinematic') state.phase = 'play'; s.end?.(); }
 
   // ---------- evolution ----------
   // the second form comes half way through the very first layer, so that nobody leaves without having seen the machine change
   let early = false;
-  const best = () => g.bestLayer(), earned = () => Math.max(formAt(best()), early ? 1 : 0);
+  const best = () => g.bestLayer(), stage = () => { const s = stageAt(best() + 1); if (early && !s.n) s.n = 1; return s; }, earned = () => stage().n;
   function sooner() {
     if (early || plain || best() > 0 || state.layer > 0 || state.progress < 0.5) return;
     // asked often: on a phone the finger stays down between two loads, and the scoop is only empty and up for a moment
@@ -74,17 +68,19 @@ export function createPower(g) {
     waiting = true;
   }
   let waiting = false;
-  function showForms() { for (let i = 0; i < FORMS.length; i++) state.forms[i].have = i <= state.form; }
   const flashAt = { x: 0, y: 0, z: 0 };
+  function wear(s) { state.form = s.n; state.rank = s.rank; showForms(); W.crane.setForm?.(s.n, true, s.rank); }
   function evolve(end) {
-    const from = state.form, to = earned(); if (to <= from) { end?.(); return false; }
-    const F = FORMS[to], N = FORMS[to + 1];
+    const was = { n: state.form, rank: state.rank }, to = stage(); if (to.n < was.n || (to.n === was.n && to.rank <= was.rank)) { end?.(); return false; }
+    const L = lookOf(to.n), F = tellOf(to.n, to.rank), N = nextOf(to.n, to.rank), old = lookOf(was.n).a, seed = L.seed + to.rank * 37, plainOne = to.n < 2;
     audio.sfx('evolve'); W.miner.awe?.(g.scoopPos, 3);
-    cue(1.1, () => W.crane.setForm?.(to)); // the old shell bursts half a second later
-    cue(1.5, () => g.UI().evolve?.({ form: to, name: F.name, desc: F.desc, bonus: gain(to - from), next: N ? t(`Hortumun da güçlendi. Sıradaki evrim ${N.at}. katmanda`, `Your tornado got stronger too. Next evolution at Layer ${N.at}`) : t('Son form, daha ötesi yok', 'The last form, nothing beats it') }));
-    cue(1.6, () => { flashAt.x = scoop.x; flashAt.y = scoop.y; flashAt.z = scoop.z; fx.evolve?.(scoop.x, scoop.y, scoop.z, FORMS[from].c, F.c); audio.sfx('evolveDone'); W.miner.cheer(); g.shake(0.6); });
-    state.form = to; showForms(); g.refresh(); g.save();
-    play('evolve', g.scoopPos, 4, end); return true;
+    cue(1.1, () => W.crane.setForm?.(to.n, false, to.rank)); // the old shell bursts half a second later
+    if (!plainOne) cue(0.3, () => fx.gather?.(scoop.x, scoop.y, scoop.z, L.a, L.a2, seed, 1.3));
+    cue(1.5, () => g.UI().evolve?.({ form: to.n, rank: to.rank, name: F.name, desc: F.desc, bonus: gain(was, to), next: N.rank ? t(`Hortumun da güçlendi. Sıradaki sürpriz ${N.at}. katmanda`, `Your tornado got stronger too. Next surprise at Layer ${N.at}`) : t(`Hortumun da güçlendi. Sıradaki evrim ${N.at}. katmanda`, `Your tornado got stronger too. Next evolution at Layer ${N.at}`) }));
+    cue(1.6, () => { flashAt.x = scoop.x; flashAt.y = scoop.y; flashAt.z = scoop.z; fx.evolve?.(scoop.x, scoop.y, scoop.z, old, L.a, plainOne ? 0 : seed); audio.sfx('evolveDone', { pitch: to.rank ? 1 + 0.06 * to.rank : 1 }); W.miner.cheer(); g.shake(0.6); });
+    if (!plainOne) cue(4.1, () => fx.show?.(seed, { n: Math.min(8, 3 + (stepsOf(to.n, to.rank) >> 3)), tint: L.h }));
+    state.form = to.n; state.rank = to.rank; showForms(); g.refresh(); g.save();
+    play('evolve', g.scoopPos, 4, end, true, seed); return true;
   }
 
   // ---------- first start of 2.0 ----------
@@ -92,7 +88,7 @@ export function createPower(g) {
   let seen = false, plain = false;
   function open(old, end) {
     const calm = state.settings.reducedMotion;
-    if (plain) { seen = true; state.form = earned(); showForms(); W.crane.setForm?.(state.form, true); end?.(); return; }
+    if (plain) { seen = true; wear(stage()); end?.(); return; }
     if (seen || !W.cam?.play) { seen = true; evolve(end); return; }
     seen = true; audio.sfx('arrive');
     if (old) g.UI().arrive?.({ title: t('Madenine hoş geldin', 'Welcome back to your mine'), sub: t('Volkan hiç bu kadar öfkeli olmamıştı', 'The volcano has never been this angry') });
@@ -133,13 +129,13 @@ export function createPower(g) {
     return true;
   }
   // every form makes the storm stronger, and it always takes a bite out of the hill that can be seen, as long as the scoop is not hopelessly small for the layer
-  const loads = () => { const b = ULT.loads + ULT.form * state.form; return clamp(ULT.bite * g.D.hill / g.D.cap, b, b * ULT.most); };
+  const loads = () => { const b = ULT.loads + ULT.form * stepsOf(state.form, state.rank); return clamp(ULT.bite * g.D.hill / g.D.cap, b, b * ULT.most); };
   function stepUlt(dt) {
     u.ready = !u.on && u.k >= 1;
     if (!u.on || scene) return; // a scene in the middle of it (a guardian falls) holds the storm
     ot -= dt; u.left = clamp(ot / ULT.time, 0, 1);
     if (state.phase !== 'play') { end(true); return; }
-    if ((bite += dt) >= 0.1 || ot <= 0) { const got = g.rip(scoop.x, scoop.z, (ULT.r + 0.15 * state.form) * Math.max(1, g.D.scale * 0.85), loads() / ULT.time * bite); bite = 0; pot += got.worth; acc += got.loads; } // in loads, veins included in its worth
+    if ((bite += dt) >= 0.1 || ot <= 0) { const got = g.rip(scoop.x, scoop.z, (ULT.r + 0.15 * Math.min(9, state.form)) * Math.max(1, g.D.scale * 0.85), loads() / ULT.time * bite); bite = 0; pot += got.worth; acc += got.loads; } // in loads, veins included in its worth
     const n = Math.floor(acc + 1e-6); if (n > u.n) { L.deliveries += Math.min(n, 12) - Math.min(u.n, 12); u.n = n; } // counts for tasks like a dozen loads at most
     if ((hurtT -= dt) <= 0) { hurtT = ULT.time / 8; g.ev().onStorm(ULT.boss); } // a guardian is hit eight times, whatever the storm carries
     if ((payT -= dt) <= 0) { payT = 0.28; if (pot >= 1) { const v = Math.round(pot); pot = 0; g.throwOre(v, 12); shout += v; if (++T.beat % 3 === 0) { g.floatHopper('+' + g.fmt(shout)); shout = 0; } } }
@@ -203,14 +199,14 @@ export function createPower(g) {
     const c = state.phase === 'play' && state.combo > 2 ? clamp((state.combo - 2) / Math.max(1, state.comboMax - 2), 0, 1) : 0; A.x = scoop.x; A.y = scoop.y + 0.5; A.z = scoop.z; A.r = 1.8 * g.D.scale; A.k = Math.max(c, ok * 0.6); fx.aura?.set?.(A);
     W.phoenix?.set?.(B);
     if (bird && bird.out <= 0 && B.k > 0.5) { const P = W.phoenix?.pos || B, s = g.project(P.x, P.y, P.z); if (s) { mark.x = s.x; mark.y = s.y; const q = g.project(P.x + 2.3, P.y, P.z); E.x = q ? q.x : s.x; mark.r = clamp(Math.abs(E.x - mark.x), 46, 150); state.bird = mark; } } else state.bird = null;
-    if (++late % 6 === 0) { W.crane.prepare?.(Math.min(FORMS.length - 1, state.form + 1)); W.robots.prepare?.(Math.min(5, robotLook + 1)); W.refinery.prepare?.(Math.min(4, plantLook + 1)); }
+    if (++late % 6 === 0) { const N = nextOf(state.form, state.rank); W.crane.prepare?.(N.n, N.rank); W.robots.prepare?.(Math.min(5, robotLook + 1)); W.refinery.prepare?.(Math.min(4, plantLook + 1)); }
   }
 
   return {
-    u, FORMS, summon() { birdT = 0; }, skip() { plain = true; }, // for the tests
+    u, summon() { birdT = 0; }, skip() { plain = true; }, // for the tests
      flow, slow, cue, play, open, evolve, use, tap, charge, draw, look, boostOn, earned,
     get scene() { return scene ? scene.name : null; }, get lifted() { return u.on; }, get seen() { return seen; },
-    mult: () => 1 + FB * earned(),
+    lgMult: () => { const s = stage(); return lg(1 + FB * stepsOf(s.n, s.rank)) + Math.max(0, s.n - DRAWN + 1) * L2; }, // log10 of what the evolution adds to all income
     step(dt) { if (showT > 0) showT -= dt; stepCues(dt); if (scene && (scene.t -= dt) <= 0) finish(); stepUlt(dt); stepBird(dt); },
     milestone,
     boostEnd() { if (!u.on) { audio.setFever?.(0); W.fever?.(0); } },
@@ -221,7 +217,7 @@ export function createPower(g) {
     save: () => ({ ult: u.k, form: state.form, seen }),
     load(s) {
       if (scene && state.phase === 'cinematic') state.phase = 'play'; cues.length = 0; scene = null; state.bars = false; u.on = false; u.k = clamp(s.ult || 0, 0, 1); u.ready = u.k >= 1; seen = !!s.seen; bird = null; B.on = false; state.bird = null; birdT = BIRD.first;
-      waiting = false; early = s.form >= 1; state.form = clamp(s.form >= 0 ? s.form : 0, 0, earned()); showForms(); W.crane.setForm?.(state.form, true); robotLook = plantLook = -1; look(true);
+      waiting = false; early = s.form >= 1; const now = stage(), n = clamp(s.form >= 0 ? s.form : 0, 0, now.n); wear({ n, rank: n === now.n ? now.rank : ranksOf(n) }); robotLook = plantLook = -1; look(true);
     },
   };
 }
