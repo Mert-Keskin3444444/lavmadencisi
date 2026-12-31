@@ -2,7 +2,7 @@
 // node uzun.mjs [saat] [hiç | duvar (yavaşlayınca patlatır) | akıllı (sık patlatır) | saat sayısı] [güç]    güç: oyuncunun elle ne kadar iyi kazandığı (1 = dikkatli, 0.6 = dalgın, 1.4 = usta)
 import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const D = path.dirname(fileURLToPath(import.meta.url)), src = pathToFileURL(path.resolve(process.env.SRCDIR || D + '/../../../oyun/src')).href;
-const C = await import(src + '/config.js'), M = await import(src + '/magma.js'), { TUNE: T, } = await import(src + '/game.js'), N = await import(src + '/numbers.js');
+const C = await import(src + '/config.js'), M = await import(src + '/magma.js'), { TUNE: T, } = await import(src + '/game.js'), N = await import(src + '/numbers.js'), V = await import(src + '/evrim.js');
 const lg = Math.log10, L2 = lg(2), add = (a, b) => { const h = Math.max(a, b), l = Math.min(a, b); return h - l > 17 ? h : h + lg(1 + 10 ** (l - h)); };
 const WALL = +(process.env.DUVAR || 7.5);
 const roadOf = z => { let k = 0; while (N.roadNeed(k) <= z) k++; return k; };
@@ -13,8 +13,8 @@ export function play({ hours = 100, plan = 'akıllı', skill = 1, step = 6, each
   const rates = () => {
     const robotMax = Math.min(T.crew, 14 - F.crew), robots = Math.min(14, Math.min(up.robots, robotMax) + F.crew), model = Math.max(0, up.robots - robotMax), trip = 12.4 / Math.min(4.6, 2.1 * (1 + 0.035 * up.belt)) + 0.9;
     const cap = 1 + card('scoop', T.capGrow), carry = lg(T.robotCarry) + card('belt', T.robotGrow) + model * lg(T.model) + star(up.robots) + F.robots, team = robots ? carry + lg(robots / trip) : -9;
-    const hand = Math.max(0, up.crane - T.craneTop) * lg(T.craneHand) + star(up.crane) + F.scoop, forms = 1 + 0.1 * [1, 2, 3, 5, 7, 10, 20, 40, 70, 100].filter(a => best + 1 >= a).length;
-    const worth = card('refinery', T.refGrow) + star(up.storm) + star(up.vein) + star(up.focus) + star(up.luck) + F.might + road * L2 + lg(forms * (1 + 0.01 * Math.min(40, 4 * best)) * 1.02 ** Math.min(99, best)) + C.lgValue(layer), speed = lg(4.2 / (4.2 / (1 + T.craneSpeed * Math.min(up.crane, T.craneTop)) / F.speed * 0.55 + 4.2 * 0.45));
+    const hand = Math.max(0, up.crane - T.craneTop) * lg(T.craneHand) + star(up.crane) + F.scoop, at = V.stageAt(best + 1), evo = lg(1 + 0.1 * V.stepsOf(at.n, at.rank)) + Math.max(0, at.n - V.DRAWN + 1) * L2;
+    const worth = card('refinery', T.refGrow) + star(up.storm) + star(up.vein) + star(up.focus) + star(up.luck) + F.might + road * L2 + evo + lg((1 + 0.01 * Math.min(40, 4 * best)) * 1.02 ** Math.min(99, best)) + C.lgValue(layer), speed = lg(4.2 / (4.2 / (1 + T.craneSpeed * Math.min(up.crane, T.craneTop)) / F.speed * 0.55 + 4.2 * 0.45));
     const lift = Math.max(0, lg(T.liftShare * 4.2) + team - cap), pay = Math.max(hand, lift);
     // what a player gets out of a load on top of its plain worth: combo, perfect loads, veins; then chests, the tornado and the phoenix
     const extra = lg(1 + 0.55 * skill + 0.25 * 0.5 * skill * 10 ** Math.min(290, F.focus + soft('focus')) + 0.35 * skill * 10 ** Math.min(290, F.eye + soft('vein')) + 0.28 * skill * 10 ** Math.min(290, F.tornado + soft('storm')));
