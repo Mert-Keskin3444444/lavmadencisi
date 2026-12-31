@@ -657,12 +657,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
         const p = field.randomPoint(rem > 0.3 ? 0.8 : 0.15) || field.topPoint();
         if (p && Number.isFinite(p.x) && Number.isFinite(p.z)) {
           chest.on = true; chest.hidden = ev.chestHidden(); chest.extra = false; chest.x = p.x; chest.z = p.z; chest.y = ground(p.x, p.z); chest.hp = 1; chest.next = Math.max(chest.next + 1, chestNext(rem));
-          sfx('vein', 0.8, 0.8, chest.x); UI.toast(chest.hidden ? 'An invisible chest is buried somewhere' : 'A treasure chest! Dig it up', 'win');
+          sfx('vein', 0.8, 0.8, chest.x); UI.toast(chest.hidden ? 'An invisible chest is buried somewhere' : L.chests && L.chests % 25 === 0 ? 'A brand-new kind of chest! Dig it up' : 'A treasure chest! Dig it up', 'win');
         }
       }
     } else chest.y += (ground(chest.x, chest.z) - chest.y) * Math.min(1, dt * 8);
     if (chestHit > 0) chestHit -= dt;
-    chestArg.x = chest.x; chestArg.y = chest.y; chestArg.z = chest.z; chestArg.on = chest.on && !chest.hidden; chestArg.shake = Math.max(0, chestHit); world.chest?.set(chestArg); fx.chest?.set(chestArg);
+    chestArg.x = chest.x; chestArg.y = chest.y; chestArg.z = chest.z; chestArg.on = chest.on && !chest.hidden; chestArg.shake = Math.max(0, chestHit); chestArg.n = Math.floor(L.chests / 25); chestArg.calm = state.settings.reducedMotion; chestArg.look = world.chest?.look || null; world.chest?.set(chestArg); fx.chest?.set(chestArg);
   }
   function addChest(hidden = false) { // the extra chests of a layer rule: money only, no boost
     const p = field.remaining > 0.05 && (field.randomPoint(0.4) || field.topPoint()); if (chest.on || !p || !Number.isFinite(p.x)) return;
@@ -678,7 +678,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const pool = CHEST_BOOSTS.filter(id => id !== 'turbo' || D.robots > 0), b = B[pool[Math.floor(rng() * pool.length)] || pool[0]], v = Math.max(1, Math.round(more(chestBase() * TUNE.chestPay * (extra ? 0.6 : 1), D.lgLuck)));
     if (!extra && !boosted('fire')) { boostId = b.id; boostT = b.time; }
     P1.x = chest.x; P1.y = chest.y + 0.8; P1.z = chest.z;
-    fx.coinBurst(P1, 34); fx.burst(P1, '#7dffb6', 30, 1.4); sfx('survive', 0.7, 1.15, chest.x); shake(0.2); world.miner.cheer(); sfx('treasure', 0.7, 1, chest.x);
+    const K = world.chest?.look; fx.coinBurst(P1, K ? 34 + Math.min(26, K.n * 3) : 34); fx.burst(P1, K ? K.tint : '#7dffb6', 30, 1.4); if (K) fx.burst(P1, K.glint, 10 + Math.min(30, K.n * 4), 1.7); sfx('survive', 0.7, 1.15, chest.x); shake(0.2); world.miner.cheer(); sfx('treasure', 0.7, 1, chest.x);
     payStream(P1, hopTop, '#ffd75a', 22, { spread: 1, arc: 2, time: 0.9 }, v, 'bonus');
     floatAt(chest.x, chest.y + 1.6, chest.z, '+' + coin(v), 'crit');
     if (!extra && !boosted('fire')) UI.banner(b.name + '!', b.desc, 'win', 2.6);
