@@ -13,7 +13,7 @@ const DESC = { might: t('Bütün kazancın artar', 'All your income grows'), sco
 // ring 0: the old steps up to `top`, then towards `lim`; add: income (or the kind's own pay) per level past it
 const OLD = {
   might: { kind: 'might', add: 0.4 }, eye: { kind: 'eye', add: 0.5 }, dream: { kind: 'dream', add: 0.25 },
-  swift: { kind: 'might', top: 8, step: 0.08, lim: 0.56, add: 0.05 }, cool: { kind: 'might', top: 6, step: 0, lim: 0.25, add: 0.05 }, arcane: { kind: 'might', top: 6, step: 0.08, lim: 0.17, add: 0.05 },
+  swift: { kind: 'might', top: 8, step: 0.08, lim: 0.56, add: 0.03 }, cool: { kind: 'might', top: 6, step: 0, lim: 0.25, add: 0.03 }, arcane: { kind: 'might', top: 6, step: 0.08, lim: 0.17, add: 0.03 },
   crew: { kind: 'robots', top: 5, step: 1, lim: 0, add: 0.1 }, chain: { kind: 'scoop', top: 5, step: 1, lim: 4, add: 0.05 },
 };
 const OLD_DESC = {
@@ -21,11 +21,11 @@ const OLD_DESC = {
   crew: t('Yeni volkana robotla başla, sonra robotlar daha çok taşır', 'Start new volcanoes with robots, then robots carry more'), chain: t('Kombo uzar ve büyür, sonra elle taşıdığın yük artar', 'Combos last and grow, then loads by hand pay more'),
   arcane: t('Yetenekler çabuk dolar, sonra bütün kazancın artar', 'Skills recharge faster, then all income grows'),
 };
-const made = new Map(TREE.map((u, slot) => [u.id, { id: u.id, ring: 0, slot, kind: OLD[u.id].kind, ic: u.id, name: u.name, desc: OLD_DESC[u.id] || DESC[OLD[u.id].kind], cost: u.cost, growth: u.growth, ...OLD[u.id] }]));
+const made = new Map(TREE.map((u, slot) => [u.id, { id: u.id, ring: 0, slot, kind: OLD[u.id].kind, ic: u.id, name: u.name, desc: OLD_DESC[u.id] || DESC[OLD[u.id].kind], cost: u.cost, growth: u.growth, from: u.from, late: u.late, ...OLD[u.id] }]));
 
 export const ringIds = r => (r <= 0 ? TREE.map(u => u.id) : Array.from({ length: RING_SIZE }, (_, j) => `r${r}.${j}`));
 // essence for the first level of ring r, as log10: 30, 180, 2.500, 100 thousand ... each ring lies half as far again as the one before
-const base = r => 1.5 * 1.5 ** (r - 1);
+const base = r => 2.5 * 1.7 ** (r - 1);
 // six of the nine kinds in every ring, two of them income in the wide sense, turning with the ring so that no two neighbours offer the same choice
 const kindOf = (r, j) => (r === 1 ? ['tornado', 'phoenix', 'robots', 'luck', 'scoop', 'eye'][j] : j === 0 ? 'might' : KINDS[1 + (j - 1 + (r - 2) * 5) % 8]);
 // { id, ring, slot, kind, ic (name of the icon), name, desc } or null when there is no such node
@@ -33,7 +33,7 @@ export function nodeOf(id) {
   const have = made.get(id); if (have) return have;
   const m = /^r([1-9]\d{0,2})\.([0-5])$/.exec(id); if (!m || +m[1] > 700) return null; // ring 700 would cost more essence than any log10 can count
   const ring = +m[1], slot = +m[2], kind = kindOf(ring, slot);
-  const n = { id, ring, slot, kind, ic: kind, name: `${NAMES[kind]} ${ring + 1}`, desc: DESC[kind], add: 0.3 + 0.2 * ring, lg: { c: base(ring) + 0.12 * slot, g: lg(1.6) + 0.097 * ring, l: 0, f: Infinity } };
+  const n = { id, ring, slot, kind, ic: kind, name: `${NAMES[kind]} ${ring + 1}`, desc: DESC[kind], add: 0.15, lg: { c: base(ring) + 0.12 * slot, g: 0.45 + 0.25 * ring, l: 0, f: Infinity } };
   made.set(id, n); return n;
 }
 export const ringName = r => t(`${r + 1}. Halka`, `Ring ${r + 1}`);

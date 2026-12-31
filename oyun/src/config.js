@@ -29,11 +29,23 @@ export const NAMED = LAYERS.length;
 
 // Everything below the Heart follows one rule, so the mine never ends. Checked with tools/denge.mjs.
 // Past the tenth layer it climbs faster (fast), so that lifetime earnings pass 1 followed by 100 zeros near layer 60; below that it calms down again.
-export const DEEP = { first: 1.2, mass: 2.5, value: 3, armor: 3, fast: { from: 10, to: 62, mass: 6.6, value: 4, armor: 5 } };
+// mound: size as log10; five layers by hand, then so much more per layer. It outgrows a player who never lets the volcano erupt by about a sixth of a digit per layer, so the tree is what carries you deeper.
+export const DEEP = { value: 3, armor: 3, fast: { from: 10, to: 62, value: 4, armor: 5 }, mound: { from: 10, near: [7.0, 7.7, 8.6, 9.6, 10.7], fast: 1.4, far: 1.0 } };
+const lg10 = Math.log10;
 // money per unit of ore and size of the mound of layer i, as log10
 const split = i => { const F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1); return [i - HEART - f, f]; };
 export const lgValue = i => { if (i <= HEART) return Math.log10(LAYERS[i].value); const [c, f] = split(i); return Math.log10(LAYERS[HEART].value) + c * Math.log10(DEEP.value) + f * Math.log10(DEEP.fast.value); };
-export const lgMass = i => { if (i <= HEART) return Math.log10(LAYERS[i].mass); const [c, f] = split(i); return Math.log10(LAYERS[HEART].mass * DEEP.first) + c * Math.log10(DEEP.mass) + f * Math.log10(DEEP.fast.mass); };
+export const lgMass = i => { if (i <= HEART) return Math.log10(LAYERS[i].mass); const P = DEEP.mound; return i < P.from ? P.near[i - HEART - 1] : P.near[P.near.length - 1] + (Math.min(i, DEEP.fast.to) - P.from + 1) * P.fast + Math.max(0, i - DEEP.fast.to) * P.far; };
+// How long a layer lasts, in seconds of the full power of scoop and crew. need: log10 of the seconds its mound would take (mound / power).
+// A layer never vanishes at once and never stalls: far too strong or far too weak, the time only creeps towards a floor or a ceiling. That is what keeps the mine playable at any depth.
+export const PACE = { par: 480, back: 75, floor: 0.2, backFloor: 12, ceil: 0.7, ease: 0.15 };
+export function pace(need, i, best) {
+  const P = PACE, wait = Math.min(P.par, 30 + 90 * Math.max(0, i - 3)), at = i < best ? P.back : wait, y = need - lg10(P.par), quick = d => Math.max(P.floor, 1 / (1 + P.ease * d));
+  const full = y <= 0 ? (need > lg10(wait) ? 10 ** need : wait * quick(lg10(wait) - need)) : i < 6 ? Math.min(10 ** need, 4 * P.par) : P.par * (1 + P.ceil * (1 - 10 ** (-y / 2)));
+  if (i >= best) return full; const d = lg10(at) - need; return d > 0 ? Math.max(P.backFloor, at / (1 + P.ease * d)) : Math.min(full, 10 ** need);
+}
+// Layers a much stronger player falls through at once on the way back down to the deepest one reached. Only layers seen before, never past the last of them.
+export const leap = (need, i, best) => Math.max(1, Math.min(10, best - i, Math.floor((lg10(PACE.back) - need) / 4)));
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
 function deepNumbers(i) {
   const n = i - HEART, H = LAYERS[HEART], F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1), c = n - f, armor = H.armor + DEEP.armor * c + F.armor * f;
@@ -65,19 +77,19 @@ export const styleOf = i => (i < NAMED ? i % 5 : (i * 2 + 1) % 5);
 // `opens`: the layer (from 0) that brings the card for good. Order here is the order on screen.
 export const STAR = 25;
 export const UPGRADES = [
-  { id: 'scoop', name: 'Kepçe', cost: 20, growth: 1.6, from: 50, late: 1.69 },
-  { id: 'crane', name: 'Vinç', cost: 45, growth: 1.95, from: 50, late: 2.17 },
+  { id: 'scoop', name: 'Kepçe', cost: 20, growth: 1.6, from: 50, late: 1.74 },
+  { id: 'crane', name: 'Vinç', cost: 45, growth: 1.95, from: 50, late: 2.3 },
   { id: 'armor', name: 'Isı Zırhı', cost: 70, growth: 2.0 },
   { id: 'robots', name: 'Robotlar', cost: 220, growth: 3, from: 12, late: 10 },
-  { id: 'belt', name: 'Robot Motoru', cost: 300, growth: 1.8, from: 50, late: 1.89 },
-  { id: 'refinery', name: 'Rafineri', cost: 130, growth: 1.75, from: 50, late: 1.87 },
-  { id: 'storm', name: 'Hortum Gücü', cost: 4e8, growth: 2.2, opens: 5 },
-  { id: 'vein', name: 'Damar Gücü', cost: 2e13, growth: 2.3, opens: 9 },
-  { id: 'focus', name: 'Kusursuz Yük', cost: 1e22, growth: 2.4, opens: 14 },
-  { id: 'luck', name: 'Sandık Şansı', cost: 1e31, growth: 2.5, opens: 19 },
+  { id: 'belt', name: 'Robot Motoru', cost: 300, growth: 1.8, from: 50, late: 1.94 },
+  { id: 'refinery', name: 'Rafineri', cost: 130, growth: 1.75, from: 50, late: 1.94 },
+  { id: 'storm', name: 'Hortum Gücü', cost: 4e8, growth: 4, opens: 5 },
+  { id: 'vein', name: 'Damar Gücü', cost: 2e13, growth: 4, opens: 9 },
+  { id: 'focus', name: 'Kusursuz Yük', cost: 1e22, growth: 4.5, opens: 14 },
+  { id: 'luck', name: 'Sandık Şansı', cost: 1e31, growth: 5, opens: 19 },
 ];
 // ---------- prices without a ceiling: everything is a log10, so a level of a million still has a price ----------
-const lg = Math.log10, rate = u => (u.lg ??= { c: lg(u.cost), g: lg(u.growth), l: lg(u.late || u.growth), f: u.late ? u.from : Infinity });
+const lg = lg10, rate = u => (u.lg ??= { c: lg(u.cost), g: lg(u.growth), l: lg(u.late || u.growth), f: u.late ? u.from : Infinity });
 export const lgPrice = (u, l) => { const q = rate(u); return q.c + Math.min(l, q.f) * q.g + Math.max(0, l - q.f) * q.l; };
 // price of the next level in units of 10^U
 export const priceOf = (u, l, U = 0) => { const p = lgPrice(u, l) - U; return p < 15 && !U ? Math.ceil(!u.cost ? 10 ** p - 1e-9 : u.late && l > u.from ? u.cost * u.growth ** u.from * u.late ** (l - u.from) : u.cost * u.growth ** l) : 10 ** Math.min(300, p); };
@@ -105,14 +117,14 @@ export const SKILLS = [
 
 // Ring 0 of the tree. The other rings, the effects and the endless part are in magma.js.
 export const TREE = [
-  { id: 'might', name: 'Magma Gücü', desc: 'Her seviyede bütün kazanç +%40', cost: 1, growth: 1.35 },
-  { id: 'swift', name: 'Çelik Halat', desc: 'Her seviyede vinç hızı +%8', cost: 2, growth: 1.5 },
-  { id: 'cool', name: 'Soğuk Kan', desc: 'Her seviyede ısınma -%7', cost: 2, growth: 1.6 },
-  { id: 'crew', name: 'Sadık Ekip', desc: 'Her yeni volkana +1 robotla başla', cost: 3, growth: 1.8 },
-  { id: 'eye', name: 'Damar Gözü', desc: 'Parlayan damar kazancı +%50', cost: 2, growth: 1.6 },
-  { id: 'chain', name: 'Uzun Kombo', desc: 'Kombo süresi +1 sn, üst sınır +2', cost: 3, growth: 1.7 },
-  { id: 'arcane', name: 'Eli Çabuk', desc: 'Yetenek bekleme süresi -%8', cost: 3, growth: 1.7 },
-  { id: 'dream', name: 'Uykuda Kazanç', desc: 'Sen yokken kazanç +%25', cost: 2, growth: 1.8 },
+  { id: 'might', name: 'Magma Gücü', desc: 'Her seviyede bütün kazanç +%40', cost: 1, growth: 1.35, from: 100, late: 1.6 },
+  { id: 'swift', name: 'Çelik Halat', desc: 'Her seviyede vinç hızı +%8', cost: 2, growth: 1.5, from: 8, late: 2.6 },
+  { id: 'cool', name: 'Soğuk Kan', desc: 'Her seviyede ısınma -%7', cost: 2, growth: 1.6, from: 6, late: 2.8 },
+  { id: 'crew', name: 'Sadık Ekip', desc: 'Her yeni volkana +1 robotla başla', cost: 3, growth: 1.8, from: 5, late: 3 },
+  { id: 'eye', name: 'Damar Gözü', desc: 'Parlayan damar kazancı +%50', cost: 2, growth: 1.6, from: 6, late: 2.4 },
+  { id: 'chain', name: 'Uzun Kombo', desc: 'Kombo süresi +1 sn, üst sınır +2', cost: 3, growth: 1.7, from: 5, late: 3 },
+  { id: 'arcane', name: 'Eli Çabuk', desc: 'Yetenek bekleme süresi -%8', cost: 3, growth: 1.7, from: 6, late: 3 },
+  { id: 'dream', name: 'Uykuda Kazanç', desc: 'Sen yokken kazanç +%25', cost: 2, growth: 1.8, from: 4, late: 2.4 },
 ];
 
 export const MUTATORS = [

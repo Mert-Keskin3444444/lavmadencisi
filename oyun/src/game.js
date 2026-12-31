@@ -201,7 +201,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   });
 
   // log10 of the endless part of a card: `grow` per level, doubled at every milestone
-  const L2 = Math.log10(2), lgCard = (id, grow, l = up[id]) => l * Math.log10(grow) + starOf(l) * L2;
+  const SOFT = 0.25, L2 = Math.log10(2), lgCard = (id, grow, l = up[id]) => l * Math.log10(grow) + starOf(l) * L2;
   const lgSoft = (id, add, l = up[id]) => Math.log10(1 + add * l) + starOf(l) * L2; // the four late cards add up instead of multiplying, so no single way of earning runs away from the others
   function refresh() {
     const T = TUNE, s = up.scoop, giant = mut('giant'); F = treeFx(tree);
@@ -219,10 +219,10 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     D.cool = T.coolRate * (1 + 0.03 * Math.min(up.armor, 400));
     D.robots = Math.min(MAX_ROBOTS, Math.min(up.robots, robotMax()) + F.crew);
     D.walk = Math.min(4.6, 2.1 * (1 + 0.035 * up.belt));
-    D.veinExtra = (T.veinMult - 1) * (mut('ember') ? 4 : 1) * 10 ** (F.eye + lgSoft('vein', 0.1));
+    D.veinExtra = (T.veinMult - 1) * (mut('ember') ? 4 : 1) * 10 ** (F.eye + lgSoft('vein', SOFT));
     D.comboTime = T.comboTime + F.chain;
-    D.perfect = T.perfect * (mut('glass') ? 7 : 1) * 10 ** (F.focus + lgSoft('focus', 0.1));
-    D.storm = 10 ** (F.tornado + lgSoft('storm', 0.1)); D.bird = 10 ** F.phoenix; D.luck = 10 ** (F.luck + lgSoft('luck', 0.1)); // what the tornado, the phoenix and a chest pay
+    D.perfect = T.perfect * (mut('glass') ? 7 : 1) * 10 ** (F.focus + lgSoft('focus', SOFT));
+    D.storm = 10 ** (F.tornado + lgSoft('storm', SOFT)); D.bird = 10 ** F.phoenix; D.luck = 10 ** (F.luck + lgSoft('luck', SOFT)); // what the tornado, the phoenix and a chest pay
     D.bombs = mut('storm') ? 1.6 : 1;
     convert();
     state.cap = D.cap;
@@ -265,7 +265,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     else set('robots', String(D.robots), String(D.robots + 1), 'robot', 'Kendi kendine maden taşır');
     set('belt', big(D.lgCarry), big(D.lgCarry - lgCard('belt', T.robotGrow) + lgCard('belt', T.robotGrow, up.belt + 1)), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
     set('refinery', 'x' + big(lgCard('refinery', T.refGrow)), 'x' + big(lgCard('refinery', T.refGrow, up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
-    const soft = (id, unit, note) => set(id, times(lgSoft(id, 0.1)), times(lgSoft(id, 0.1, up[id] + 1)), unit, note);
+    const soft = (id, unit, note) => set(id, times(lgSoft(id, SOFT)), times(lgSoft(id, SOFT, up[id] + 1)), unit, note);
     soft('storm', 'hortum', 'Lav Hortumu daha çok kazandırır'); soft('vein', 'damar', 'Parlayan damarlar daha çok para eder'); soft('focus', 'kusursuz', 'Kusursuz yükün ödülü büyür'); soft('luck', 'sandık', 'Sandıklardan daha çok para çıkar');
     // the tree: every open ring, and the way to the next one
     let open = 1; const sum = r => ringIds(r).reduce((n, id) => n + (tree[id] || 0), 0); while (sum(open - 1) >= ringNeed(open - 1)) open++;
