@@ -312,17 +312,17 @@ export function createFX({ scene, camera, quality = 'high' }) {
     // light comes from everywhere and goes into the machine, sec seconds before it changes; every seed in its own way
     gather(x, y, z, colorA, colorB, seed, sec) { birth.gather(x, y, z, col(colorA), col(colorB), seed, sec); },
 
-    // the phoenix is hit: burning feathers and gold
-    feathers(x, y, z, n = 14) {
+    // the phoenix is hit: burning feathers and gold, in the colours of its look (L from looks.js, none at first)
+    feathers(x, y, z, n = 14, L = null) {
       const m = Math.max(3, num(Math.min(n, 40)));
       glow.add(x, y, z, now, 0, 0, 0, 0.22, 2.2, 1, 0.2, 1, 2.2, 3.4, 0, 0, R(), 0, 0, GLOW.FLASH); glow.add(x, y, z, now, 0, 0, 0, 0.6, 1.5, 0.5, 0.08, 0.7, 2.6, 4, 0, 0, R(), 0, 0, GLOW.SOFT);
       for (let i = 0; i < m; i++) {
         const a = R() * TAU, h = rnd(1.5, 6), q = rnd(0.8, 1.15);
-        feather.add(x + rnd(-0.6, 0.6), y + rnd(-0.4, 0.5), z + rnd(-0.4, 0.4), now + rnd(0, 0.08), Math.cos(a) * h, rnd(0.5, 6), Math.sin(a) * h, rnd(2.2, 3.8), 1.35 * q, 0.42 * q, 0.05, 0, rnd(0.6, 1.05), 0, 3.4, 2.1, R(), 0, 0, rnd(-3, 3), true);
+        feather.add(x + rnd(-0.6, 0.6), y + rnd(-0.4, 0.5), z + rnd(-0.4, 0.4), now + rnd(0, 0.08), Math.cos(a) * h, rnd(0.5, 6), Math.sin(a) * h, rnd(2.2, 3.8), ...(L ? (i % 3 ? L.a : L.b).map(v => v * 1.3 * q + 0.04) : [1.35 * q, 0.42 * q, 0.05]), 0, rnd(0.6, 1.05), 0, 3.4, 2.1, R(), 0, 0, rnd(-3, 3), true);
         if (i % 2) { const c = col(COIN[i % 3]), v = rnd(1, 4); coin.add(x, y, z, now, Math.cos(a) * v, rnd(3, 7), Math.sin(a) * v, rnd(1.2, 1.9), c.r, c.g, c.b, 0, rnd(0.22, 0.32), 0, 15, 0.3, R(), 0.15, 0.4, rnd(9, 15), true); }
         puff.add(x, y, z, now, Math.cos(a) * h * 0.6, rnd(-1, 3), Math.sin(a) * h * 0.6, rnd(0.35, 0.6), 0.14, 0.07, 0.07, 1.15, 0.2, rnd(0.35, 0.6), -1, 2.5, R(), 0, 0, 0.03, true);
       }
-      sparks(x, y, z, num(10 + m * 0.6), 11, 2.4, 1.2, 0.25, 0.8, 0.15, 8);
+      if (L) sparks(x, y, z, num(10 + m * 0.6), 11, L.a[0] * 2 + 0.4, L.a[1] * 2 + 0.4, L.a[2] * 2 + 0.4, 0.8, 0.15, 8); else sparks(x, y, z, num(10 + m * 0.6), 11, 2.4, 1.2, 0.25, 0.8, 0.15, 8);
     },
 
     chest: { set(o) { chest.on = o.on; if (o.on) { chest.x = o.x; chest.y = o.y; chest.z = o.z; } } },

@@ -3,6 +3,7 @@
 import { EN } from './atlas.js';
 import { DRAWN, formOf, stageAt, nextOf, stepsOf, tellOf, lookOf, ranksOf } from './evrim.js';
 import { lg, fmtLg } from './numbers.js';
+import { starOf } from './config.js';
 
 const t = (tr, en) => (EN ? en : tr), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -115,7 +116,7 @@ export function createPower(g) {
 
   // ---------- the Lava Tornado ----------
   let ot = 0, ok = 0, payT = 0, pot = 0, acc = 0, shout = 0, bite = 0, hurtT = 0;
-  const T = { on: false, x: 0, y: 0, z: 0, top: 0, k: 0, color: '#ffffff' };
+  const T = { on: false, x: 0, y: 0, z: 0, top: 0, k: 0, color: '#ffffff' }; let worn = 0, flown = 0; // the newest looks (fx/looks.js) the player was told about: the storm, the phoenix
   function charge(v) {
     if (u.on || state.phase !== 'play' || L.deliveries < ULT.from) return;
     const was = u.k; u.k = Math.min(1, u.k + v * g.W.charge * (L.ults ? 1 : ULT.first) * (state.auto ? ULT.auto : 1));
@@ -127,6 +128,8 @@ export function createPower(g) {
     u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = shout = bite = 0; hurtT = 0.9; L.ults++; if (g.W.calm !== 1) g.refresh();
     g.calm(); audio.sfx('ult'); audio.setFever?.(1); W.fever?.(1); W.cam?.play?.('ult', g.scoopPos, 1); W.cam?.storm?.(true); slow(0.35, 0.3); g.shake(0.7); W.miner.awe?.(g.scoopPos, 3);
     if (L.ults <= 3) g.UI().banner(t('LAV HORTUMU!', 'LAVA TORNADO!'), t('Hortumu yığının üstünde gezdir', 'Steer the tornado over the pile'), 'win', 2.2);
+    else if (starOf(g.up.storm) > worn) g.UI().banner(t('YEPYENİ BİR HORTUM!', 'A NEW TORNADO!'), t('Yeni yıldız hortumu baştan yarattı', 'The new star gave it a brand-new look'), 'win', 2.2);
+    worn = Math.max(worn, starOf(g.up.storm));
     return true;
   }
   // every form makes the storm stronger, and it always takes a bite out of the hill that can be seen, as long as the scoop is not hopelessly small for the layer
@@ -171,6 +174,8 @@ export function createPower(g) {
       mark.hits = 0; mark.need = g.W.taps || BIRD.need; B.hurt = 0;
       audio.sfx('phoenix'); W.miner.awe?.(W.phoenix?.pos || B, 4);
       if (!L.birds) g.UI().banner(t('ANKA GELDİ!', 'A PHOENIX!'), mark.need === 3 ? t('Üç kez vur, hazinesini düşürsün', 'Hit it three times and it drops its treasure') : t(`${mark.need} kez vur, hazinesini düşürsün`, `Hit it ${mark.need} times and it drops its treasure`), 'win', 3);
+      else if (Math.floor(L.birds / 10) > flown) g.UI().banner(t('YEPYENİ BİR ANKA!', 'A NEW PHOENIX!'), t('On Anka daha yakaladın, bu kez bambaşka biri geldi', 'Ten more caught, and this one is like no other'), 'win', 2.6);
+      flown = Math.max(flown, Math.floor(L.birds / 10));
     }
     const b = bird; b.t += dt; if (b.out > 0) b.out += dt; const s = b.t / BIRD.time * 2 - 1, f = 0.42 * s + 0.58 * s * s * s, df = 0.42 + 1.74 * s * s; // slow in the middle, so that it can be hit
     const px = B.x, py = B.y; B.x = 1 + b.dir * b.w * f; B.z = 1.8 + 2.6 * b.low + Math.sin(b.t * 0.7) * 0.5; B.y = 7.4 - 1.6 * b.low + 0.5 * Math.sin(b.t * 1.3) + 1.6 * s * s + (b.out > 0 ? b.out * b.out * 9 : 0);
@@ -183,9 +188,9 @@ export function createPower(g) {
   function tap(sx, sy, touch) {
     const b = state.bird; if (!b || !bird || bird.out > 0 || Math.hypot(sx - b.x, sy - b.y) > b.r * (touch ? 1.35 : 1.15)) return false;
     bird.hits++; mark.hits = bird.hits; B.hurt = 1; const P = W.phoenix?.pos || B, last = bird.hits >= mark.need;
-    audio.sfx('phoenixHit', { pitch: 1 + 0.18 * bird.hits }); fx.feathers?.(P.x, P.y, P.z, last ? 34 : 14); W.cam?.punch?.(last ? 0.9 : 0.4); g.shake(last ? 0.5 : 0.15);
+    audio.sfx('phoenixHit', { pitch: 1 + 0.18 * bird.hits }); fx.feathers?.(P.x, P.y, P.z, last ? 34 : 14, W.phoenix?.look); W.cam?.punch?.(last ? 0.9 : 0.4); g.shake(last ? 0.5 : 0.15);
     if (!last) { g.bonus(BIRD.tap, P.x, P.y, P.z, g.D.lgBird); return true; }
-    bird.out = 0.001; L.birds++; state.bird = null; audio.sfx('treasure'); audio.sfx('ignite'); fx.nova?.(P.x, P.y - 1, P.z, '#ffb030', 0.6); W.flash?.('#ffcf70', 0.4); slow(0.3, 0.3); W.miner.cheer();
+    bird.out = 0.001; L.birds++; state.bird = null; audio.sfx('treasure'); audio.sfx('ignite'); fx.nova?.(P.x, P.y - 1, P.z, W.phoenix?.look?.tint || '#ffb030', 0.6); W.flash?.(W.phoenix?.look?.tint || '#ffcf70', 0.4); slow(0.3, 0.3); W.miner.cheer();
     g.bonus(BIRD.sec, P.x, P.y, P.z, g.D.lgBird); g.boost('fire'); audio.setFever?.(0.6); W.fever?.(0.5); charge(0.2);
     g.UI().banner(t('ANKA ATEŞİ!', 'PHOENIX FIRE!'), t('20 saniye boyunca her şey 3 kat para eder', 'Everything pays triple for 20 seconds'), 'win', 2.8); g.save();
     return true;
@@ -202,9 +207,9 @@ export function createPower(g) {
   }
   function draw(dt) {
     ok += ((u.on ? 1 : 0) - ok) * Math.min(1, dt * (u.on ? 5 : 9)); if (!u.on && ok < 0.01) ok = 0;
-    T.on = ok > 0; T.x = scoop.x; T.z = scoop.z; T.y = g.ground(scoop.x, scoop.z); T.top = scoop.y - 0.9; T.k = ok; T.color = g.color(); fx.tornado?.set?.(T); W.crane.spin?.(ok); g.loop('tornado', ok);
+    T.on = ok > 0; T.x = scoop.x; T.z = scoop.z; T.y = g.ground(scoop.x, scoop.z); T.top = scoop.y - 0.9; T.k = ok; T.color = g.color(); T.star = starOf(g.up.storm); T.calm = state.settings.reducedMotion; fx.tornado?.set?.(T); W.crane.spin?.(ok); g.loop('tornado', ok);
     const c = state.phase === 'play' && state.combo > 2 ? clamp((state.combo - 2) / Math.max(1, state.comboMax - 2), 0, 1) : 0; A.x = scoop.x; A.y = scoop.y + 0.5; A.z = scoop.z; A.r = 1.8 * g.D.scale; A.k = Math.max(c, ok * 0.6); fx.aura?.set?.(A);
-    W.phoenix?.set?.(B);
+    B.n = Math.floor(L.birds / 10); B.calm = state.settings.reducedMotion; W.phoenix?.set?.(B);
     if (bird && bird.out <= 0 && B.k > 0.5) { const P = W.phoenix?.pos || B, s = g.project(P.x, P.y, P.z); if (s) { mark.x = s.x; mark.y = s.y; const q = g.project(P.x + 2.3, P.y, P.z); E.x = q ? q.x : s.x; mark.r = clamp(Math.abs(E.x - mark.x), 46, 150); state.bird = mark; } } else state.bird = null;
     if (++late % 6 === 0) { const N = nextOf(state.form, state.rank); W.crane.prepare?.(N.n, N.rank); W.robots.prepare?.(Math.min(5, robotLook + 1)); W.refinery.prepare?.(Math.min(4, plantLook + 1)); }
   }
@@ -225,6 +230,7 @@ export function createPower(g) {
     load(s) {
       if (scene && state.phase === 'cinematic') state.phase = 'play'; cues.length = 0; scene = null; state.bars = false; u.on = false; u.k = clamp(s.ult || 0, 0, 1); u.ready = u.k >= 1; seen = !!s.seen; bird = null; B.on = false; state.bird = null; birdT = BIRD.first;
       waiting = false; early = s.form >= 1; const now = stage(), n = clamp(s.form >= 0 ? s.form : 0, 0, now.n); wear({ n, rank: n === now.n ? now.rank : ranksOf(n) }); robotLook = plantLook = -1; look(true);
+      worn = starOf(g.up.storm); flown = Math.floor(L.birds / 10);
     },
   };
 }

@@ -2,6 +2,9 @@
 //   import { NEWS } from './oyun/src/news.js'
 // Add an entry only for what is really live. Both languages stay side by side here, so this file is copied to en/ as it is.
 export const NEWS = [
+  { v: '2.5', d: '2026-12-31',
+    tr: ['Lav Hortumu her yıldızda yeniden doğuyor: buz, altın, şimşek, yan hortumlar ve daha fazlası, sonu yok', 'Yakaladığın her 10 Anka\'da bambaşka bir Anka geliyor: yeni renkler, 4 ya da 6 kanat, yanında yavruları'],
+    en: ['The Lava Tornado is reborn at every star: ice, gold, lightning, side funnels and more, without an end', 'Every 10 phoenixes you catch, a completely different one arrives: new colors, 4 or 6 wings, young ones at its side'] },
   { v: '2.4', d: '2026-12-31',
     tr: ['Yetenekler kullandıkça güçleniyor, sonu yok: Buz Dalgası, Mıknatıs, Dinamit ve Lav Hortumu artık yıldız topluyor', 'Robotların ve rafinerin 50. seviyeden sonra her yıldızda yeni bir kılığa giriyor: yıldızlı gece, neon devre, akan lav ve daha fazlası', 'Mola menüsünde Yetenekler penceresi: yıldızların ne kazandırdığını ve sıradakini gör', 'Telefonda evren seçimi ekrana sığıyor, yanlış bir dokunuş senin yerine evren seçmiyor'],
     en: ['Abilities grow with use, without an end: Frost Wave, Magnet, Dynamite and the Lava Tornado now collect stars', 'From level 50 on, your robots and refinery get a new look at every star: starry night, neon circuit, flowing lava and more', 'A new Abilities window in the pause menu shows what the stars give you and what comes next', 'On phones the choice of universe fits the screen, and a stray tap no longer picks one for you'] },
