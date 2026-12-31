@@ -61,10 +61,10 @@ export function createCrane(scene, terrain) {
     if (stage === 0) {
       uC.uWave.value = -.12 + e * 1.3; uB.uWhite.value = e * e; uIn.value = 1 - ss(.5, 1, e) * .6; uA.uMorph.value = 1 - e * 1.6;
       if (e > .55 && coat.userData.f !== goal) { coat.userData.f = goal; dressUp(goal); uC.uGlow.value.set(F.glow); uC.uGlow2.value.set(F.glow2); uA.uMorph.value = 0; }
-      if (e >= 1) { stage = 1; shape(goal); form = goal; uB.uMorph.value = 0; uFlash.value = 1; st0.kv += calm ? 1 : 4.6; if (!calm) yv += 15; }
+      if (e >= 1) { stage = 1; shape(goal); form = goal; uB.uMorph.value = 0; uFlash.value = calm ? .35 : 1; st0.kv += calm ? 1 : 4.6; if (!calm) yv += 15; }
     }
     if (coat.userData.f === goal) uA.uMorph.value = clamp((tt - CHARGE * .55) / 1.1);
-    if (stage === 1) { const q = clamp((tt - CHARGE) / (LAND - CHARGE)); uB.uMorph.value = q; uB.uWhite.value = Math.max(0, 1 - q * 5); uFlash.value = Math.max(0, 1 - (tt - CHARGE) / .42); uIn.value = ss(.45, 1, q); }
+    if (stage === 1) { const q = clamp((tt - CHARGE) / (LAND - CHARGE)); uB.uMorph.value = q; uB.uWhite.value = Math.max(0, 1 - q * 5); uFlash.value = Math.max(0, 1 - (tt - CHARGE) / .42) * (calm ? .35 : 1); uIn.value = ss(.45, 1, q); }
     if (tt >= TIME) { const f = goal; wearAll(f); }
     return stage === 0 ? e : 0;
   }
