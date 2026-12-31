@@ -1253,6 +1253,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   };
   const stars = state.stars = createStars(achCtx, state.achievements);
   function checkAch() {
+    if (world.space?.on) return; // nothing in front of the Süpernova; it is said when the new universe stands
     let any = false;
     for (let i = 0; i < ACH.length; i++) if (!state.achievements[i].done && ACH[i][3](achCtx)) {
       state.achievements[i].done = any = true; sfx('achievement', 0.8); UI.toast(`Başarım: ${ACH[i][1]} (+%1 kazanç)`, 'win');
