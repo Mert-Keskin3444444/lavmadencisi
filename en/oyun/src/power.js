@@ -147,12 +147,13 @@ export function createPower(g) {
       if (state.phase !== 'play' || state.erupting || state.boss || u.on || L.deliveries < BIRD.from) return;
       if ((birdT -= dt) > 0) return;
       const wide = clamp(g.aspect(), 0.45, 2);
-      bird = { t: 0, dir: rng() < 0.5 ? 1 : -1, w: 11 + 7.5 * wide, hits: 0, out: 0, wing: 0 }; mark.hits = 0; B.hurt = 0;
+      bird = { t: 0, dir: rng() < 0.5 ? 1 : -1, w: 11 + 7.5 * wide, hits: 0, out: 0, wing: 0, low: globalThis.innerHeight < 481 ? 1 : 0 }; // on a phone held sideways it flies lower and nearer, or the panels at the top would cover it
+      mark.hits = 0; B.hurt = 0;
       audio.sfx('phoenix'); W.miner.awe?.(W.phoenix?.pos || B, 4);
       if (!L.birds) g.UI().banner(t('ANKA GELDİ!', 'A PHOENIX!'), t('Üç kez vur, hazinesini düşürsün', 'Hit it three times and it drops its treasure'), 'win', 3);
     }
     const b = bird; b.t += dt; if (b.out > 0) b.out += dt; const s = b.t / BIRD.time * 2 - 1, f = 0.42 * s + 0.58 * s * s * s, df = 0.42 + 1.74 * s * s; // slow in the middle, so that it can be hit
-    const px = B.x, py = B.y; B.x = 1 + b.dir * b.w * f; B.z = 1.8 + Math.sin(b.t * 0.7) * 0.5; B.y = 7.4 + 0.5 * Math.sin(b.t * 1.3) + 1.6 * s * s + (b.out > 0 ? b.out * b.out * 9 : 0);
+    const px = B.x, py = B.y; B.x = 1 + b.dir * b.w * f; B.z = 1.8 + 2.6 * b.low + Math.sin(b.t * 0.7) * 0.5; B.y = 7.4 - 1.6 * b.low + 0.5 * Math.sin(b.t * 1.3) + 1.6 * s * s + (b.out > 0 ? b.out * b.out * 9 : 0);
     const vx = b.dir * b.w * df * 2 / BIRD.time, vy = b.t > dt ? (B.y - py) / Math.max(dt, 1e-3) : 0;
     B.ry = Math.atan2(vx, 0.25 * Math.cos(b.t * 0.7)); B.roll = clamp(-0.06 * vy, -0.25, 0.25); B.hurt *= Math.exp(-3.5 * dt);
     B.k = clamp(Math.min(b.t / 0.8, (BIRD.time - b.t) / 0.8), 0, 1) * (b.out > 0 ? clamp(1 - b.out / 0.8, 0, 1) : 1); B.on = true;
