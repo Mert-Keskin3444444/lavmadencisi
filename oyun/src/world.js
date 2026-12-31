@@ -73,12 +73,12 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
       if (sun.castShadow && ++frame % every === 0) renderer.shadowMap.needsUpdate = true;
     },
     render() { post.render(time); },
-    resize(w, h, pr = 1) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.resize(w, h, pr); rig.aspect(w / h); scene.fog.near = rig.dist + 9; scene.fog.far = rig.dist + 75; },
+    resize(w, h, pr = 1) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.resize(w, h, pr); rig.aspect(w / h, h); scene.fog.near = rig.dist + 9; scene.fog.far = rig.dist + 75; },
     setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.ready(n)) warm(); }, // hitch-free once prepare(n) has finished
     setTheme(i, now) { themes.set(i, now); setColors(i); each('setTheme', i, !!now); },
     heightAt(x, z) { const d = deckHeight(x, z); return d === null ? terrain.gridH(x, z) : d; },
     crane: { bucket: crane.bucket, set(s) { pool = 1; crane.set(s); }, setScale: crane.setScale }, robots, miner: { cheer: miner.cheer, scared: miner.scared, root: miner.root },
-    chest, actors, bosses, phoenix, regions, cam: rig.cam, refinery: props.refinery, belt: props.belt, hopper: props.hopper,
+    chest, actors, bosses, phoenix, regions, cam: rig.cam, fever: post.fever, flash: post.hit, refinery: props.refinery, belt: props.belt, hopper: props.hopper,
     setAnger(a) { angerT = clamp(a); }, setFrost(f) { frostT = clamp(f); }, setLavaLevel(v) { lvlT = clamp(v, 0, .9); },
     shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale: rig.finale, get cinematic() { return rig.busy; },
     // optional extras: attachField(field) adds the lava rim around the mound, warmup() pre-compiles everything in the scene
