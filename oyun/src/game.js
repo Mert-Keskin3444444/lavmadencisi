@@ -321,9 +321,10 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // layers seen before are known ground: no armour is asked for on the way back down, and it grows back by itself
   const needArmor = () => !bottom() && state.layer >= bestLayer && up.armor < below().armor;
   // How many layers the next way down takes. New ground goes one by one; on the way back the crew falls through many at once, and by hand it stops where a treasure is still missing.
+  // Below the first hundred only a guardian near the record holds it up: with a stop at every missing treasure the way back to layer 600 took over two hours instead of twelve minutes.
   function dropOf() {
     const i = state.layer, far = bestLayer - i; if (far < 2) return 1;
-    const n = Math.min(far, leap(D.lgNeed, i, deep, bestLayer)); if (!auto.on) for (let k = 1; k < n; k++) if (!ev.relics.has(i + k)) return k;
+    const n = Math.min(far, leap(D.lgNeed, i, deep, bestLayer)); if (!auto.on) for (let k = 1; k < n; k++) if ((i + k < COUNT || ((i + k) % 10 === 9 && far - k <= 100)) && !ev.relics.has(i + k)) return k;
     return n;
   }
   const incomeFloor = () => D.push * D.worth * 0.25;
