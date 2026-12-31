@@ -117,6 +117,7 @@
   import(haberler).then(({ NEWS }) => {
     const kutu = $('yenilikler'), var_ = new Set([...kutu.querySelectorAll('[data-surum]')].map(a => a.dataset.surum));
     const once = kutu.querySelector('article');
+    const rozet = document.querySelector('.yeni b'); if (rozet && NEWS[0]) rozet.textContent = NEWS[0].v;
     for (const n of NEWS) if (!var_.has(n.v)) {
       const a = document.createElement('article'), t = document.createElement('time'), h = document.createElement('h3'), u = document.createElement('ul');
       a.dataset.surum = n.v; t.dateTime = n.d; h.textContent = d('Sürüm ', 'Version ') + n.v;
