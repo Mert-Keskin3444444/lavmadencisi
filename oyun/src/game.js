@@ -3,7 +3,8 @@ import { nodeOf, ringIds, ringNeed, treeFx, lgNode, bounded } from './magma.js';
 import { SAVE_VERSION, readSave, writeSave, clearSave, sanitize, blankSave, encodeSave } from './save.js';
 import { unit, lg, lgAdd, pow, coinU, treeU, handU, crewU, coin, essence, fmt, fmtLg, zerosLg, roadNeed, roadStepLg, zeroName } from './numbers.js';
 import { createEvents } from './events.js';
-import { COUNT } from './atlas.js';
+import { COUNT, bossAt } from './atlas.js';
+import { packDeep, readDeep } from './deep.js';
 import { createPower, POWER_ACH, ULT } from './power.js';
 import { dayKey, dayBefore, dailyTasks, dailyText, dailyEssence, setPay, DAY } from './daily.js';
 import { createStars, starText, metalUp } from './ach.js';
@@ -317,7 +318,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // How many layers the next way down takes. New ground goes one by one; on the way back the crew falls through many at once, and by hand it stops where a treasure is still missing.
   function dropOf() {
     const i = state.layer, far = bestLayer - i; if (far < 2) return 1;
-    const n = Math.min(far, leap(D.lgNeed, i, bestLayer)); if (!auto.on) for (let k = 1; k < n && i + k < COUNT; k++) if (!ev.relics.has(i + k)) return k;
+    const n = Math.min(far, leap(D.lgNeed, i, bestLayer)); if (!auto.on) for (let k = 1; k < n; k++) if (!ev.relics.has(i + k)) return k;
     return n;
   }
   const incomeFloor = () => D.push * D.worth * 0.25;
@@ -439,7 +440,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (!state.autoReady && (L.robotsBought > 0 || bestLayer > 1)) { state.autoReady = true; if (!L.autoTime) UI.toast('Otopilot açıldı! Düğmesine bas, elini çekince vinç kendi kendine kazsın', 'win'); }
     if (pointer.down || pointer.moves !== auto.seen) { auto.idle = 0; auto.seen = pointer.moves; } else auto.idle += dt;
     const on = state.autoReady && state.settings.auto && auto.idle > TUNE.autoWait;
-    if (on !== auto.on) { auto.on = on; auto.dig = state.load < D.cap * 0.5; auto.t = 0; auto.down = false; engaged = false; auto.x = scoop.x; auto.z = scoop.z; }
+    if (on !== auto.on) { auto.on = on; auto.dig = state.load < D.cap * 0.5; auto.t = 0; auto.down = false; engaged = false; auto.x = scoop.x; auto.z = scoop.z; state.drop = dropOf(); }
     state.auto = on;
     if (!on) return false;
     L.autoTime += dt; auto.t -= dt; auto.fresh += dt;
@@ -954,7 +955,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function introduce() {
     const i = state.layer, g = state.goal; introT = 5.5;
     if ((auto.on && i < bestLayer) || !UI.intro) UI.banner(`${i + 1}. ${layer().name}`, state.ruleText || `${layer().depth} metre derinlik`, 'info', 2.5);
-    else UI.intro({ layer: i, name: layer().name, depth: layer().depth, rules: state.rules, goal: g });
+    else UI.intro({ layer: i, name: layer().name, depth: layer().depth, rules: state.rules, goal: g, law: state.law });
   }
   function regrow() {
     field.setLayer(state.layer, TUNE.regrow); vein.on = false; vein.t = 1.5; chest.on = false; chest.next = chestNext(TUNE.regrow);
@@ -969,7 +970,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     P1.x = FLD.cx; P1.y = 3; P1.z = FLD.cz; payStream(P1, hopTop, layer().gem, 40, { spread: 2.5, arc: 3, time: 1.2 }, v, 'bonus');
     fx.confetti(); sfx('layerDone'); world.miner.cheer(); audio.setCalm(true);
     if (last) { if (!state.won) { L.wins++; if (!bestWin || state.runTime < bestWin) bestWin = state.runTime; } state.won = true; }
-    describe(); checkAch(); preview(); save();
+    describe(); checkAch(); preview(); save(); scout();
     doneT = TUNE.doneWait; doneV = v; // the gems and the confetti get their moment before the dialog
   }
   function offerNext(reward) {
@@ -981,6 +982,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     }
     UI.showLayerDone({ layer: i, name: layer().name, next: next.name, armorNeed: needArmor() ? next.armor : null, armorHave: up.armor, canDescend: !needArmor(), reward, rewardText: coin(reward), time: clock(layerTime), relic: state.goal.relic && (state.goal.done ? state.goal.relic : 'Seni bekliyor, kazmaya devam et'), essenceGain: state.essenceGain, canPrestige: state.canPrestige, bestCombo: L.bestCombo }, nextLayer, toPlay);
   }
+  // a fall through many layers lands far from the next one: that place is built while this mound is still being dug
+  const scout = () => { const n = dropOf(); if (n > 1) world.regions?.prepare?.(state.layer + n); };
   // back to digging on a refilled mound, so there is always income
   function toPlay() {
     if (state.phase !== 'done') return;
@@ -1019,7 +1022,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function applyLayer(remaining, instant) {
     field.setLayer(state.layer, remaining); world.setTheme(state.layer, instant); fx.setTheme?.(state.layer, instant); audio.setLayer(state.layer);
-    ev.enter(state.layer); if (state.layer % 10 === 9) world.bosses?.prepare?.(Math.floor(state.layer / 10) % 10); tailSaid = false; vein.on = false; vein.t = 2; chest.on = chest.hidden = false; chest.next = remaining < 1 ? chestNext(remaining) : 0; geyserCd = 5; state.load = 0; bonus = 0; rich = 0; over = 0; perfectLoad = false; state.heat = 0; stunT = 0; anger = 0; angryWarned = false;
+    ev.enter(state.layer); if (state.layer % 10 === 9) world.bosses?.prepare?.(bossAt(state.layer)); tailSaid = false; vein.on = false; vein.t = 2; chest.on = chest.hidden = false; chest.next = remaining < 1 ? chestNext(remaining) : 0; geyserCd = 5; state.load = 0; bonus = 0; rich = 0; over = 0; perfectLoad = false; state.heat = 0; stunT = 0; anger = 0; angryWarned = false;
     for (const r of robots) { r.units = 0; r.carry = 0; r.down = false; r.x = DROP.x + (rng() - 0.5) * 0.7; r.z = DROP.z + (rng() - 0.5) * 0.7; aim(r); }
   }
 
@@ -1133,7 +1136,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const whole = (v, u) => (u ? pow(lg(v) + u) : v);
     if (unit.U || unit.E) s.big = { u: unit.U, m: purse, r: sum, e: unit.E, s: state.essence };
     Object.assign(s, {
-      v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: whole(purse, unit.U), essence: whole(state.essence, unit.E), runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics],
+      v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: whole(purse, unit.U), essence: whole(state.essence, unit.E), runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics].filter(i => i < COUNT), deep: packDeep(ev.relics),
       up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: whole(sum, unit.U), runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, vent: state.vent, bestWin,
       ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last, n: daily.n || 0 },
     });
@@ -1150,7 +1153,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; state.vent = s.vent; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; endId = ''; endT = 6; clicks = early = 0;
     Object.assign(up, s.up); Object.assign(tree, s.tree); for (const k of LIFE) L[k] = fin(s.life[k], 0);
     L.lgEarned = Math.max(L.lgEarned, lg(L.earned)); L.lgDelivery = Math.max(L.lgDelivery, lg(L.bestDelivery)); L.lgEssence = Math.max(L.lgEssence, lg(L.essenceTotal)); // saves from before these had a logarithm
-    ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); state.relics = [...ev.relics];
+    ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); for (const i of readDeep(s.deep)) ev.relics.add(i); state.relics = [...ev.relics];
     setRoad(); setFresh();
     for (const a of state.achievements) a.done = s.ach.includes(a.id);
     stars.reset();
@@ -1189,7 +1192,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     s['Kusursuz kepçe'] = fmt(L.perfects); s['En uzun kusursuz seri'] = fmt(L.bestStreak); s['En yüksek kombo'] = fmt(L.bestCombo); s['En büyük teslimat'] = fmtLg(L.lgDelivery);
     s['Kazılan damar'] = fmt(L.veins); s['Temiz atlatılan patlama'] = `${fmt(L.cleanEruptions)} / ${fmt(L.eruptions)}`; s['Tamir edilen robot'] = fmt(L.robotFixes); s['Vurulma sayısı'] = fmt(L.hits); s['Eriyen kepçe'] = fmt(L.overheats);
     s['Volkan patlatma'] = fmt(state.runs); s['En hızlı bitiriş'] = bestWin ? clock(bestWin) : 'henüz yok'; s['Başarım bonusu'] = `+%${fmt(achCount())} kazanç`;
-    s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest); s['Bulunan hazine'] = `${ev.relics.size} / ${COUNT}`; s['Yenilen bekçi'] = fmt(L.bosses);
+    s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest); s['Bulunan hazine'] = fmt(ev.relics.size); s['Yenilen bekçi'] = fmt(L.bosses);
   }
   const achCtx = {
     L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; },
@@ -1259,7 +1262,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (secT >= 0.5) {
       // average over ~20 s, honest from the first second
       emaN = Math.min(1, emaN + secT / 20); ema += (secAcc / secT - ema) * Math.min(1, secT / (20 * Math.max(0.12, emaN))); state.moneyPerSec = ema < 0.05 ? 0 : ema;
-      secT = 0; secAcc = 0; preview(); checkAch(); stats(); stepDaily(); setFresh();
+      secT = 0; secAcc = 0; preview(); if (state.progress > 0.5) scout(); checkAch(); stats(); stepDaily(); setFresh();
     }
   }
 

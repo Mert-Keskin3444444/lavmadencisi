@@ -1,5 +1,7 @@
 // Lav Madencisi 3D: all sound is synthesised here, no files. Every public call is safe with no, blocked or broken WebAudio.
 import { styleOf } from './config.js';
+import { COUNT, bossAt } from './atlas.js';
+import { mixOf } from './deep.js';
 import { clamp, makeRng } from './audio/util.js';
 import { DEFS, data, put } from './audio/bank.js';
 import { EPIC } from './audio/epic.js';
@@ -80,7 +82,7 @@ export function createAudio(opts = {}) {
     setMusic: guard(v => { v = clamp(num(v, 0), 0, 1); if (v === mv) return; mv = v; if (e) e.setMusic(v); }),
     setSfx: guard(v => { v = clamp(num(v, 0), 0, 1); if (v === sv) return; sv = v; if (e) e.setSfx(v); }),
     setAnger: guard(a => { anger = clamp(num(a, 0), 0, 1); if (music) music.anger = anger; }),
-    setLayer: guard(i => { i = Math.max(0, num(i, 0) | 0); const r = Math.floor(i / 10) % 10; i = styleOf(i); if (i === layer && r === region) return; layer = i; region = r; if (music) music.setLayer(i, r); else th.set(i, r); }),
+    setLayer: guard(i => { i = Math.max(0, num(i, 0) | 0); const r = i < COUNT ? Math.floor(i / 10) : i % 10 === 9 ? bossAt(i).id : mixOf(i)[0] % 10; i = styleOf(i); if (i === layer && r === region) return; layer = i; region = r; if (music) music.setLayer(i, r); else th.set(i, r); }),
     setCalm: guard(b => { calm = !!b; if (music) music.calm = calm; }),
     // a guardian is up: its own music. r = 0..1, how far it has been beaten (1 - hp); without it the music keeps to its first gear until sfx('rage')
     setBoss: guard((on, r) => { on = !!on; r = r === undefined ? undefined : clamp(num(r, 0), 0, 1); if (on === foe && r === rage) return; foe = on; rage = r; if (music) music.setFoe(on, r); }),
