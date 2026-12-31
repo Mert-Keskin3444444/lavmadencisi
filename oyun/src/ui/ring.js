@@ -90,7 +90,7 @@ export function createRing(ctx, parent) {
   return {
     size,
     update(s, dt) {
-      const p = s.scoopScreen, on = !!(p && p.visible && s.phase === 'play');
+      const p = s.scoopScreen, on = !!(p && p.visible && s.phase === 'play' && !s.bars && !s.ult?.on);
       if (on !== vis) { vis = on; cls(box, 'on', on); }
       if (!on) return;
       if (p.r && Math.abs(p.r * 1.2 - userR) > 3) { userR = Math.max(44, Math.min(150, p.r * 1.2)); size(innerWidth, innerHeight); }
@@ -105,7 +105,7 @@ export function createRing(ctx, parent) {
       cls(box, 'stun', s.stunned); cls(box, 'carry', s.lowered === false && fill > 0 && heat < 0.5 && !s.stunned);
       cls(call, 'under', y < R + 62 * k + (ctx.big ? 95 : 175)); cls(hot, 'over', ctx.touch && !mode0(s, fill, sweet));
       const mode = s.stunned ? 3 : s.danger && !sweet ? 4 : fill > OVER ? 2 : sweet ? 1 : 0;
-      if (mode) txt(call, mode === 1 ? 'BIRAK!' : mode === 2 ? 'TAŞIYOR!' : mode === 4 ? 'KAÇ!' : 'ERİDİ!');
+      if (mode) txt(call, mode === 1 ? 'BIRAK!' : mode === 2 ? 'TAŞTI!' : mode === 4 ? 'KAÇ!' : 'ERİDİ!');
       cls(call, 'on', mode); cls(call, 'bad', mode > 1);
       cls(hot, 'on', heat > 0.7 && !s.stunned && !(s.frost > 0.05));
       cls(heatIc, 'on', heat > 0.02 || s.stunned);

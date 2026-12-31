@@ -79,7 +79,7 @@ export function createPanels(ctx, modals, open) {
       const qb = Q.map(([v, l]) => { const x = el('button', '', l); x.setAttribute('role', 'radio'); x.addEventListener('click', () => { ctx.click(); mark(v); set('quality', v); }); seg.append(x); return x; });
       const mark = (v) => qb.forEach((x, i) => { cls(x, 'on', Q[i][0] === v); x.setAttribute('aria-checked', Q[i][0] === v); });
       mark(S.quality || 'auto');
-      row('Grafik kalitesi', seg, 'Takılma olursa bir kademe düşür');
+      row('Grafik kalitesi', seg, 'Oyun kasıyorsa bir kademe düşür');
       const slide = (k, label) => {
         const w = el('div', 'slide'), i = el('input'), o = el('output');
         i.type = 'range'; i.min = 0; i.max = 100; i.step = 5; i.value = Math.round((S[k] ?? 0.7) * 100); i.setAttribute('aria-label', label);
@@ -94,7 +94,7 @@ export function createPanels(ctx, modals, open) {
         const show = () => { cls(x, 'on', v); x.setAttribute('aria-checked', v); };
         x.addEventListener('click', () => { v = !v; show(); ctx.click(); set(k, v); }); show(); row(label, x, note);
       };
-      tog('shake', 'Kamera sarsıntısı', true); tog('reducedMotion', 'Azaltılmış hareket', false, 'Arayüz animasyonlarını sadeleştirir');
+      tog('shake', 'Kamera sarsıntısı', true); tog('reducedMotion', 'Hareketi azalt', false, 'Animasyonları sakinleştirir');
       if (getState().autoReady) tog('autoBuy', 'Otopilot yükseltme alsın', true, 'Otopilot açıkken paranı en uygun yükseltmeye harcar');
       const f = el('div', 'md-f left');
       f.append(btn('Kaydı taşı', 'ghost', saveCode), btn('İlerlemeyi sıfırla', 'ghost dangerish', () => confirm({ title: 'Her şey silinsin mi?', text: 'Paran, yükseltmelerin, Magma Özü ağacın, müzen ve başarımların tamamen silinir. Bunu geri alamazsın.', yes: 'Evet, sil', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
@@ -105,11 +105,11 @@ export function createPanels(ctx, modals, open) {
   // ---- save code
   function saveCode() {
     modals.open({ id: 'code', title: 'Kaydı taşı', ic: 'move', cls: 'mid', build(b, m) {
-      b.append(el('p', 'lead', 'Bu kod ilerlemenin tamamını taşır. Başka bir tarayıcıda ya da sitede aynı ekrana yapıştır.'));
+      b.append(el('p', 'lead', 'Bütün ilerlemen bu kodun içinde. Başka bir tarayıcıda ya da sitede bu ekranı aç, kodu yapıştır.'));
       const area = (label, ro) => { const t = el('textarea', 'code'), l = el('label', 'code-l', label); t.id = l.htmlFor = 'code-' + (ro ? 'out' : 'in'); t.rows = 3; t.readOnly = !!ro; t.spellcheck = false; t.autocomplete = 'off'; b.append(l, t); return t; };
       const out = area('Senin kodun', true); out.value = actions.exportCode?.() ?? ''; out.addEventListener('focus', () => out.select());
       const f1 = el('div', 'md-f'); f1.append(btn('Kodu kopyala', 'go', async (x) => { let ok = true; try { await navigator.clipboard.writeText(out.value); } catch { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } txt(x.firstChild, ok ? 'Kopyalandı' : 'Kodu elle seçip kopyala'); setTimeout(() => txt(x.firstChild, 'Kodu kopyala'), 2200); })); b.append(f1);
-      const inp = area('Başka yerden getirdiğin kod'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'alert'); inp.placeholder = 'LM1.';
+      const inp = area('Başka yerden kopyaladığın kod'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'alert'); inp.placeholder = 'LM1.';
       const f2 = el('div', 'md-f'); f2.append(btn('Kodu yükle', 'ghost', () => {
         const s = decodeSave(inp.value); if (!s) { txt(msg, 'Bu kod eksik ya da hatalı. Tamamını kopyaladığından emin ol.'); return; }
         txt(msg, ''); const st = getState();
@@ -125,7 +125,7 @@ export function createPanels(ctx, modals, open) {
     const upd = (s) => {
       const d = s.daily, key = JSON.stringify(d); if (key === last || !list) return; last = key;
       list.innerHTML = d.tasks.map((t) => `<li class="${t.done ? 'done' : ''}"><span class="a-ic">${icon(t.done ? 'check' : 'daily')}</span><div><b>${esc(t.text)}</b><div class="track"><div class="fillb" style="transform:translate3d(${(t.have / t.goal - 1) * 100}%,0,0)"></div></div></div><span class="dy-n">${t.have} / ${t.goal}</span></li>`).join('');
-      txt(foot, d.all ? `Bugünlük bitti. Yarın 3 yeni görev var${d.streak > 1 ? `, serin ${d.streak} gün` : ''}.` : `Üçünü de bitir: +${d.reward} Magma Özü${d.streak > 0 ? `. Serin ${d.streak} gün` : ''}.`);
+      txt(foot, d.all ? `Bugünlük bitti. Yarın 3 yeni görev var${d.streak > 1 ? `. ${d.streak} gündür aksatmadın` : ''}.` : `Üçünü de bitir: +${d.reward} Magma Özü${d.streak > 0 ? `. ${d.streak} gündür aksatmadın` : ''}.`);
     };
     modals.open({ id: 'daily', title: 'Günün görevleri', ic: 'daily', cls: 'mid', build(b) {
       list = el('ul', 'ach dy'); foot = el('p', 'lead'); b.append(list, foot, el('p', 'note', 'Her görev para kazandırır. Üst üste 3 gün bitirirsen günlük ödül 2, 7 gün bitirirsen 3 Magma Özü olur.')); upd(getState());
@@ -184,7 +184,7 @@ export function createPanels(ctx, modals, open) {
     modals.open({ id: 'road', title: '100 sıfıra doğru', ic: 'gem', cls: 'mid roadm', build(b) {
       b.append(el('div', 'rd-top', '<small>Toplam kazancın</small><b class="rd-name"></b><p class="rd-big"></p><div class="rd-bar"><div class="track"><div class="fillb"></div></div><span></span></div>'));
       name = b.querySelector('.rd-name'); big = b.querySelector('.rd-big'); line = b.querySelector('.rd-bar .fillb'); zn = b.querySelector('.rd-bar span');
-      list = el('ul', 'rd'); b.append(el('p', 'note', 'Her basamakta bütün kazancın kalıcı olarak 2 katına çıkar. Volkanı patlatsan da sayılır.'), list); upd(getState());
+      list = el('ul', 'rd'); b.append(el('p', 'note', 'Her basamakta kazancın 2 katına çıkar ve hep öyle kalır, volkanı patlatsan bile.'), list); upd(getState());
     }, update: upd });
   }
 
@@ -197,7 +197,7 @@ export function createPanels(ctx, modals, open) {
       const c = el('div', 'menu');
       c.append(btn('Devam et', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
-      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['map', 'Müze', () => open.atlas()], ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
+      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['map', 'Müze', () => open.atlas()], ...(getState().forms?.length ? [['evolve', 'Evrim', () => open.forms()]] : []), ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
       c.append(g); const exit = ctx.exit?.(); if (exit) c.append(btn('Oyundan çık', 'ghost', exit)); b.append(c);
     } });
   }
@@ -216,7 +216,7 @@ export function createPanels(ctx, modals, open) {
         nodes[d.id] = { n, d, l: n.querySelector('.nd-l'), c: n.querySelector('.nd-c b'), p: [...n.querySelectorAll('.pips i')], u: n.querySelector('.pips u') };
         t.append(n);
       });
-      b.append(h, el('p', 'note', 'Bu güçler kalıcıdır, volkan patlasa da seninle kalır.'), t);
+      b.append(h, el('p', 'note', 'Bu güçler hep senin, volkan patlasa da gitmez.'), t);
       upd(getState());
     }, update: upd });
     function upd(s) {
@@ -247,7 +247,7 @@ export function createPanels(ctx, modals, open) {
   function mutators(list, cb) {
     list = (list || []).map((m) => (typeof m === 'string' ? MUTATORS.find((x) => x.id === m) : m)).filter(Boolean);
     modals.open({ id: 'mut', title: 'Yeni volkan, yeni kural', cls: 'wide mutm', closable: false, build(b, m) {
-      b.append(el('p', 'lead', 'Bu tur boyunca geçerli olacak özelliği seç.'));
+      b.append(el('p', 'lead', 'Birini seç, bu volkan boyunca seninle.'));
       const g = el('div', 'muts');
       list.forEach((d, i) => {
         const c = el('button', 'mcard mc-' + d.id, `<span class="mc-ic">${icon(d.id)}</span><b>${esc(d.name)}</b><span class="mc-g">${icon('plus')}<span>${esc(d.good)}</span></span><span class="mc-b">${icon('minus')}<span>${esc(d.bad)}</span></span><span class="mc-go">Bunu seç</span>`);
@@ -284,6 +284,19 @@ export function createPanels(ctx, modals, open) {
     });
   }
 
+  // ---------- the festive windows: an emblem in a turning light, the prize counting up, the rest as small tiles
+  const crown = (ic, side) => el('div', 'fs-c', `<div class="burst"></div><span class="fs-l">${icon(side)}</span><span class="fs-m">${icon(ic)}</span><span class="fs-l r">${icon(side)}</span>`);
+  function prize(amount, shown, label, ic = 'gem') {
+    const e = el('div', 'fs-p', `${label ? `<small>${label}</small>` : ''}<div>${icon(ic)}<b></b></div>`), b = e.querySelector('b'), text = '+' + (shown ?? fmt(amount)); txt(b, text);
+    if (ctx.reduced || typeof amount !== 'number' || !(amount > 0)) return e;
+    const t0 = performance.now() + 260, tick = (now) => { const k = Math.min(1, Math.max(0, (now - t0) / 800)), q = 1 - (1 - k) ** 3; txt(b, k < 1 ? '+' + fmt(amount * q) : text); if (k < 1 && (b.isConnected || now < t0)) requestAnimationFrame(tick); else b.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); };
+    requestAnimationFrame(tick); return e;
+  }
+  const tiles = (list) => { const e = el('dl', 'fs-t', list.map(([a, b]) => `<div class="${String(b).length > 16 ? 'w' : ''}"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')); if (!ctx.reduced) [...e.children].forEach((x, i) => x.animate?.([{ transform: 'translateY(40%) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: 220 + i * 70, fill: 'backwards', easing: 'cubic-bezier(.2,1.3,.4,1)' })); return e; };
+  const party = () => { if (modals.stack.length) setTimeout(() => ctx.juice?.confetti(), 120); };
+  // where the way leads: number, name and colour of the next layer
+  const road2 = (i) => { const N = layerAt(i), e = el('div', 'fs-n', `<i>${i + 1}</i><div><b>${esc(N.name)}</b><p></p></div>`); e.style.setProperty('--a', N.colors[0]); e.style.setProperty('--b', N.colors[1]); return e; };
+
   function layerDone(info, cb, stay) {
     info = info || {};
     const s = getState(), i = info.layer ?? s.layer ?? 0, L = layerAt(i), N = layerAt(i + 1);
@@ -293,26 +306,29 @@ export function createPanels(ctx, modals, open) {
       const need = needOf(st);
       txt(warn, need ? `${N.name} çok daha sıcak: Isı Zırhı Sv. ${need} olmadan inemeyiz. Zırhın şu an Sv. ${st.upgrades?.armor?.level ?? 0}.` : N ? `Sırada ${N.name} var, ${N.depth} metre derinlikte.` : '');
       cls(warn, 'hotw', need); nb.style.display = need ? 'none' : ''; txt(go, need ? 'Kazmaya devam et' : 'Önce güçleneyim');
-      cls(go.parentNode, 'go', need); cls(go.parentNode, 'ghost', !need);
+      cls(go.parentNode, 'go', need); cls(go.parentNode, 'big', need); cls(go.parentNode, 'ghost', !need);
     };
     const next = () => (cb ? cb() : actions.nextLayer?.());
-    modals.open({ id: 'done', title: `${L.name} temizlendi!`, ic: 'trophy', cls: 'mid win', onClose: () => (stay || next)(), build(b, m) {
-      b.append(el('div', 'gems', `<div class="burst"></div>${icon('gem')}${icon('trophy')}${icon('gem')}`));
-      const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
-      warn = el('p', 'lead'); b.append(warn);
+    modals.open({ id: 'done', title: `${L.name} temizlendi!`, cls: 'mid win fest', onClose: () => (stay || next)(), build(b, m) {
+      b.append(crown('trophy', 'gem'));
+      if (info.reward) b.append(prize(info.reward, info.rewardText, 'Temizlik ödülü'));
+      const r = infoRows({ ...info, reward: 0 }); if (r.length) b.append(tiles(r));
+      const way = road2(i + 1); warn = way.querySelector('p'); b.append(way);
       const f = el('div', 'md-f'), g = btn('', '', () => m.close()); go = g.firstChild;
       nb = btn('Aşağı in', 'go big', () => { m.close(true); next(); }, true);
       const sh = share(info.time ? `Lav Madencisi: ${L.name} temizlendi, süre ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : `Lav Madencisi: ${L.name} temizlendi. Sen yapabilir misin?`);
-      f.append(g, ...(sh ? [sh] : []), nb); b.append(f);
+      f.append(nb, g, ...(sh ? [sh] : [])); b.append(f);
       upd(s);
     }, update: upd });
+    party();
   }
 
   function offline(amount, cb, seconds) {
     const a = typeof amount === 'object' && amount ? amount : { amount, seconds };
-    modals.open({ id: 'offline', title: 'Robotlar boş durmadı', ic: 'robots', cls: 'small win', onClose: () => cb?.(), build(b, m) {
+    modals.open({ id: 'offline', title: 'Robotlar boş durmadı', cls: 'small win fest', onClose: () => cb?.(), build(b, m) {
+      b.append(crown('robots', 'gem'));
       b.append(el('p', 'lead', a.seconds || a.time ? `Sen yokken ${clock(a.seconds ?? a.time)} boyunca kazdılar.` : 'Sen yokken kazmaya devam ettiler.'));
-      b.append(el('div', 'bigwin', `${icon('gem')}<b>+${typeof a.amount === 'number' ? fmt(a.amount) : esc(a.amount)}</b>`));
+      b.append(prize(a.amount, typeof a.amount === 'number' ? null : a.amount));
       const f = el('div', 'md-f'); f.append(btn('Topla', 'go big', () => m.close(), true)); b.append(f);
     } });
   }
@@ -322,17 +338,19 @@ export function createPanels(ctx, modals, open) {
     info = info || {}; const i = info.layer ?? getState().layer ?? 4, N = layerAt(i + 1); let lead, nb;
     const needOf = (st) => ((st.upgrades?.armor?.level ?? 0) < N.armor ? N.armor : 0);
     const upd = (st) => { const need = needOf(st); txt(lead, `Beş katmanı da temizledin, helal olsun! Ama maden burada bitmiyor: aşağıda ${N.name} ve sonsuz derinlik var.${need ? ` İnmek için Isı Zırhı Sv. ${need} gerekli.` : ''}`); nb.style.display = need ? 'none' : ''; };
-    modals.open({ id: 'win', title: 'Volkanın Kalbi artık senin!', ic: 'trophy', cls: 'mid win', onClose: () => (stay || cb)?.(), build(b, m) {
-      b.append(el('div', 'gems huge', `<div class="burst"></div>${icon('essence')}${icon('volcano')}${icon('essence')}`));
+    modals.open({ id: 'win', title: 'Volkanın Kalbi artık senin!', cls: 'mid win fest heart', onClose: () => (stay || cb)?.(), build(b, m) {
+      b.append(crown('volcano', 'essence'));
+      if (info.reward) b.append(prize(info.reward, info.rewardText, 'Temizlik ödülü'));
+      const r = infoRows({ ...info, reward: 0 }); if (r.length) b.append(tiles(r));
       lead = el('p', 'lead'); b.append(lead);
-      const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
       const f = el('div', 'md-f'), pr = info.canPrestige ?? getState().canPrestige, need = needOf(getState());
-      f.append(btn('Kazmaya devam et', need ? 'go big' : 'ghost', () => m.close(), !!need));
-      const sh = share(info.time ? `Lav Madencisi: Volkanın Kalbi benim! Bitirme sürem ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : 'Lav Madencisi: Volkanın Kalbi benim! Sen yapabilir misin?'); if (sh) f.append(sh);
-      if (pr) f.append(btn('Volkanı patlat', 'ghost', () => { m.close(); prestige(); }));
       nb = btn('Aşağı in', 'go big', () => { m.close(true); cb?.(); }, !need); f.append(nb);
+      f.append(btn('Kazmaya devam et', need ? 'go big' : 'ghost', () => m.close(), !!need));
+      if (pr) f.append(btn('Volkanı patlat', 'ghost', () => { m.close(); prestige(); }));
+      const sh = share(info.time ? `Lav Madencisi: Volkanın Kalbi benim! Bitirme sürem ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : 'Lav Madencisi: Volkanın Kalbi benim! Sen yapabilir misin?'); if (sh) f.append(sh);
       b.append(f); upd(getState());
     }, update: upd });
+    party();
   }
 
   return { road, settings, daily, news, feedback, achievements, stats, pause, tree, prestige, mutators, layerDone, offline, win, confirm };

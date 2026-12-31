@@ -17,6 +17,7 @@ export function blankSave() {
     cd: Object.fromEntries(SKILLS.map(s => [s.id, 0])),
     mutator: null, pendingMut: null, runEarned: 0, runTime: 0, anger: 0, bestLayer: 0, bestWin: 0,
     ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '' }, relics: [],
+    ult: 0, form: -1, seen: false, // 2.0: charge of the Lava Tornado, the form of the machine last shown (-1: none yet), whether the opening scene has played
   };
 }
 
@@ -60,6 +61,7 @@ export function sanitize(raw) {
   if (typeof set.shake === 'boolean') s.settings.shake = set.shake;
   for (const k of ['reducedMotion', 'auto', 'autoBuy']) if (typeof set[k] === 'boolean') s.settings[k] = set[k];
   s.tut = int(raw.tut, 0, 0, 99);
+  s.ult = num(raw.ult, 0, 0, 1); s.form = int(raw.form, -1, -1, 9); s.seen = raw.seen === true;
   const dl = obj(raw.daily), day = v => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '');
   const tasks = (Array.isArray(dl.t) ? dl.t : []).map(obj).filter(t => typeof t.id === 'string' && DAILY_IDS.includes(t.id)).slice(0, 3).map(t => ({ id: t.id, goal: int(t.goal, 1, 1, 1e6), base: num(t.base, 0), done: t.done === true }));
   if (tasks.length === 3) s.daily = { d: day(dl.d), t: tasks, streak: int(dl.streak, 0, 0, 1e5), last: day(dl.last) };

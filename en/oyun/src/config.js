@@ -16,8 +16,8 @@ export const LAYERS = [
   { id: 'copper', name: 'Copper Bed', depth: 100, mass: 1250, value: 1, heatRate: 0.55, geyser: 0, bombs: 5, armor: 0, colors: ['#ff9a5c', '#c65a2e', '#ffd0a0'], gem: '#53e6c8' },
   { id: 'gold', name: 'Golden Vein', depth: 200, mass: 13500, value: 4, heatRate: 0.75, geyser: 0.06, bombs: 8, armor: 3, colors: ['#ffc83a', '#e8981a', '#dfe9f6'], gem: '#ff2f5f' },
   { id: 'diamond', name: 'Diamond Cave', depth: 300, mass: 86000, value: 16, heatRate: 0.95, geyser: 0.1, bombs: 11, armor: 7, colors: ['#7fe9ff', '#3fa8ff', '#f4fbff'], gem: '#ff5fd0' },
-  { id: 'obsidian', name: 'Obsidian Crater', depth: 400, mass: 730000, value: 64, heatRate: 1.2, geyser: 0.15, bombs: 14, armor: 12, colors: ['#5a3a9a', '#2c1f4a', '#c08bff'], gem: '#9dff5a' },
-  { id: 'heart', name: 'Heart of the Volcano', depth: 500, mass: 4000000, value: 256, heatRate: 1.5, geyser: 0.22, bombs: 17, armor: 17, colors: ['#ff4fd8', '#a020f0', '#ffe27a'], gem: '#ffffff' },
+  { id: 'obsidian', name: 'Obsidian Crater', depth: 400, mass: 430000, value: 64, heatRate: 1.2, geyser: 0.15, bombs: 14, armor: 12, colors: ['#5a3a9a', '#2c1f4a', '#c08bff'], gem: '#9dff5a' },
+  { id: 'heart', name: 'Heart of the Volcano', depth: 500, mass: 1900000, value: 256, heatRate: 1.5, geyser: 0.22, bombs: 17, armor: 17, colors: ['#ff4fd8', '#a020f0', '#ffe27a'], gem: '#ffffff' },
   { id: 'ruby', name: 'Ruby Furnace', colors: ['#ff4a5e', '#b3122f', '#ffc2b0'], gem: '#ffd24a' },
   { id: 'emerald', name: 'Emerald Garden', colors: ['#35e08a', '#0f8a55', '#d2ffd0'], gem: '#ff7ad8' },
   { id: 'storm', name: 'Storm Well', colors: ['#6a8cff', '#2f3fb8', '#e6efff'], gem: '#ffe94a' },
@@ -29,7 +29,7 @@ export const NAMED = LAYERS.length;
 
 // Everything below the Heart follows one rule, so the mine never ends. Checked with tools/denge.mjs.
 // Past the tenth layer it climbs faster (fast), so that lifetime earnings pass 1 followed by 100 zeros near layer 60; below that it calms down again.
-export const DEEP = { first: 0.6, mass: 2.5, value: 3, armor: 3, fast: { from: 10, to: 62, mass: 6.6, value: 4, armor: 5 } };
+export const DEEP = { first: 1.2, mass: 2.5, value: 3, armor: 3, fast: { from: 10, to: 62, mass: 6.6, value: 4, armor: 5 } };
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
 function deepNumbers(i) {
   const n = i - HEART, H = LAYERS[HEART], F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1), c = n - f, armor = H.armor + DEEP.armor * c + F.armor * f;
@@ -69,8 +69,8 @@ export const UPGRADES = [
 export const priceOf = (u, l) => Math.ceil(u.late && l > u.from ? u.cost * u.growth ** u.from * u.late ** (l - u.from) : u.cost * u.growth ** l);
 
 export const SKILLS = [
-  { id: 'frost', name: 'Frost Wave', key: 'Q', cooldown: 45, duration: 7, layer: 0, desc: 'Freezes the lava: no heat, no danger' },
-  { id: 'magnet', name: 'Magnet', key: 'W', cooldown: 40, duration: 6, layer: 1, desc: 'Minerals fly into the scoop on their own' },
+  { id: 'frost', name: 'Frost Wave', key: 'Q', cooldown: 45, duration: 7, layer: 0, desc: 'Freezes the lava. No heat, no hits' },
+  { id: 'magnet', name: 'Magnet', key: 'W', cooldown: 40, duration: 6, layer: 1, desc: 'Ore flies into the scoop by itself' },
   { id: 'dynamite', name: 'Dynamite', key: 'E', cooldown: 60, duration: 0, layer: 2, desc: 'Blasts the pile straight into the refinery' },
 ];
 
@@ -78,19 +78,19 @@ export const TREE = [
   { id: 'might', name: 'Magma Might', desc: 'All income +40% per level', max: 200, cost: 1, growth: 1.35 },
   { id: 'swift', name: 'Steel Cable', desc: 'Crane speed +8% per level', max: 8, cost: 2, growth: 1.5 },
   { id: 'cool', name: 'Cool Head', desc: 'Heating -7% per level', max: 6, cost: 2, growth: 1.6 },
-  { id: 'crew', name: 'Loyal Crew', desc: 'Start every run with +1 robot', max: 5, cost: 3, growth: 1.8 },
+  { id: 'crew', name: 'Loyal Crew', desc: 'Start every new volcano with +1 robot', max: 5, cost: 3, growth: 1.8 },
   { id: 'eye', name: 'Prospector’s Eye', desc: 'Glowing vein income +50%', max: 6, cost: 2, growth: 1.6 },
   { id: 'chain', name: 'Long Combo', desc: 'Combo time +1 s, combo cap +2', max: 5, cost: 3, growth: 1.7 },
-  { id: 'arcane', name: 'Quick Ritual', desc: 'Skill cooldowns -8%', max: 6, cost: 3, growth: 1.7 },
+  { id: 'arcane', name: 'Quick Hands', desc: 'Skill cooldowns -8%', max: 6, cost: 3, growth: 1.7 },
   { id: 'dream', name: 'Sleep Income', desc: 'Income while away +25%', max: 4, cost: 2, growth: 1.8 },
 ];
 
 export const MUTATORS = [
-  { id: 'rush', name: 'Gold Rush', good: 'Income x1.8', bad: 'Anger builds twice as fast' },
+  { id: 'rush', name: 'Gold Rush', good: 'Income x1.8', bad: 'The volcano gets angry twice as fast' },
   { id: 'giant', name: 'Giant Scoop', good: 'Capacity x1.7', bad: 'Crane 30% slower' },
   { id: 'ember', name: 'Red Hot', good: 'Vein income x4', bad: 'Scoop heats 40% faster' },
-  { id: 'swarm', name: 'Robot Party', good: 'Robots carry x2.5', bad: 'Manual income -35%' },
-  { id: 'glass', name: 'Glass Scoop', good: 'Perfect bonus x7', bad: 'A hit resets your combo and spills the load' },
+  { id: 'swarm', name: 'Robot Party', good: 'Robots carry x2.5', bad: 'Your own loads -35%' },
+  { id: 'glass', name: 'Glass Scoop', good: 'Perfect bonus x7', bad: 'One hit costs you the combo and the load' },
   { id: 'storm', name: 'Storm Chaser', good: 'Untouched eruption bonus x4', bad: '60% more lava bombs' },
 ];
 
@@ -99,6 +99,7 @@ export const BOOSTS = [
   { id: 'gold', name: 'Golden Touch', desc: 'Every load you carry pays double', time: 25 },
   { id: 'breeze', name: 'Cool Breeze', desc: 'The scoop barely heats up', time: 25 },
   { id: 'turbo', name: 'Turbo Crew', desc: 'Robots are 3 times faster', time: 30 },
+  { id: 'fire', name: 'Phoenix Fire', desc: 'All your income is tripled', time: 20, bird: true }, // only from the phoenix, never from a chest
 ];
 
-export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement'];
+export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement', 'ultReady', 'ult', 'nova', 'evolve', 'evolveDone', 'phoenix', 'phoenixHit', 'treasure', 'bossIn', 'bossHurt', 'bossDown', 'arrive', 'slam', 'roar', 'rage', 'step', 'ignite', 'wing'];

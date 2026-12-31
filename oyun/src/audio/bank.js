@@ -1,38 +1,8 @@
 // Every sample is computed here once in plain JS (modal, granular and PADsynth synthesis), then played by cheap buffer sources.
-import { makeRng, mtof, ifft } from './util.js';
+import { SR, rng, R, len, peak, rms, edges, drive, ping, biquad, noise, expEnv, add, seamless, sweep, modal, pink, brown, pad, formant } from './dsp.js';
+import { EPIC } from './epic.js';
 
-export const SR = 48000;
-const rng = makeRng(90210);
-const R = (a, b) => a + (b - a) * rng();
-const len = s => Math.round(s * SR);
-
-function peak(d, p = 0.9) { const a = Array.isArray(d) ? d : [d]; let m = 1e-9; for (const x of a) for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > m) m = v; } const k = p / m; for (const x of a) for (let i = 0; i < x.length; i++) x[i] *= k; return d; }
-function rms(d, r = 0.2) { const a = Array.isArray(d) ? d : [d]; let s = 0, n = 0; for (const x of a) { for (let i = 0; i < x.length; i++) s += x[i] * x[i]; n += x.length; } const k = r / Math.sqrt(s / n + 1e-12); for (const x of a) for (let i = 0; i < x.length; i++) x[i] *= k; return d; }
-function edges(d, a = 0.0006, r = 0.012) { const na = Math.max(1, len(a)), nr = Math.min(d.length, len(r)); for (let i = 0; i < na; i++) d[i] *= i / na; for (let i = 0; i < nr; i++) d[d.length - 1 - i] *= i / nr; return d; }
-function drive(d, k) { const n = Math.tanh(k); for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * k) / n; return d; }
-
-// damped sine added into d (wraps when loop is true). dec = seconds to -60 dB
-function ping(d, at, f, a, dec, ph = 0, loop = false) {
-  const n = d.length, r = Math.pow(0.001, 1 / (dec * SR)), w = 2 * Math.PI * f / SR, c = r * Math.cos(w), s = r * Math.sin(w);
-  let x = a * Math.cos(ph), y = a * Math.sin(ph), i = at | 0;
-  const m = Math.min(loop ? n : n - i, len(dec * 1.15));
-  for (let k = 0; k < m; k++) { d[i] += y; const t = x * c - y * s; y = x * s + y * c; x = t; if (++i >= n) i = 0; }
-}
-function biquad(d, type, f, q = 0.707) {
-  const w = 2 * Math.PI * f / SR, cs = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al;
-  let b0, b1, b2;
-  if (type === 'lp') { b1 = 1 - cs; b0 = b2 = b1 / 2; } else if (type === 'hp') { b1 = -(1 + cs); b0 = b2 = (1 + cs) / 2; } else { b0 = al; b1 = 0; b2 = -al; }
-  b0 /= a0; b1 /= a0; b2 /= a0; const a1 = -2 * cs / a0, a2 = (1 - al) / a0;
-  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-  for (let i = 0; i < d.length; i++) { const x = d[i], y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; d[i] = y; }
-  return d;
-}
-const noise = (n, a = 1) => { const d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = (rng() * 2 - 1) * a; return d; };
-const expEnv = (d, dec, att = 0) => { const k = Math.pow(0.001, 1 / (dec * SR)), na = len(att); let e = 1; for (let i = 0; i < d.length; i++) { if (i < na) d[i] *= i / na; else { d[i] *= e; e *= k; } } return d; };
-const add = (d, x, g = 1, at = 0) => { for (let i = 0; i < x.length && i + at < d.length; i++) d[i + at] += x[i] * g; return d; };
-function seamless(make, sec, fade = 0.25) { const n = len(sec), f = len(fade), s = make(n + f), d = s.slice(0, n); for (let i = 0; i < f; i++) { const a = i / f; d[i] = s[i] * Math.sqrt(a) + s[n + i] * Math.sqrt(1 - a); } return d; }
-function sweep(sec, f0, f1, tau, dec) { const d = new Float32Array(len(sec)); let ph = 0; const k = Math.pow(0.001, 1 / (dec * SR)); let e = 1; for (let i = 0; i < d.length; i++) { ph += 2 * Math.PI * (f1 + (f0 - f1) * Math.exp(-i / SR / tau)) / SR; d[i] = Math.sin(ph) * e; e *= k; } return d; }
-const modal = (sec, f, parts, click = 0, att = 0.0006) => { const d = new Float32Array(len(sec)); for (const [r, a, dec] of parts) if (f * r < 17000) ping(d, 0, f * r, a, dec, 0); if (click) add(d, expEnv(biquad(noise(len(0.012)), 'hp', 2500), 0.008), click); return peak(edges(d, att)); };
+export { SR };
 
 function gem(v) {
   const j = () => 1 + R(-0.006, 0.006);
@@ -65,8 +35,6 @@ function bubbles() {
   }
   return rms([L, Rr], 0.12);
 }
-function pink(n) { const d = new Float32Array(n); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < n; i++) { const w = rng() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; d[i] = b0 + b1 + b2 + w * 0.1848; } return d; }
-function brown(n) { const d = new Float32Array(n); let y = 0; for (let i = 0; i < n; i++) { y = y * 0.996 + (rng() * 2 - 1) * 0.06; d[i] = y; } return biquad(d, 'hp', 28); }
 function impulse() {
   const n = len(2.1), out = [];
   for (let c = 0; c < 2; c++) {
@@ -77,17 +45,6 @@ function impulse() {
   }
   return peak(out, 0.7);
 }
-function pad(harm, count, cents, base = 60) {
-  const n = 1 << 17, re = new Float64Array(n), im = new Float64Array(n), f0 = mtof(base);
-  for (let h = 1; h <= count; h++) {
-    const f = f0 * h, a = harm(h, f); if (a < 1e-4 || f > 15000) continue;
-    const s = Math.max(0.35, (Math.pow(2, cents / 1200) - 1) * f * 0.5), bin = f * n / SR, sb = s * n / SR, w = Math.ceil(sb * 3), g = a / Math.sqrt(sb);
-    for (let k = Math.max(1, Math.floor(bin - w)); k <= bin + w; k++) { const x = (k - bin) / sb, m = g * Math.exp(-0.5 * x * x); let p = rng() * 6.2832; re[k] += m * Math.cos(p); im[k] += m * Math.sin(p); p = rng() * 6.2832; re[n - k] += m * Math.cos(p); im[n - k] += m * Math.sin(p); }
-  }
-  ifft(re, im);
-  return rms([Float32Array.from(re), Float32Array.from(im)], 0.2);
-}
-const formant = (f, list) => list.reduce((s, [c, w, g]) => s + g * Math.exp(-Math.pow((f - c) / w, 2)), 0.06);
 const harmonic = (sec, f, n, tilt, dec, dtilt, click) => modal(sec, f, Array.from({ length: n }, (_, i) => [(i + 1) * (1 + 0.0002 * i * i), Math.pow(i + 1, -tilt) * (i % 5 === 4 ? 0.4 : 1), dec * Math.pow(i + 1, -dtilt)]), click, 0.0012);
 const shaker = (d, a, f) => peak(edges(expEnv(biquad(noise(len(d * 1.3)), 'hp', f), d, a), 0.001));
 
@@ -135,8 +92,11 @@ export const DEFS = {
   padGlass: () => pad((h) => (h === 1 ? 1 : h === 2 ? 0.55 : h === 3 ? 0.16 : h === 4 ? 0.3 : h === 8 ? 0.1 : 0.03 / h), 9, 18),
   padDark: () => pad((h) => Math.pow(h, -1.25) * (h % 2 ? 1 : 0.35), 26, 34),
   padChoir: () => pad((h, f) => Math.pow(h, -0.55) * formant(f, [[560, 170, 1], [980, 210, 0.62], [2500, 420, 0.2], [262, 120, 0.8]]), 22, 36),
+  ...EPIC,
 };
 
-const cache = new Map();
-export function put(name, d) { if (!cache.has(name)) cache.set(name, d); }
+const cache = new Map(), gone = new Set();
+export const ready = name => cache.has(name);
+export function drop(name) { cache.delete(name); gone.add(name); } // the audio buffer holds its own copy
+export function put(name, d) { if (!cache.has(name) && !gone.has(name)) cache.set(name, d); }
 export function data(name) { let d = cache.get(name); if (!d) { d = DEFS[name](); if (!Array.isArray(d)) d = [d]; cache.set(name, d); } return d; }

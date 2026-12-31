@@ -18,9 +18,9 @@ export function createRankPanel(ctx, modals) {
     const s = rank.state, key = [edit, wait, note, s.name, s.land, s.sent].join('|'); if (key === meKey) return; meKey = key;
     const typed = me.querySelector('input')?.value, picked = me.querySelector('select')?.value; me.textContent = ''; if (out) out.hidden = !s.name;
     if (edit) {
-      const f = el('form', 'rk-me'), l = el('label', '', 'Sıralamadaki ismin<small>Kayıt yok, istediğin zaman değiştirirsin. Herkes görür, gerçek adını yazma.</small>'), i = el('input', 'rk-in');
+      const f = el('form', 'rk-me'), l = el('label', '', 'Sıralamadaki ismin<small>Üyelik yok, ismini istediğin zaman değiştirirsin. Herkes görür, gerçek adını yazma.</small>'), i = el('input', 'rk-in');
       i.id = l.htmlFor = 'rk-name'; i.type = 'text'; i.maxLength = NAME_MAX; i.placeholder = 'Örnek: Lav Ustası'; i.autocomplete = 'off'; i.spellcheck = false; i.enterKeyHint = 'done'; i.value = typed ?? s.name; i.disabled = wait;
-      const c = el('select', 'rk-in rk-land'); c.setAttribute('aria-label', 'Ülken'); c.disabled = wait; c.append(new Option('Ülke gösterme', ''));
+      const c = el('select', 'rk-in rk-land'); c.setAttribute('aria-label', 'Ülken'); c.disabled = wait; c.append(new Option('Ülkemi gösterme', ''));
       for (const [k, v] of COUNTRIES.map((k) => [k, landName(k)]).sort((x, y) => x[1].localeCompare(y[1], LANG))) c.append(new Option(v, k)); c.value = picked ?? s.land;
       const go = el('button', 'btn go', `<span>${wait ? 'Gönderiliyor' : s.name ? 'Değiştir' : 'Sıralamaya gir'}</span>`); go.type = 'submit'; go.disabled = wait;
       const m = el('p', 'rk-msg'); m.setAttribute('role', 'alert'); txt(m, note);
@@ -29,7 +29,7 @@ export function createRankPanel(ctx, modals) {
       me.append(f); return;
     }
     const b = el('div', 'rk-me'), n = el('div', 'rk-n'), sub = el('small');
-    n.append(document.createTextNode(s.land ? `${s.name}, ${landName(s.land)}` : s.name), sub); txt(sub, s.sent === 'fail' ? 'Skorun gönderilemedi, yeniden denenecek' : s.sent === 'sending' ? 'Skorun gönderiliyor' : 'Skorun oynadıkça güncellenir');
+    n.append(document.createTextNode(s.land ? `${s.name}, ${landName(s.land)}` : s.name), sub); txt(sub, s.sent === 'fail' ? 'Skorun gitmedi, birazdan yine deneyeceğiz' : s.sent === 'sending' ? 'Skorun gönderiliyor' : 'Skorun oynadıkça güncellenir');
     b.append(n, btn('Değiştir', 'ghost', () => { edit = true; note = ''; drawMe(); me.querySelector('input')?.focus(); })); if (note) { const m = el('p', 'rk-msg'); txt(m, note); b.append(m); }
     me.append(b);
   }
@@ -43,7 +43,7 @@ export function createRankPanel(ctx, modals) {
     if (d.rows.length) {
       const o = el('ol', 'rk'); d.rows.forEach((r, i) => o.append(row(r, i + 1))); list.append(o);
       if (d.mine && d.mine.place > d.rows.length) { const own = el('ol', 'rk rk-own'); own.append(row(d.mine.row, d.mine.place)); list.append(own); }
-      if (s.status === 'stale') list.append(el('p', 'note', 'Bağlantı kurulamadı, son bilinen liste görünüyor.'));
+      if (s.status === 'stale') list.append(el('p', 'note', 'Bağlanamadık. Bu, elimizdeki son liste.'));
       return;
     }
     const q = el('div', 'rk-st'); q.setAttribute('role', 'status');
@@ -57,7 +57,7 @@ export function createRankPanel(ctx, modals) {
     const tb = TABS.map(([id, l]) => { const x = el('button', '', l); x.setAttribute('role', 'radio'); x.addEventListener('click', () => { ctx.click(); tab = id; mark(); drawList(); }); seg.append(x); return x; });
     const mark = () => tb.forEach((x, i) => { x.classList.toggle('on', TABS[i][0] === tab); x.setAttribute('aria-checked', TABS[i][0] === tab); });
     mark(); landB = el('button', 'rk-out rk-fl'); landB.addEventListener('click', () => { ctx.click(); mineOnly = !mineOnly; drawList(); }); b.append(me, seg, landB, list);
-    out = el('button', 'rk-out', 'Sıralamadan çık'); out.addEventListener('click', async () => { ctx.click(); out.disabled = true; const ok = await rank.leave(); out.disabled = false; if (ok) { edit = true; note = ''; } else note = 'Çıkış gönderilemedi, tekrar dene.'; drawMe(); drawList(); }); b.append(out);
+    out = el('button', 'rk-out', 'Sıralamadan çık'); out.addEventListener('click', async () => { ctx.click(); out.disabled = true; const ok = await rank.leave(); out.disabled = false; if (ok) { edit = true; note = ''; } else note = 'Sıralamadan çıkamadın, tekrar dene.'; drawMe(); drawList(); }); b.append(out);
     drawMe(); drawList(); rank.submit(true); rank.refresh();
   }, update() { if (drawn !== rank.state.version) { drawn = rank.state.version; drawMe(); drawList(); } } });
 }

@@ -26,6 +26,9 @@ const RAW = {
   gold: `<circle cx="24" cy="24" r="19" fill="#ffc83a"/><circle cx="24" cy="24" r="13.500" fill="#ffe27a"/><path d="M17 20l5 5M22 20l-5 5M28 19c5-4 9 1 5 5l-5 5h8" fill="none" stroke="#8a4a08" stroke-width="3.200"/>`,
   breeze: `<path d="M5 17h23c8 0 8-11 1-11-4 0-5 3-5 5M5 25h33c8 0 8 12 0 12-4 0-5-3-5-5M5 33h17c6 0 6 9 0 9-3 0-4-2-4-4" fill="none" stroke-width="7.500"/><path d="M5 17h23c8 0 8-11 1-11-4 0-5 3-5 5M5 25h33c8 0 8 12 0 12-4 0-5-3-5-5M5 33h17c6 0 6 9 0 9-3 0-4-2-4-4" fill="none" stroke="#9fefff" stroke-width="3.800"/>`,
   turbo: bot(12, 9, 1.25) + `<path d="M3 20h8M1 28h9M4 36h7" fill="none" stroke-width="6.500"/><path d="M3 20h8M1 28h9M4 36h7" fill="none" stroke="#ffd23f" stroke-width="3"/>`,
+  evolve: `<path d="M24 3l15 14h-8v7H17v-7H9z" fill="#ffd23f"/><path d="M24 3v21h-7v-7H9z" fill="#fff0a6" ${n}/><path d="M24 3l15 14h-8v7H17v-7H9z" fill="none"/><path d="M6 27h36c0 11-7 18-18 18S6 38 6 27z" fill="#c9d3ea"/><path d="M10 31c1 6 5 10 11 11-5-3-7-6-7.500-11z" fill="#fff" ${n}/><rect x="4" y="24.500" width="40" height="6.500" rx="3.200" fill="#ff7a2e"/>`,
+  tornado: `<path d="M5 8c0-6 38-6 38 0 0 4-6 6-6 9s2 4-1 7-4 3-5 6 0 4-3 6-2 5-4 8c-3-3-6-6-6-10 0-3-2-4-3-7s-1-5-4-8-6-7-6-11z" fill="#ff7a1c"/><path d="M8 9c6 4 24 4 32 0M12 18c6 3 17 3 24 0M17 27c4 2 9 2 14 0M20 35c2 1 5 1 7 0" fill="none" stroke="#fff0a6" stroke-width="3.400"/>`,
+  phoenix: `<path d="M24 14c2-6 8-6 9-3l4 2-4 2c0 4-2 6-4 8 6-1 13-6 16-13 2 12-5 21-14 23l5 6-7-2-1 8-4-7-4 7-1-8-7 2 5-6C8 31 1 22 3 10c3 7 10 12 16 13-2-3 1-7 5-9z" fill="#ff6a1c"/><path d="M24 20c2 4 6 6 5 11-1 4-4 5-5 8-1-3-4-4-5-8-1-5 3-7 5-11z" fill="#ffd95a" ${n}/><circle cx="30" cy="12" r="1.600" fill="#1b0917" ${n}/>`,
   gear: `<path d="M20 4h8l1.5 6 4 1.7L39 8.5l5 6.5-3.5 4.5.5 4.5 5 3-3 8-6-.5-3.5 3-.5 6h-8l-2-6-4-1.7-5.5 3.2-5-6.5 3.5-5-.5-4-5-3 3-8 6 .5 3.5-3z" fill="#d5cde8"/><circle cx="24" cy="24" r="7.5" fill="#2a1630"/>`,
   pause: `<rect x="11" y="8" width="10" height="32" rx="3.5" fill="#fff1dc"/><rect x="27" y="8" width="10" height="32" rx="3.5" fill="#fff1dc"/>`,
   play: `<path d="M14 8.5c0-2 2-3 3.8-2L39 21.5c2 1.2 2 3.8 0 5L17.8 41.5c-1.8 1-3.8 0-3.8-2z" fill="#fff6dc"/>`,
@@ -59,6 +62,7 @@ const RAW = {
 };
 export const ICONS = {};
 for (const k in RAW) ICONS[k] = wrap(RAW[k]);
+ICONS.anka = ICONS.phoenix;
 export const icon = (k) => ICONS[k] || ICONS.gem;
 
 // Anger face: three moods stacked, css shows one.
