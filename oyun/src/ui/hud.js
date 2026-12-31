@@ -116,7 +116,7 @@ export function createHud(ctx, parent, open, juice) {
     }
   }
 
-  let shown = null, shownU = 0, moneyT = 0, lastMoney = 0, spent = 0, spentT = 0, formI = -2, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
+  let shown = null, shownU = 0, moneyT = 0, lastMoney = 0, spent = 0, spentT = 0, formI = -2, formR = 0, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
   const mutIc = mut.querySelector('.mu-ic'), mutL = mut.querySelector('.c-l');
 
   function updMoney(s, dt) {
@@ -151,7 +151,7 @@ export function createHud(ctx, parent, open, juice) {
     const z = zerosLg(s.lgEarned || 0); cls(money, 'z', z >= 6); txt(mZ, `${count(z)} sıfır`);
     if (autoOn !== !!s.settings.auto) { autoOn = !!s.settings.auto; cls(auto, 'on', autoOn); attr(auto, 'aria-checked', autoOn); }
     cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
-    if (formI !== (s.form ?? -1) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); cls(ctx.root, 'has-form', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI); pop(fmB, 1.25); } }
+    if (formI !== (s.form ?? -1) || formR !== (s.rank | 0) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; formR = s.rank | 0; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); cls(ctx.root, 'has-form', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI, formR); pop(fmB, 1.25); } }
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
     txt(essB, essence(s.essence || 0));
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));

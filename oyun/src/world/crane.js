@@ -3,7 +3,9 @@ import { clamp, damp, ss } from './util.js';
 import { U } from './lit.js';
 import { POS } from '../config.js';
 import { Y as Y0, YD as YD0, DK as DK0, ST, IR as IR0, RED, glow } from './palette.js';
-import { Kit, S, FORMS, formJob, formMaterial, formUniforms, glowMaterial } from './forms.js';
+import { Kit, S, formMaterial, formUniforms, glowMaterial } from './forms.js';
+import { formOf, formJob, keyOf, formAt } from './formgen.js';
+import { lookOf } from '../evrim.js';
 
 const L1 = 8.6, L2 = 7.8, TAU = Math.PI * 2, CHARGE = .5, LAND = 1.45, TIME = 1.6;
 const Y = { ...Y0, id: S.paint }, YD = { ...YD0, id: S.paint }, DK = { ...DK0, id: S.dark }, IR = { ...IR0, id: S.dark };
@@ -43,21 +45,23 @@ export function createCrane(scene, terrain) {
 
   // ---------- what a form brings along ----------
   const bucket = new T.Group(); bucket.position.set(0, 4.7, 0); scene.add(bucket);
-  const jobs = FORMS.map((_, i) => ({ job: null, out: null })), done = (i) => jobs[i].out, start = (i) => { const j = jobs[i]; if (!j.out && !j.job) j.job = formJob(i); return j; };
+  // a look is known by its key (form and rank, see formgen.js). Only the one worn, the one before and the next one are kept
+  const jobs = new Map(), done = (i) => jobs.get(i)?.out, start = (i) => { let j = jobs.get(i); if (!j) jobs.set(i, j = { job: formJob(i), out: null }); return j; };
+  const tidy = (...keep) => { for (const [i, j] of jobs) if (!keep.includes(i)) { if (j.out) for (const g of [j.out.body, j.out.cable, j.out.mast, j.out.boom, j.out.light]) g?.dispose(); jobs.delete(i); } };
   const work = (i, ms) => { const j = start(i), t = performance.now(); while (j.job && performance.now() - t < ms) if (j.job.next()) { j.out = j.job.out; j.job = null; } return j.out; };
   const need = (i) => work(i, Infinity), none = new T.BufferGeometry(); for (const [a, s] of [['position', 3], ['normal', 3], ['color', 3], ['aMat', 4], ['aPart', 4]]) none.setAttribute(a, new T.BufferAttribute(new Float32Array(3 * s), s));
   const first = need(0), body = mesh(first.body, steel, bucket), rope = mesh(first.cable, mat, scene, false), coat = mesh(none, dress), wear = mesh(none, dress, head), shine = new T.Mesh(first.light, light); coat.position.set(MX, 0, MZ);
   for (const o of [body, rope, shine]) o.frustumCulled = false; shine.renderOrder = 6; shine.visible = coat.visible = wear.visible = false; bucket.add(shine); let coatG = null, wearG = null;
   const dressUp = (i) => { const o = need(i); coatG = o.mast || null; wearG = o.boom || null; if (coatG) coat.geometry = coatG; if (wearG) wear.geometry = wearG; rope.geometry = o.cable; };
-  const cc = new T.Color(), paint = (i, a, d, k) => { const p = FORMS[i].paint; if (p) { cc.set(p.a); a.value.set(cc.r, cc.g, cc.b, 1); cc.set(p.d); d.value.set(cc.r, cc.g, cc.b, 1); k.value = p.k; if (k === uC.uPk) uC.uPm.value.set(p.r, p.m); } else { a.value.w = d.value.w = 0; k.value = 0; } };
-  const shape = (i) => { const o = need(i); body.geometry = o.body; shine.geometry = o.light; lit = o.lit; uB.uGlow.value.set(FORMS[i].glow); uB.uGlow2.value.set(FORMS[i].glow2); };
-  let form = 0, goal = 0, lit = false, tt = -1, stage = 0, calm = false, spinT = 0, spinK = 0, yaw = 0, yv = 0, rate = 1, lift = 0;
-  const wearAll = (i) => { shape(i); dressUp(i); paint(i, uC.uPa, uC.uPd, uC.uPk); paint(i, uC.uPa0, uC.uPd0, uC.uPk0); uC.uGlow.value.set(FORMS[i].glow); uC.uGlow2.value.set(FORMS[i].glow2); uB.uMorph.value = uA.uMorph.value = 1; uC.uWave.value = 2; uB.uWhite.value = uFlash.value = 0; uIn.value = 1; form = goal = i; tt = -1; };
+  const cc = new T.Color(), paint = (i, a, d, k) => { const p = formOf(i).paint; if (p) { cc.set(p.a); a.value.set(cc.r, cc.g, cc.b, 1); cc.set(p.d); d.value.set(cc.r, cc.g, cc.b, 1); k.value = p.k; if (k === uC.uPk) uC.uPm.value.set(p.r, p.m); } else { a.value.w = d.value.w = 0; k.value = 0; } };
+  let tall = false; const shape = (i) => { const o = need(i); tall = lookOf(formAt(i)).shape > 7; body.geometry = o.body; shine.geometry = o.light; lit = o.lit; uB.uGlow.value.set(formOf(i).glow); uB.uGlow2.value.set(formOf(i).glow2); };
+  let form = 0, goal = 0, ahead = 10, idle = 0, lit = false, tt = -1, stage = 0, calm = false, dance = 0, spinT = 0, spinK = 0, yaw = 0, yv = 0, rate = 1, lift = 0;
+  const wearAll = (i) => { shape(i); dressUp(i); paint(i, uC.uPa, uC.uPd, uC.uPk); paint(i, uC.uPa0, uC.uPd0, uC.uPk0); uC.uGlow.value.set(formOf(i).glow); uC.uGlow2.value.set(formOf(i).glow2); uB.uMorph.value = uA.uMorph.value = 1; uC.uWave.value = 2; uB.uWhite.value = uFlash.value = 0; uIn.value = 1; tidy(i, form, ahead); form = goal = i; tt = -1; };
   wearAll(0);
 
   // one transformation: light climbs the mast and runs down the boom, the old shell opens white-hot, the new one locks in piece by piece
   function morph(dt) {
-    tt += dt; const e = clamp(tt / CHARGE), F = FORMS[goal];
+    tt += dt; const e = clamp(tt / CHARGE), F = formOf(goal);
     if (stage === 0) {
       uC.uWave.value = -.12 + e * 1.3; uB.uWhite.value = e * e; uIn.value = 1 - ss(.5, 1, e) * .6; uA.uMorph.value = 1 - e * 1.6;
       if (e > .55 && coat.userData.f !== goal) { coat.userData.f = goal; dressUp(goal); uC.uGlow.value.set(F.glow); uC.uGlow2.value.set(F.glow2); uA.uMorph.value = 0; }
@@ -68,17 +72,26 @@ export function createCrane(scene, terrain) {
     if (tt >= TIME) { const f = goal; wearAll(f); }
     return stage === 0 ? e : 0;
   }
-  function setForm(i, instant) {
-    i = clamp(Math.round(+i || 0), 0, FORMS.length - 1); if (tt >= 0) { if (i === goal && !instant) return; wearAll(goal); } if (i === form && tt < 0) return;
-    if (instant) { need(i); wearAll(i); coat.userData.f = i; ahead = Math.min(FORMS.length - 1, i + 1); return; }
-    start(i); goal = i; tt = 0; stage = 0; paint(i, uC.uPa, uC.uPd, uC.uPk); uC.uWave.value = -.12;
+  // how the scoop moves while it changes, u = 0..1: every form has its own way of being born
+  const go = { x: 0, y: 0, z: 0, k: 1, rx: 0, ry: 0, rz: 0 };
+  function moveIn(u, load) {
+    go.x = go.y = go.z = go.rx = go.ry = go.rz = 0; go.k = 1; if (!dance || u <= 0 || u >= 1) return; const h = Math.sin(Math.PI * u), late = clamp((u - CHARGE / TIME) / (1 - CHARGE / TIME));
+    if (dance === 1) go.y = 1.5 * ss(0, .3, u) * (1 - ss(.42, .62, u)) - .35 * Math.sin(Math.PI * clamp((u - .6) / .3)); // jumps up, slams down
+    else if (dance === 2) { go.k = 1 - .5 * load * load + .22 * Math.sin(Math.PI * late) * (1 - late); go.ry = 6 * h * h * u; } // folds itself up and springs open
+    else if (dance === 3) { go.x = Math.sin(u * TAU * 2) * .95 * h; go.z = (Math.cos(u * TAU * 2) - 1) * .5 * h; go.rz = -go.x * .28; } // circles like a planet
+    else if (dance === 4) { go.rz = Math.sin(u * TAU * 3) * .5 * h; go.rx = Math.cos(u * TAU * 3) * .22 * h; go.y = .5 * h; } // dances from side to side
+    else if (dance === 5) { go.y = -.7 * ss(0, .28, u) * (1 - ss(.31, .4, u)) + 1.25 * Math.sin(Math.PI * late) * (1 - late * .5); go.ry = TAU * 2 * ss(.31, 1, u); } // crouches, then takes off with two turns
   }
-  let ahead = 1, idle = 0;
+  function setForm(n, instant, rank = 0) {
+    const i = keyOf(Math.max(0, Math.round(+n || 0)), rank); if (tt >= 0) { if (i === goal && !instant) return; wearAll(goal); } if (i === form && tt < 0) return;
+    if (instant) { need(i); wearAll(i); coat.userData.f = i; return; }
+    start(i); goal = i; dance = calm ? 0 : lookOf(formAt(i)).dance; tt = 0; stage = 0; paint(i, uC.uPa, uC.uPd, uC.uPk); uC.uWave.value = -.12;
+  }
 
   const st0 = { ang: 0, rad: 8, open: 0, heat: 0, stun: 0, sx: 0, sz: 0, init: false, k: 1, kv: 0, ks: 1 }, v = new T.Vector3(), q = new T.Vector3(), up = new T.Vector3(0, 1, 0), tgt = { x: 0, y: 4.7, z: 0, sx: 0, sz: 0, heat: 0, stunned: false, open: 0 };
   return {
-    bucket, head, FORMS: FORMS.length, setForm, get form() { return goal; }, get changing() { return tt >= 0; },
-    prepare(i) { i = clamp(i | 0, 0, FORMS.length - 1); ahead = i; return !!done(i); }, // built in slices while the game runs
+    bucket, head, setForm, get form() { return formAt(goal); }, get changing() { return tt >= 0; },
+    prepare(n, rank = 0) { ahead = keyOf(Math.max(0, n | 0), rank); return !!done(ahead); }, // built in slices while the game runs
     spin(k) { spinT = clamp(+k || 0); }, setCalm(on) { calm = !!on; },
     set(s) { tgt.x = s.x; tgt.y = s.y; tgt.z = s.z; tgt.sx = s.sway ? s.sway.x : 0; tgt.sz = s.sway ? s.sway.z : 0; tgt.heat = s.heat || 0; tgt.stunned = !!s.stunned; tgt.open = s.open || 0; },
     setScale(k) { st0.k = clamp(k, .5, 2); },
@@ -88,18 +101,18 @@ export function createCrane(scene, terrain) {
       if (!st0.init) { st0.init = true; st0.ang = an; st0.rad = ra; st0.ks = st0.k; }
       let da = an - st0.ang; da -= Math.round(da / TAU) * TAU; st0.ang += da * (1 - Math.exp(-13 * dt)); st0.rad = damp(st0.rad, ra, 15, dt);
       if (tt >= 0 && !done(goal)) work(goal, tt < CHARGE - .05 ? 4 : Infinity); else if (!done(ahead) && (idle += dt) > 1) work(ahead, .8);
-      const load = tt >= 0 ? morph(dt) : 0; spinK = damp(spinK, spinT, spinT > spinK ? 3.5 : 6, dt);
+      const load = tt >= 0 ? morph(dt) : 0; moveIn(tt >= 0 ? tt / TIME : 0, load); spinK = damp(spinK, spinT, spinT > spinK ? 3.5 : 6, dt);
       // spinning: full speed under the tornado, then on to the next whole turn so the form faces the player again
       const want = calm ? spinT * 3 : spinT * 13 + load * load * 9; if (want > .05 || yv > 4) { yv = damp(yv, want, want > yv ? 3.5 : 2.6, dt); yaw += yv * dt; } else if (yaw) { yv = 0; const to = Math.ceil(yaw / TAU - .03) * TAU; yaw = damp(yaw, to, 5, dt); if (Math.abs(to - yaw) < .003) yaw = 0; } if (yaw > 60 * TAU) yaw -= 60 * TAU;
       rate = damp(rate, 1 + spinK * 5 + load * 6 + (stage === 1 && tt >= 0 ? 2 : 0), 6, dt); uB.uSp.value = (uB.uSp.value + dt * rate) % (TAU * 200);
       uB.uBloom.value = Math.max(spinK, load * (calm ? .3 : .9));
       st0.kv += ((st0.k * (1 - load * .1) - st0.ks) * 160 - st0.kv * 14) * dt; st0.ks += st0.kv * dt;
       st0.heat = damp(st0.heat, tgt.heat, 10, dt); st0.stun = damp(st0.stun, tgt.stunned ? 1 : 0, 9, dt); st0.open = damp(st0.open, tgt.open, 14, dt);
-      const jx = st0.stun * Math.sin(t * 47) * .03 + (calm ? 0 : load * load * Math.sin(t * 71) * .05); bucket.position.set(tgt.x + jx, tgt.y, tgt.z); bucket.scale.setScalar(st0.ks);
-      bucket.rotation.set(clamp(-tgt.sz, -.6, .6), yaw, clamp(tgt.sx, -.6, .6) + jx); uB.uOpen.value = st0.open;
+      const jx = st0.stun * Math.sin(t * 47) * .03 + (calm ? 0 : load * load * Math.sin(t * 71) * .05); bucket.position.set(tgt.x + jx + go.x, tgt.y + go.y, tgt.z + go.z); bucket.scale.setScalar(st0.ks * go.k);
+      bucket.rotation.set(clamp(-tgt.sz, -.6, .6) + go.rx, yaw + go.ry, clamp(tgt.sx, -.6, .6) + jx + go.rz); uB.uOpen.value = st0.open;
       uB.uHeat.value = Math.max(st0.heat, st0.stun * .85); uB.uHot2.value = st0.stun * (.5 + .5 * Math.sin(t * 16)) * .5;
       // the head climbs out of the mast when the scoop and its gear would reach the boom
-      const top = Math.max(0, tgt.y + (2.85 + (goal > 7 ? .7 : .3)) * st0.ks + .35 - (TOP - .5)); lift = damp(lift, Math.min(top, 5), 9, dt); const H = TOP + lift; head.position.y = H;
+      const top = Math.max(0, tgt.y + (2.85 + (tall ? .7 : .3)) * st0.ks + .35 - (TOP - .5)); lift = damp(lift, Math.min(top, 5), 9, dt); const H = TOP + lift; head.position.y = H;
       head.rotation.y = st0.ang; trolley.position.x = st0.rad; const ext = clamp((st0.rad + 1 - L1) / (2 * (L2 - 1)), 0, 1); sec[0].position.x = L1 - L2 + ext * (L2 - 1) + .02; sec[1].position.x = sec[0].position.x + ext * (L2 - 1) + .04;
       v.set(0, 2.85, 0).multiplyScalar(st0.ks).applyEuler(bucket.rotation).add(bucket.position); q.set(MX + Math.cos(st0.ang) * st0.rad, H - .5, MZ - Math.sin(st0.ang) * st0.rad).sub(v); const l = q.length(); rope.position.copy(v); uC.uLen.value = l; rope.quaternion.setFromUnitVectors(up, q.multiplyScalar(1 / l));
       shine.visible = lit && uIn.value > .004 || uFlash.value > .004; coat.visible = !!coatG && uA.uMorph.value > 0; wear.visible = !!wearG && uA.uMorph.value > 0;
