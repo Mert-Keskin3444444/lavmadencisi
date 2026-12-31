@@ -7,6 +7,8 @@ import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX, STAR, layerAt, lgPrice, lgS
 import { LAWS, universeName } from '../../../oyun/src/adlar.js';
 import { nodeOf, ringIds, treeFx } from '../../../oyun/src/magma.js';
 import { unit } from '../../../oyun/src/numbers.js';
+import { MASTERY, reachOf, payOf, gainText, addText } from '../../../oyun/src/ustalik.js';
+import { ULT } from '../../../oyun/src/power.js';
 import { sanitize, blankSave, SAVE_KEY } from '../../../oyun/src/save.js';
 import { stubs, stubUI, mulberry } from './stubs.js';
 import { realField } from './realfield.js';
@@ -367,5 +369,41 @@ test('two universes later: numbers past a double, dust adds up, laws change', ()
   for (let k = 1; k <= 3; k++) {
     g.game.actions.supernova(); g.until(() => g.S.nova.picks, 20); for (const p of g.S.nova.picks) for (const l of p.laws) assert.ok(!last.includes(l.id), 'never the same law twice in a row'); g.game.actions.universe(k % 3); last = g.S.nova.laws.map(l => l.id); assert.equal(g.S.nova.n, k); g.run(2); finite(g.S); assert.ok(g.S.nova.dust > 100);
     const s = g.game.getSnapshot(), to = g.S.nova.at - 1; assert.ok(to > s.bestLayer); g = make({ save: { ...s, layer: to, bestLayer: to, up: DEEP.up, nova: { ...s.nova, best: to, lg: 9000 + k * 100 } } }); assert.equal(g.S.nova.open, true); assert.ok(g.S.nova.gain > 0.2, `${g.S.nova.gain}`);
+  }
+});
+
+// ---------- the abilities grow with use ----------
+const USED = n => ({ frosts: n, magnets: n, dynamites: n, ults: n, deliveries: 900 });
+test('abilities: a star for use, without an end; the reach levels off, the pay does not', () => {
+  for (const id in MASTERY) {
+    for (let n = 0, k = 0, p = -1; n < 900; n++) { const a = reachOf(id, n), b = payOf(n); assert.ok(a >= k && a <= 1 + MASTERY[id].reach && b > p && Number.isFinite(b), `${id} ${n}`); k = a; p = b; }
+    for (const n of [1, 2, 9, 40, 899]) for (const s of [gainText(id, n, 7), addText(id, n)]) assert.doesNotMatch(s, /NaN|undefined|Infinity|∞/, s);
+  }
+  const g = make({ save: rich({ layer: 3, bestLayer: 3 }) }), all = [...Object.values(g.S.skills), g.S.ult]; for (const s of all) { assert.equal(s.star, 0); assert.equal(s.gain, ''); assert.ok(s.more && s.goal >= 1); }
+  const old = make({ save: rich({ layer: 3, bestLayer: 3, life: USED(700) }) }); for (const s of [...Object.values(old.S.skills), old.S.ult]) { assert.ok(s.star >= 5, `${s.star}`); assert.equal(s.have, 700); assert.equal(s.goal, 1000); assert.ok(s.gain); }
+  old.run(3); assert.ok(!old.log.some?.(q => String(q[0] ?? q).includes('mastery')), 'no show for what an old save has already earned'); assert.deepEqual(sanitize(old.game.getSnapshot()).life.frosts, 700);
+});
+
+test('abilities: what the stars do', () => {
+  const at = n => { const g = make({ save: rich({ layer: 2, bestLayer: 2, money: 0, life: USED(n) }) }); g.calm(); g.run(0.1); return g; };
+  const lasts = (id, n) => { const g = at(n); g.goTo(POS.hopper.x, POS.hopper.z); assert.ok(g.game.actions.skill(id)); g.run(DT); let t = DT; while (g.S.skills[id].active > 0 && t < 30) { assert.ok(g.S.skills[id].active <= 1); g.run(DT); t += DT; } return t; };
+  for (const [id, sec] of [['frost', 7], ['magnet', 6]]) { near(lasts(id, 0), sec, 0.1, id); const g = at(5000); near(lasts(id, 5000), sec * reachOf(id, g.S.skills[id].star), 0.1, id); }
+  const pay = (n, id) => { const g = at(n); if (id === 'magnet') { g.goTo(POS.field.cx, POS.field.cz); g.game.actions.skill('magnet'); g.run(2.5); } else g.digTo(0.6); if (id === 'frost') g.game.actions.skill('frost'); g.G.vein.on = false; const u = g.S.load, m = g.S.money + g.G.pending(); g.unload(); return (g.S.money + g.G.pending() - m) / u / g.G.D.value; };
+  for (const id of ['frost', 'magnet']) { const g = at(5000), k = 10 ** payOf(g.S.skills[id].star); near(pay(5000, id) / pay(0, id), k, k * 0.06, id); }
+  const boom = n => { const g = at(n); g.goTo(POS.field.cx, POS.field.cz); const r = g.st.field.remaining, m = g.S.money; g.G.vein.on = false; g.game.actions.skill('dynamite'); g.run(0.95); const dug = r - g.st.field.remaining; g.run(5); return [dug, (g.S.money - m) / dug / g.G.D.value]; };
+  const [a, p] = boom(0), [b, q] = boom(5000), n = at(5000).S.skills.dynamite.star; assert.ok(b > a * 1.4 && b <= 0.17, `${a} ${b}`); near(q / p, 10 ** payOf(n), 10 ** payOf(n) * 0.05, 'dynamite pays');
+});
+
+test('abilities: a new star has its show once', () => {
+  const seen = [], g = make({ save: rich({ layer: 3, bestLayer: 3, life: { ...USED(39), magnets: 9 } }) }); g.ui.mastery = o => seen.push(o); g.run(2); assert.equal(seen.length, 0);
+  assert.ok(g.game.actions.skill('frost')); g.G.refresh(); g.run(3); assert.equal(seen.length, 1); assert.equal(seen[0].id, 'frost'); assert.equal(seen[0].star, g.S.skills.frost.star); assert.ok(seen[0].name && seen[0].text); assert.equal(g.S.skills.frost.have, 40);
+  assert.ok(g.game.actions.skill('magnet')); g.run(3); assert.deepEqual(seen.map(o => o.id), ['frost', 'magnet']); g.run(3); assert.equal(seen.length, 2);
+});
+
+test('the tornado never clears new ground in one go, however deep and however often it was used', () => {
+  for (const [layer, n] of [[240, 0], [1000, 40], [5000, 1e6]]) {
+    const up = Object.fromEntries(Object.entries({ scoop: 17, crane: 11.2, armor: 13.5, robots: 4, belt: 14, refinery: 14, storm: 5.8 }).map(([k, v]) => [k, Math.round(v * layer)]));
+    const g = make({ save: { ...DEEP, layer, bestLayer: layer, vent: layer - 5, up, life: { ...DEEP.life, ...USED(n) } } }); g.run(0.5); g.S.ult.k = 1; g.goTo(POS.field.cx, POS.field.cz); const r = g.st.field.remaining; assert.ok(g.game.actions.ult()); g.until(() => !g.S.ult.on, 15);
+    const took = r - g.st.field.remaining; assert.ok(took < ULT.share * reachOf('ult', 99) + 0.14, `layer ${layer}: ${took}`); assert.ok(g.S.ult.n > 30, `its force still counts: ${g.S.ult.n}`); finite(g.S);
   }
 });

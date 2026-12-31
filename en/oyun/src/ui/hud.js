@@ -70,6 +70,7 @@ export function createHud(ctx, parent, open, juice) {
   }
 
   const orb = createOrb(ctx, juice); skills.append(orb.b);
+  for (const id in sk) ctx.mastery.tag(id, sk[id].b); ctx.mastery.tag('ult', orb.b);
 
   const cards = createCards(ctx, juice, { shake, pop }), { modes, cards: cd } = cards;
 
@@ -187,6 +188,7 @@ cls(nov, 'show', !!s.nova?.open);     let eT = essence(s.essence || 0); if (!ctx
   }
 
   function updSkills(s) {
+    ctx.mastery.update(s);
     for (const id in sk) {
       const k = sk[id], st = s.skills?.[id];
       if (!st) continue;
