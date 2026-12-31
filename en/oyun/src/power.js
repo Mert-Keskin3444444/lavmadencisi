@@ -5,7 +5,7 @@ import { EN } from './atlas.js';
 const t = (tr, en) => (EN ? en : tr), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const ULT = {
-  time: 9, loads: 8, form: 1.5, bite: 0.03, pay: 1.5, r: 3.2, y: 7.7, speed: 15, blast: 2, boss: 0.45, bossNova: 2, combo: 3,
+  time: 9, loads: 8, form: 1.5, bite: 0.03, most: 6, pay: 1.5, r: 3.2, y: 7.7, speed: 15, blast: 2, boss: 0.45, bossNova: 2, combo: 3,
   perfect: 0.018, streak: 0.002, full: 0.012, vein: 0.02, royal: 0.06, chest: 0.06, brave: 0.08, first: 2.2, auto: 0.4, from: 2,
 };
 export const BIRD = { first: 70, gap: [150, 240], time: 10.5, need: 3, sec: 15, tap: 5, boost: 3, from: 6 };
@@ -118,8 +118,8 @@ export function createPower(g) {
     if (L.ults <= 3) g.UI().banner(t('LAV HORTUMU!', 'LAVA TORNADO!'), t('Hortumu yığının üstünde gezdir', 'Steer the tornado over the pile'), 'win', 2.2);
     return true;
   }
-  // every form makes the storm stronger, and it always takes a bite out of the hill that can be seen, however many loads the hill has
-  const loads = () => Math.max(ULT.loads + ULT.form * state.form, ULT.bite * g.D.mass / g.D.lift / g.D.cap);
+  // every form makes the storm stronger, and it always takes a bite out of the hill that can be seen, as long as the scoop is not hopelessly small for the layer
+  const loads = () => { const b = ULT.loads + ULT.form * state.form; return clamp(ULT.bite * g.D.mass / g.D.lift / g.D.cap, b, b * ULT.most); };
   function stepUlt(dt) {
     u.ready = !u.on && u.k >= 1;
     if (!u.on || scene) return; // a scene in the middle of it (a guardian falls) holds the storm
