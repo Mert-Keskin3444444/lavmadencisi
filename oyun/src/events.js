@@ -19,7 +19,8 @@ export function createEvents(g) {
   const later = [];
   let rules = [], S = {}, layer = 0, hard = 0, age = 0, goal = goalOf(0), have = 0, stuckAt = null, boss = null, said = null, sayP = -1, count = false;
 
-  const has = id => rules.includes(id), over = () => Math.hypot(scoop.x - FLD.cx, scoop.z - FLD.cz) < 6.8;
+  // the laws of the universe may add a rule to every layer; a chest cannot be hidden and run away at once
+  const extra = id => !rules.includes(id) && g.W.rules.includes(id) && !(id === 'runner' && rules.includes('hidden')), has = id => rules.includes(id) || extra(id), over = () => Math.hypot(scoop.x - FLD.cx, scoop.z - FLD.cz) < 6.8;
   const dist = o => Math.hypot(scoop.x - o.x, scoop.z - o.z);
   const spot = (min = 0.2) => { const p = field.remaining > 0.02 ? field.randomPoint(min) || field.topPoint() : null; return p && Number.isFinite(p.x) && Number.isFinite(p.z) ? p : { x: FLD.cx + (rng() - 0.5) * 6, z: FLD.cz + (rng() - 0.5) * 5 }; };
   const after = (s, fn) => later.push({ t: s, fn });
@@ -164,7 +165,7 @@ export function createEvents(g) {
       const s = S.order ||= { t: 5, left: 0 }; s.t -= dt;
       if (s.left > 0) { say(t(`Sipariş: ${s.left} yük kaldı, ${Math.ceil(s.t)} sn`, `Order: ${s.left} to go, ${Math.ceil(s.t)}s`), s.t / s.max, s.t < 6 ? 'bad' : 'good', 5); if (s.t <= 0) { s.left = 0; s.t = every(9); g.toast(t('Sipariş kaçtı, yenisi yolda', 'Order missed, a new one is coming'), 'danger'); } } else if (s.t <= 0) { s.left = 3; s.max = s.t = 21 - 3 * hard; g.sfx('achievement', 0.5, 1.2); g.toast(t('Acil sipariş: 3 dolu yük teslim et', 'Rush order: deliver 3 full loads'), 'win'); } else say(t('Yeni sipariş bekleniyor', 'Waiting for a new order'));
     },
-    combo() { M.comboStep *= 3; M.comboTime *= 0.5; },
+    combo() { M.comboStep *= 3; if (g.W.comboTime === 1) M.comboTime *= 0.5; }, // where the law already halves it, a quarter would be over before the next load
     gas() { while (gases.filter(q => q.life === Infinity).length < 2) addGas(); },
     tired() { const s = S.tired ||= { spots: [] }; s.now = s.spots.some(p => dist(p) < 2.1); if (s.now) { M.dig *= 0.35; if (over()) say(t('Bu toprak yorgun, yer değiştir', 'This ground is tired, move on'), 0, 'bad', 3); } for (const p of s.spots) mark(p.x, p.z, 2, '#6b5a7a', 0.6); },
     ghost() { if (!ghosts.some(q => q.life === Infinity)) addGhost(); },
@@ -219,6 +220,7 @@ export function createEvents(g) {
       if (state.phase !== 'play') { view.boss.on = view.boss.on && (state.phase === 'done' || state.phase === 'cinematic'); view.lid = 0; later.length = 0; return; }
       age += dt; const wait = state.cleared; // a cleared layer keeps its rules, only the guardian does not come back
       for (const r of rules) { M.hand *= PAY[r] || 1; if (r !== 'boss') RUN[r](dt); }
+      for (const r of g.W.rules) if (extra(r)) RUN[r](dt);
       stepShared(dt); if (!wait || boss) stepBoss(dt);
       const G = state.goal; G.have = have; G.done = layer < COUNT ? relics.has(layer) : have >= goal.n; state.boss = boss && !boss.dead ? { name: boss.def.name, hp: clamp(boss.hp / boss.max, 0, 1), rage: raging } : null;
     },

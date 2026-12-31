@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, TUNE, fmt } from '../../../oyun/src/game.js';
-import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX, STAR, layerAt, lgPrice, lgSum, levelsFor, lgMass, pace, leap, PACE, NOVA, novaNeed, novaDust, novaQuick } from '../../../oyun/src/config.js';
+import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX, STAR, layerAt, lgPrice, lgSum, levelsFor, lgMass, pace, leap, PACE, NOVA, novaNeed, novaDust, novaQuick, LAW, lawsFit, lawFx as W } from '../../../oyun/src/config.js';
+import { LAWS } from '../../../oyun/src/adlar.js';
 import { nodeOf, ringIds, treeFx } from '../../../oyun/src/magma.js';
 import { unit } from '../../../oyun/src/numbers.js';
 import { sanitize, blankSave, SAVE_KEY } from '../../../oyun/src/save.js';
@@ -276,4 +277,88 @@ test('a Süpernova is always further on, pays for ever, and the way back stays s
   for (const n of [0, 1, 10, 1000, 1e6]) { const s = pace(0, 500, 500, 480, 480, n, 0.7); assert.ok(s > 0.2 && s <= PACE.par * PACE.high); assert.ok(novaQuick(n + 1) < novaQuick(n)); }
   // stardust feeds on the digits of a universe and lengthens the next one: together with the road it has to stay far below one digit for a digit
   assert.ok((novaDust(1000) - novaDust(0)) / 1000 * 6 < 0.2); assert.equal(novaDust(-5), 0);
+});
+
+// ---------- Süpernova ----------
+const DEEP = { layer: 60, bestLayer: 60, vent: 60, runs: 3, seen: true, form: 9, tut: 99, tree: { might: 40, 'r1.0': 5 }, essence: 500, up: { scoop: 300, crane: 200, armor: 400, robots: 90, belt: 250, refinery: 250 }, money: 1e60, runEarned: 1e60, relics: [0, 1, 2], life: { earned: 1e240, lgEarned: 240, deliveries: 900, dailies: 4 }, ach: ['first', 'deep50'] };
+const nova = (over = {}) => ({ n: 1, dust: 4, lg: 0, from: 60, best: 0, laws: ['windy', 'season'], pick: null, ...over });
+const inside = (laws, over = {}, o = {}) => make({ ...o, save: { ...DEEP, layer: 0, tree: {}, essence: 0, money: 1e6, runEarned: 0, vent: 0, nova: nova({ laws }), ...over } });
+const plainUniverse = (over, o) => { const g = inside(['windy', 'season'], over, o); return g; };
+
+test('an old save is in the first universe and loses nothing', () => {
+  const old = { ...blankSave(), ...DEEP }; delete old.nova; const s = sanitize(old); assert.equal(s.nova.n, 0); assert.equal(s.nova.best, 60); assert.equal(s.vent, 60); assert.equal(s.bestLayer, 60);
+  const g = make({ save: DEEP }), N = g.S.nova; assert.equal(N.n, 0); assert.equal(N.open, true, 'whoever is past layer 50 may go at once'); assert.equal(N.at, 50); near(N.gain, 0.02 * 240, 0.02, 'gain'); assert.equal(g.G.deep, 60); assert.equal(N.dust, 0); finite(g.S);
+  const young = make({ save: { layer: 40, bestLayer: 45, runs: 2, seen: true } }); assert.equal(young.S.nova.open, false); assert.equal(young.game.actions.supernova(), false); assert.equal(young.S.phase, 'play');
+  for (const bad of [5, 'x', [], { n: -3 }, { n: 2, laws: ['nope', 'web'], pick: [[1]] }, { n: 1, from: 1e12, best: 1e12, dust: NaN, lg: Infinity, laws: ['oneman', 'republic'] }]) { const q = sanitize({ ...old, nova: bad }); finite(q.nova); assert.ok(q.nova.best <= 60 && q.nova.from <= 60); const h = make({ save: { ...DEEP, nova: bad } }); h.run(1); finite(h.S); }
+});
+
+test('a Süpernova takes the universe and leaves what is for ever; the choice survives a reload', () => {
+  const g = make({ save: DEEP }), worth = g.G.D.lgWorth, form = g.S.form; assert.ok(g.S.tree['r1.0']); g.S.money = 1e60;
+  assert.equal(g.game.actions.supernova(), true); assert.equal(g.game.actions.supernova(), false, 'not twice'); g.until(() => g.S.nova.picks, 20);
+  const S = g.S, N = S.nova; assert.equal(S.phase, 'cinematic'); assert.equal(N.n, 1); assert.equal(S.layer, 0); assert.equal(S.money, 0); assert.equal(S.essence, 0); assert.equal(S.vent, 0); assert.deepEqual(Object.values(g.G.up).filter(Boolean), []); assert.deepEqual(Object.values(g.G.tree).filter(Boolean), []); assert.equal(S.tree['r1.0'], undefined, 'closed rings cannot be bought');
+  assert.equal(S.bestLayer, 60, 'the record of all universes stays'); assert.equal(g.G.deep, 0); assert.equal(S.form, form); assert.equal(g.G.ev.relics.size, 3); assert.ok(S.achievements.find(a => a.id === 'deep50').done); assert.ok(g.G.L.lgEarned >= 240); assert.equal(g.G.L.dailies, 4); assert.equal(S.runs, 3);
+  near(N.dust, 4.8, 0.05, 'stardust'); assert.ok(g.G.D.lgWorth > 4.8 && g.G.D.lgWorth < worth, 'the cards are gone, the dust pays');
+  assert.equal(N.picks.length, 3); const ids = N.picks.flatMap(p => p.laws.map(l => l.id)); assert.equal(new Set(ids).size, 6); for (const p of N.picks) assert.ok(lawsFit(p.laws[0].id, p.laws[1].id));
+  // the page is closed in the middle of the choice
+  const kept = JSON.parse(JSON.stringify(g.game.getSnapshot())); const h = make({ noStart: true }); h.game.load(kept); h.game.start(); h.run(1); assert.equal(h.S.phase, 'cinematic'); assert.deepEqual(h.S.nova.picks.flatMap(p => p.laws.map(l => l.id)), ids, 'the same three');
+  assert.equal(h.game.actions.universe(1), true); assert.equal(h.S.phase, 'play'); assert.equal(h.S.nova.picks, null); assert.deepEqual(h.S.nova.laws.map(l => l.id), ids.slice(2, 4)); assert.equal(h.game.actions.universe(0), false);
+  const again = make({ save: h.game.getSnapshot() }); assert.deepEqual(again.S.nova.laws.map(l => l.id), ids.slice(2, 4)); assert.equal(again.S.nova.n, 1); assert.equal(again.S.nova.at, 100); assert.equal(again.S.phase, 'play'); near(again.S.nova.dust, h.S.nova.dust, 1e-9);
+});
+
+test('the scene of the Süpernova is asked for, and its absence or silence does no harm', () => {
+  for (const mode of ['own', 'silent', 'none']) {
+    const g = make({ save: DEEP }), w = { ...g.st.world }; let asked = 0; const st = stubs({ rng: mulberry(4) }), world = new Proxy(st.world, { get: (t, k) => (k === 'nova' ? (mode === 'none' ? undefined : cb => { asked++; if (mode === 'own') cb(); }) : t[k]) });
+    const game = createGame({ ...st, world, rng: mulberry(9), headless: true }); game.load({ ...blankSave(), ...DEEP }); game.start(); game.actions.supernova();
+    for (let t = 0; t < 14; t += DT) { st.tick(DT); game.update(DT); } assert.equal(asked, mode === 'none' ? 0 : 1); assert.equal(game.state.nova.n, 1, mode); assert.equal(game.state.phase, 'play', mode); // without a window the first one is taken
+  }
+});
+
+test('the way down in a new universe is short, needs no armour, and new ground begins at the old record', () => {
+  const g = inside(['windy', 'season'], { bestLayer: 400, nova: nova({ from: 400 }) }); for (let i = 0; i < 100; i++) g.G.ev.relics.add(i);
+  assert.equal(g.S.nova.at, 425); g.G.refresh(); assert.equal(g.S.drop, 4); g.S.cleared = true; assert.equal(g.game.actions.nextLayer(), true); g.run(6); assert.equal(g.S.layer, 4); assert.equal(g.G.deep, 4); assert.equal(g.S.bestLayer, 400); assert.ok(g.S.upgrades.armor.level >= layerAt(4).armor);
+  const s = sanitize(g.game.getSnapshot()); assert.equal(s.nova.best, 4); assert.equal(s.bestLayer, 400);
+  // an eruption inside the universe: its own record counts, the earnings of the universe go on
+  const e = inside(['windy', 'season'], { layer: 30, bestLayer: 60, runEarned: 1e90, money: 1e5, nova: nova({ best: 30, lg: 80 }) }); assert.equal(e.game.actions.prestige(), true); e.run(12); assert.equal(e.S.vent, 30); near(e.G.nova.lg, 90, 0.01); assert.equal(e.S.nova.n, 1); assert.equal(e.S.nova.laws.length, 2, 'laws stay for the whole universe');
+});
+
+const pay = g => { g.calm(); g.G.chest.next = 9; g.digTo(0.7); const f = g.S.load / g.G.D.cap; g.unload(); return (g.S.money - 1e6 + g.G.pending()) / f; };
+const ratio = (laws, fn, over, o) => fn(inside(laws, over, o)) / fn(plainUniverse(over, o));
+test('every law does what its card says', () => {
+  assert.deepEqual(Object.keys(LAW).sort(), LAWS.map(l => l.id).sort(), 'each law has a text and an effect'); assert.deepEqual(inside(['slowmo', 'web']).S.nova.laws.map(l => l.id), ['slowmo', 'web']);
+  const other = 'season', D = g => g.G.D, crew = { up: { scoop: 60, crane: 50, robots: 30, belt: 60, refinery: 20 } }, calm = 0.75; // the universe it is compared with has the wind farm: -25% while no tornado is on
+  const R = (id, fn, want, over = {}, e = 0.03) => near(ratio([id, other], fn, over) / want, 1, e, id);
+  const solo = { up: { scoop: 5, crane: 5 } }; R('slowmo', pay, 3 / calm, solo); R('slowmo', pay, 3 / calm, crew); R('slowmo', g => D(g).speed, 0.65);
+  R('oneman', pay, 3 / calm, solo); R('oneman', pay, 3 / calm, crew); R('oneman', g => g.G.robotRate(), 0.5 / calm, crew);
+  R('republic', g => D(g).carry, 4, crew); R('republic', g => D(g).push / D(g).carry, 1 / 3, crew); R('republic', pay, 1 / 3 / calm, solo); R('republic', pay, 4 / 3 / calm, crew);
+  R('chill', g => D(g).heat, 0.5); R('chill', g => D(g).dig, 0.75); R('powder', g => D(g).value, 3 / calm); R('powder', g => D(g).bombs, 2); R('lights', g => D(g).value, 2.5 / calm); R('heaps', g => D(g).value, 3 / calm);
+  R('heaps', g => D(g).lgNeed - Math.log10(2), 1, crew, 1e-6 + 0.2); R('web', g => D(g).value, 0.7 / calm); R('web', g => (1 + 10 ** D(g).lgVein) * D(g).value, 5 / calm); R('sleepwalk', g => D(g).value, 0.8 / calm);
+  // the wind farm: twice the charge, and the full income as long as the tornado turns
+  const w = inside(['windy', 'season']), n = inside(['lights', 'season']); for (const g of [w, n]) { g.G.L.ults = 1; g.S.ult.k = 0; g.G.pw.charge(0.1); } near(w.S.ult.k, 0.2, 1e-9); near(n.S.ult.k, 0.1, 1e-9);
+  w.run(2); const low = w.G.D.value; w.S.ult.k = 1; assert.equal(w.game.actions.ult(), true); near(w.G.D.value / low, 4 / 3, 1e-6); w.run(10); assert.equal(w.S.ult.on, false); near(w.G.D.value, low, low * 0.03, 'back to calm');
+  assert.equal(W(['season']).taps, 5); assert.equal(W(['season']).birds, 2); assert.equal(W(['windy']).taps, 0);
+  // the phoenix wants five hits
+  const b = inside(['lights', 'season']); b.game.project = (x, y, z) => ({ x: x * 20 + 400, y: 300 - y * 20 }); b.G.L.deliveries = 50; b.G.pw.summon(); assert.ok(b.until(() => b.S.bird, 8)); assert.equal(b.S.bird.need, 5); for (let k = 0; k < 5; k++) { assert.equal(b.G.L.birds, 0); b.game.tapScreen(b.S.bird.x, b.S.bird.y, 40); } assert.equal(b.G.L.birds, 1);
+  // anger, the prize of a clean dodge, combo, chests that run, the dark
+  const angry = id => { const g = inside([id, other]); g.run(20); return g.S.anger; }; near(angry('grumpy') / angry('lights'), 2, 0.15, 'anger'); assert.equal(W(['grumpy']).clean, 5);
+  const combo = id => { const g = inside([id, other]); g.calm(); g.digTo(0.93); g.unload(); return [g.S.comboMult - 1, g.G.D.comboTime]; }, [k1, t1] = combo('beat'), [k0, t0] = combo('lights'); near(k1 / k0, 2, 1e-6); near(t1 / t0, 0.5, 1e-6);
+  const r = inside(['escape', other]); r.calm(); assert.ok(r.until(() => r.G.chest.on, 20), 'a chest without digging'); const c = r.G.chest, x0 = c.x, z0 = c.z; r.goTo(c.x + 0.3, c.z); r.run(1); assert.ok(Math.hypot(c.x - x0, c.z - z0) > 0.4 || !c.on, 'it runs'); assert.ok(!r.S.rules.includes('runner'), 'the layer keeps its own rules');
+  const d = inside(['lights', other]); d.run(0.2); assert.equal(d.S.dark, 1); d.S.cleared = false; const p = plainUniverse(); p.run(0.2); assert.equal(p.S.dark, 0);
+  // away: three times as much, although playing pays less
+  const away = id => { const g = make({ noStart: true, game: { now: () => 1e9 + 7200e3 }, save: { ...DEEP, ...crew, layer: 0, tree: {}, money: 0, runEarned: 0, vent: 0, t: 1e9, nova: nova({ laws: [id, other] }) } }); g.game.start(); g.run(1); return g.log.offline; }; near(away('sleepwalk') / away('windy'), 3 / calm, 0.05, 'away');
+  // time: only new ground knows it, and heaps pay with more stardust
+  const mound = (id, layer) => D(make({ save: { ...DEEP, ...crew, layer, bestLayer: 70, vent: Math.min(layer, 70), nova: nova({ laws: [id, other], best: layer }) } })).lgMound; near(10 ** (mound('sleepwalk', 70) - mound('grumpy', 70)), 1.1 / 0.88, 1e-6, 'time'); near(mound('sleepwalk', 50), mound('grumpy', 50), 1e-9, 'known ground');
+  const dust = id => make({ save: { ...DEEP, nova: nova({ best: 60, lg: 400, laws: [id, other] }) } }).S.nova.gain; near(dust('heaps') - dust('lights'), Math.log10(1.5), 0.01, 'dust');
+});
+
+test('a new universe and a wiped game start with plain units, however far the old one was', () => {
+  const far = { ...DEEP, layer: 900, bestLayer: 900, vent: 900, won: true, big: { u: 1998, m: 1e60, r: 1e60, e: 399, s: 5 }, life: { ...DEEP.life, lgEarned: 2100 } };
+  for (const act of ['supernova', 'resetSave']) { const g = make({ save: far }); g.run(1); assert.ok(unit.E > 300 && unit.U > 1900); assert.notEqual(g.game.actions[act](), false); g.until(() => g.S.nova.picks, 20); if (g.S.nova.picks) g.game.actions.universe(0); g.run(2); assert.deepEqual([unit.U, unit.E, g.S.essence], [0, 0, 0], act); assert.equal(Object.values(g.G.tree).filter(Boolean).length, 0); assert.ok(g.S.essenceGain <= 1); }
+});
+
+test('two universes later: numbers past a double, dust adds up, laws change', () => {
+  let g = make({ save: { ...DEEP, life: { ...DEEP.life, lgEarned: 9000, earned: 1e300 } } }), last = [];
+  for (let k = 1; k <= 3; k++) {
+    g.game.actions.supernova(); g.until(() => g.S.nova.picks, 20); for (const p of g.S.nova.picks) for (const l of p.laws) assert.ok(!last.includes(l.id), 'never the same law twice in a row'); g.game.actions.universe(k % 3); last = g.S.nova.laws.map(l => l.id); assert.equal(g.S.nova.n, k); g.run(2); finite(g.S); assert.ok(g.S.nova.dust > 100);
+    const s = g.game.getSnapshot(), to = g.S.nova.at - 1; assert.ok(to > s.bestLayer); g = make({ save: { ...s, layer: to, bestLayer: to, up: DEEP.up, nova: { ...s.nova, best: to, lg: 9000 + k * 100 } } }); assert.equal(g.S.nova.open, true); assert.ok(g.S.nova.gain > 0.2, `${g.S.nova.gain}`);
+  }
 });

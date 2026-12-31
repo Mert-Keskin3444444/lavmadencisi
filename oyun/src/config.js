@@ -49,6 +49,36 @@ export const NOVA = { first: 50, step: 50, past: 25, dust: 0.02, quick: 0.22, ec
 export const novaNeed = (n, ever = 0) => (n < 1 ? NOVA.first : Math.max(NOVA.first + NOVA.step * n, ever + NOVA.past)); // layer counted from 1
 export const novaDust = lgEarned => NOVA.dust * Math.max(0, lgEarned);
 export const novaQuick = n => 1 / (1 + NOVA.quick * Math.sqrt(n));
+// The laws of a universe, two for each; names and texts are in adlar.js. Every number is a factor, two laws multiply. time: how long a new layer takes, because deep down more money alone does not make it shorter
+export const LAW = {
+  slowmo: { time: 0.85, pay: 3, speed: 0.65 }, // pay: money for ore in the scoop
+  republic: { time: 0.9, carry: 4, share: 1 / 3 }, // share: what the scoop moves next to the crew
+  oneman: { time: 0.8, share: 3, work: 0.5 }, // work: speed of the robots
+  windy: { charge: 2, calm: 0.75 }, // calm: income while no tornado is on
+  season: { time: 0.92, birds: 2, taps: 5 },
+  chill: { heat: 0.5, dig: 0.75 },
+  powder: { time: 0.82, all: 3, bombs: 2 },
+  grumpy: { time: 0.88, clean: 5, anger: 2 },
+  web: { time: 0.9, gem: 5, ore: 0.7 },
+  escape: { time: 0.95, rule: 'runner' }, // rule: a rule of events.js that holds on every layer
+  beat: { time: 0.88, combo: 2, comboTime: 0.5 },
+  heaps: { time: 1.2, all: 3, mass: 2, dust: 1.5 },
+  lights: { time: 0.85, all: 2.5, rule: 'dark' },
+  sleepwalk: { time: 1.1, all: 0.8, away: 3.75 }, // away: on top of `all`, so x3
+};
+const CLASH = ['oneman republic', 'powder grumpy', 'slowmo chill', 'oneman sleepwalk'].map(s => s.split(' ')); // together they cancel out or are no fun on a phone
+export const lawsFit = (a, b) => a !== b && !CLASH.some(c => c.includes(a) && c.includes(b));
+export function lawFx(ids = []) {
+  const W = { time: 1, pay: 1, speed: 1, carry: 1, share: 1, work: 1, charge: 1, calm: 1, birds: 1, taps: 0, heat: 1, dig: 1, all: 1, bombs: 1, clean: 1, anger: 1, gem: 1, ore: 1, combo: 1, comboTime: 1, mass: 1, dust: 1, away: 1, rules: [] };
+  for (const id of ids) for (const k in LAW[id]) if (k === 'rule') W.rules.push(LAW[id].rule); else if (k === 'taps') W.taps = LAW[id].taps; else W[k] *= LAW[id][k];
+  return W;
+}
+// three universes to choose from: six different laws, none of them from the universe just left
+export function drawLaws(rng, old = []) {
+  const pool = Object.keys(LAW).filter(id => !old.includes(id)), take = i => pool.splice(i, 1)[0], out = [];
+  while (out.length < 3) { const a = take(Math.floor(rng() * pool.length)), fit = pool.filter(b => lawsFit(a, b)); out.push([a, take(pool.indexOf(fit[Math.floor(rng() * fit.length)]))]); }
+  return out;
+}
 export function pace(need, i, best, vent = 0, ever = 0, n = 0, law = 1) { // law: how much longer the laws of this universe make a new layer
   const P = PACE, wait = Math.min(P.par, 30 + 90 * Math.max(0, i - 3)), y = need - lg10(P.par); let full;
   if (i >= best && i < ever) { const h = Math.log1p(Math.abs(y) / P.unit) * P.help; return NOVA.echo * Math.exp(y < 0 ? -Math.min(1.4, h) : Math.min(1.4, h)); } // ground remembered from the last universe

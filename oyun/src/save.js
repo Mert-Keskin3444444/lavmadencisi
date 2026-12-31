@@ -1,4 +1,4 @@
-import { UPGRADES, TREE, MUTATORS, SKILLS } from './config.js';
+import { UPGRADES, TREE, MUTATORS, SKILLS, LAW, lawsFit } from './config.js';
 import { nodeOf } from './magma.js';
 
 import { COUNT } from './atlas.js';
@@ -19,6 +19,9 @@ export function blankSave() {
     mutator: null, pendingMut: null, runEarned: 0, runTime: 0, anger: 0, bestLayer: 0, vent: 0, bestWin: 0,
     ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '', n: 0 }, relics: [],
     big: null, // amounts past 1e250: { u, m, r } money and earnings of the run in units of 10^u, { e, s } essence in units of 10^e. The plain fields then hold the closest number a double can, for older copies of the game
+    // the universe: n Süpernovas so far, dust = log10 of the stardust, lg = log10 of what this universe earned before the present run, from = the record when it began, best = its own record, laws, pick = the three pairs of laws still to choose from.
+    // bestLayer stays the record of all universes. A save without this is in the first universe
+    nova: { n: 0, dust: 0, lg: 0, from: 0, best: 0, laws: [], pick: null },
     ult: 0, form: -1, seen: false, // 2.0: charge of the Lava Tornado, the form of the machine last shown (-1: none yet), whether the opening scene has played
   };
 }
@@ -57,7 +60,13 @@ export function sanitize(raw) {
   s.runTime = num(raw.runTime, 0);
   s.anger = num(raw.anger, 0, 0, 0.95);
   s.bestLayer = Math.max(s.layer, int(raw.bestLayer, 0, 0, DEEPEST));
-  s.vent = Math.min(s.bestLayer, int(raw.vent, s.bestLayer, 0, DEEPEST)); // the record at the last eruption; saves from before the pressure start without any
+  const nv = obj(raw.nova), N = s.nova, pair = p => Array.isArray(p) && p.length === 2 && p.every(id => typeof id === 'string' && Object.hasOwn(LAW, id)) && lawsFit(p[0], p[1]);
+  N.n = int(nv.n, 0, 0, MANY); N.best = s.bestLayer;
+  if (N.n) {
+    N.dust = num(nv.dust, 0, 0, 1e15); N.lg = num(nv.lg, 0, 0, 1e15); N.from = int(nv.from, s.bestLayer, 0, s.bestLayer); N.best = int(nv.best, s.layer, s.layer, s.bestLayer);
+    if (pair(nv.laws)) N.laws = [...nv.laws]; if (Array.isArray(nv.pick) && nv.pick.length === 3 && nv.pick.every(pair)) { N.pick = nv.pick.map(p => [...p]); N.laws = []; }
+  }
+  s.vent = Math.min(N.best, int(raw.vent, N.best, 0, DEEPEST)); // the record at the last eruption; saves from before the pressure start without any
   s.bestWin = num(raw.bestWin, 0);
   if (Array.isArray(raw.ach)) s.ach = [...new Set(raw.ach.filter(a => typeof a === 'string'))].slice(0, 1024);
   if (Array.isArray(raw.relics)) s.relics = [...new Set(raw.relics.filter(i => Number.isInteger(i) && i >= 0 && i < COUNT))].sort((a, b) => a - b);
