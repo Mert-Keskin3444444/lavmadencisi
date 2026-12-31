@@ -80,10 +80,10 @@ export function createPower(g) {
     const F = FORMS[to], N = FORMS[to + 1];
     audio.sfx('evolve'); W.miner.awe?.(g.scoopPos, 3);
     cue(1.1, () => W.crane.setForm?.(to)); // the old shell bursts half a second later
-    cue(1.5, () => g.UI().evolve?.({ form: to, name: F.name, desc: F.desc, bonus: gain(to - from), next: N ? N.at : 0 }));
+    cue(1.5, () => g.UI().evolve?.({ form: to, name: F.name, desc: F.desc, bonus: gain(to - from), next: N ? N.at : t('Son form, daha ötesi yok', 'The last form, nothing beats it') }));
     cue(1.6, () => { flashAt.x = scoop.x; flashAt.y = scoop.y; flashAt.z = scoop.z; fx.evolve?.(scoop.x, scoop.y, scoop.z, FORMS[from].c, F.c); audio.sfx('evolveDone'); W.miner.cheer(); g.shake(0.6); });
     state.form = to; showForms(); g.refresh(); g.save();
-    play('evolve', g.scoopPos, 3.4, end); return true;
+    play('evolve', g.scoopPos, 4, end); return true;
   }
 
   // ---------- first start of 2.0 ----------
