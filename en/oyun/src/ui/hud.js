@@ -128,7 +128,7 @@ export function createHud(ctx, parent, open, juice) {
       shown = Math.abs(d) < Math.max(0.5, Math.abs(target) * 0.0004) ? target : shown + d * Math.min(1, dt * 9);
       if (d < 0 && target < shown * 0.98) shown = target + (shown - target) * Math.max(0, 1 - dt * 14);
     }
-    if ((moneyT -= dt) <= 0) { moneyT = 0.045; const t = coin(shown, true); txt(mN, t); cls(money, 'long', t.length > 6); cls(money, 'xlong', t.length > 8); }
+    if ((moneyT -= dt) <= 0) { moneyT = 0.045; const t = coin(shown, true); txt(mN, t); cls(money, 'long', t.length > 6); cls(money, 'xlong', t.length > 7); }
     if (target < lastMoney) { spent += lastMoney - target; if (spentT <= 0) spentT = 0.18; }
     if (spentT > 0 && (spentT -= dt) <= 0) { txt(mC, '-' + coin(spent)); spent = 0; if (!ctx.reduced) mC.animate?.([{ transform: 'translateY(0) scale(.7)', opacity: 0 }, { transform: 'translateY(30%) scale(1.1)', opacity: 1, offset: 0.2 }, { transform: 'translateY(55%) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateY(130%) scale(.9)', opacity: 0 }], { duration: 760, easing: 'ease-out' }); }
     lastMoney = target;
