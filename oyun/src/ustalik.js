@@ -26,6 +26,6 @@ export function gainText(id, n, sec) {
 }
 // what star n adds to the ones before it. Once the reach has levelled off, only the pay is left to say
 export function addText(id, n) {
-  const g = (reachOf(id, n) / reachOf(id, n - 1) - 1) * 100, pay = t(`kazandırdığı para +${pct((PAY - 1) * 100)}`, `its pay +${pct((PAY - 1) * 100)}`);
+  const g = (reachOf(id, n) / reachOf(id, n - 1) - 1) * 100, pay = t(`getirisi +${pct((PAY - 1) * 100)}`, `its pay +${pct((PAY - 1) * 100)}`);
   return g < 0.5 ? pay : t(`${WORD[id]} +${pct(round(g))}, ${pay}`, `${WORD[id]} +${pct(round(g))}, ${pay}`);
 }
