@@ -4,7 +4,7 @@ import { EN } from '../atlas.js';
 import { el, txt, cls, esc } from './dom.js';
 import { icon } from './icons.js';
 import { twoSVG } from './logo.js';
-import { FORM_COLORS } from './portraits.js';
+import { formColors } from './portraits.js';
 
 const t = (tr, en) => (EN ? en : tr), up = (s) => String(s).toLocaleUpperCase(EN ? 'en' : 'tr');
 const OUT = 'cubic-bezier(.15,.85,.25,1)', SLAM = 'cubic-bezier(.2,.9,.25,1)';
@@ -21,10 +21,10 @@ export function createCinema(ctx, layer, birdL, juice) {
   // ---------- the machine changes form: the name lands letter by letter under the picture, the machine itself stays free
   function evolve(o) {
     const { desc, bonus, next } = o || {}, form = Math.max(0, o?.form | 0), name = String(o?.name ?? '');
-    const [a, b] = FORM_COLORS[form % 10] || FORM_COLORS[0], c = el('div', 'evo'); c.style.setProperty('--a', a); c.style.setProperty('--b', b); c.setAttribute('role', 'status');
+    const [a, b] = formColors(form), c = el('div', 'evo'); c.style.setProperty('--a', a); c.style.setProperty('--b', b); c.setAttribute('role', 'status');
     const nx = next == null || next === '' ? '' : typeof next === 'number' ? t(`Sıradaki evrim ${next}. katmanda`, `Next evolution at Layer ${next}`) : typeof next === 'object' ? t(`Sıradaki evrim ${next.at}. katmanda`, `Next evolution at Layer ${next.at}`) : String(next);
     const long = [...name].length > 13;
-    c.innerHTML = `<div class="ev-sh"></div><div class="ev-in"><div class="ev-k"><i></i><span>${t('EVRİM', 'EVOLUTION')} ${form + 1}<small>/10</small></span><i></i></div><div class="ev-n${long ? ' long' : ''}" aria-label="${esc(name)}">${[...up(name)].map((c) => (c === ' ' ? '<span>&nbsp;</span>' : `<span><i>${esc(c)}</i><b>${esc(c)}</b></span>`)).join('')}</div>${desc ? `<p class="ev-d">${esc(desc)}</p>` : ''}<div class="ev-r">${bonus ? `<b class="ev-b">${icon('gem')}${esc(bonus)} ${t('kazanç', 'income')}</b>` : ''}${nx ? `<span class="ev-x">${esc(nx)}</span>` : ''}</div></div>`;
+    c.innerHTML = `<div class="ev-sh"></div><div class="ev-in"><div class="ev-k"><i></i><span>${t('EVRİM', 'EVOLUTION')} ${form + 1}${o?.rank ? `<small>${' ★'.repeat(o.rank)}</small>` : ''}</span><i></i></div><div class="ev-n${long ? ' long' : ''}" aria-label="${esc(name)}">${[...up(name)].map((c) => (c === ' ' ? '<span>&nbsp;</span>' : `<span><i>${esc(c)}</i><b>${esc(c)}</b></span>`)).join('')}</div>${desc ? `<p class="ev-d">${esc(desc)}</p>` : ''}<div class="ev-r">${bonus ? `<b class="ev-b">${icon('gem')}${esc(bonus)} ${t('kazanç', 'income')}</b>` : ''}${nx ? `<span class="ev-x">${esc(nx)}</span>` : ''}</div></div>`;
     show(c, 2.7); const q = (s) => c.querySelector(s);
     play(q('.ev-sh'), [{ opacity: 0 }, { opacity: 1 }], 260); play(q('.ev-k'), [{ transform: 'scaleX(.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320, 60);
     [...q('.ev-n').children].forEach((e, i, l) => play(e, [{ transform: `translateY(-90%) scale(2.1) rotate(${(i - l.length / 2) * 3}deg)`, opacity: 0 }, { transform: 'translateY(6%) scale(.93)', opacity: 1, offset: 0.62 }, { transform: 'none', opacity: 1 }], 330, 200 + i * (380 / l.length), SLAM));

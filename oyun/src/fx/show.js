@@ -5,13 +5,13 @@ import { GLOW } from './particles.js';
 import { RING } from './decals.js';
 
 const TAU = Math.PI * 2, { sin, cos, PI, floor, min, max } = Math;
-function dice(seed) { let a = (seed * 2654435761 + 1013904223) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function dice(seed) { let a = (seed * 2654435761 + 1013904223) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // a bright colour in light units, h = 0..1
 const hue = (h, w = 0) => { const f = n => { const k = (n + (((h % 1) + 1) % 1) * 12) % 12; return max(0.06, 0.5 - 0.5 * max(-1, min(k - 3, 9 - k, 1))); }; return [f(0) * 2.1 + w, f(8) * 1.9 + w, f(4) * 2.2 + w]; };
 
 // Each shape gives point i of m as x, y (towards the player's right and up) and z (towards the player), within about 1. q: random numbers of this one burst.
-const O = [0, 0, 0], put = (x, y, z = 0) => { O[0] = x; O[1] = y; O[2] = z; };
-const SHAPES = [
+export const O = [0, 0, 0]; const put = (x, y, z = 0) => { O[0] = x; O[1] = y; O[2] = z; };
+export const SHAPES = [
   (i, m) => { const y = 1 - (i + 0.5) / m * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; put(cos(a) * r, y, sin(a) * r); }, // ball
   (i, m, q) => { const a = i / m * TAU, t = q[0] * PI; put(cos(a), sin(a) * cos(t) * 0.9, sin(a) * sin(t)); }, // ring, tilted
   (i, m) => { const a = i / m * TAU; put(sin(a) ** 3, (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 16 + 0.1); }, // heart

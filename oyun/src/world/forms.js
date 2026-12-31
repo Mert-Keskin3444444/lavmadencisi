@@ -6,7 +6,7 @@ import { Y, YD, DK, ST, IR, glow } from './palette.js';
 // The ten forms of the crane. Every form is one opaque mesh and one glow mesh for the scoop, one dress for the mast, one for the boom and one cable.
 // All of them share a single shader program: what a surface looks like (S) and how a part moves (A) travel with the vertices.
 const PI = Math.PI, TAU = PI * 2, D = PI / 180, sin = Math.sin, cos = Math.cos;
-export const S = { plain: 0, crack: 1, scale: 2, ice: 3, void: 4, sun: 5, flow: 6, paint: 7, dark: 8, gem: 9, cloud: 10, rim: 11 };
+export const S = { plain: 0, crack: 1, scale: 2, ice: 3, void: 4, sun: 5, flow: 6, paint: 7, dark: 8, gem: 9, cloud: 10, rim: 11, orb: 12 };
 export const A = { still: 0, front: 1, back: 2, spin: 3, spinB: 4, gyroA: 5, gyroB: 6, wing: 7, claw: 8, face: 9, bob: 10, jaw: 11, cable: 12, swing: 13 };
 const HEAD = -.72; // the emerald dragon looks this way
 
@@ -64,6 +64,7 @@ else if(k>6.5&&k<7.5){float t=floor(uTime*9.),h=fh(vec3(t,3.,1.));gl=uGlow*step(
 else if(k>7.5&&k<8.5)gl=fstar()*.8+uGlow*pow(fr,3.)*.9;
 totalEmissiveRadiance+=gl*fpw.x+(uGlow+vec3(1.2,1.1,.9))*fpw.y*1.6;}
 else if(fst<9.5){vec3 r=reflect(-fV,normal);totalEmissiveRadiance+=vColor*(.3+pow(fr,2.)*.9)+(vColor*.5+.5)*pow(max(dot(r,normalize(vec3(-.35,.75,.55))),0.),26.)*2.2;}
+else if(fst>11.5){float a=texture2D(uNoise,vLoc.xy*.3+uTime*.021).b,b=texture2D(uNoise,vLoc.xy*.52-uTime*.03).r;float k=smoothstep(.32,.78,clamp(a*.75+b*.5,0.,1.));diffuseColor.rgb=vec3(0.);totalEmissiveRadiance+=mix(vColor*.42,vColor*1.9+.28,k)*(1.-.3*fr)+vColor*pow(fr,2.2)*1.4;}
 else if(fst>10.5){totalEmissiveRadiance+=uGlow*(pow(fr,2.6)*.95);}
 else {float z=texture2D(uNoise,fuv()*.22+uTime*.01).b*.7+texture2D(uNoise,fuv()*.7).b*.3;normal=fbump(normal,z*.34,1.);diffuseColor.rgb*=.45+z;float t=floor(uTime*8.),h=fh(vec3(t,floor(vLoc.x*.9+4.),2.));vec3 wn=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=vColor*(.05+.3*max(wn.y,0.))+uGlow2*(step(.8,h)*2.4*z+.16)*max(-wn.y*.5+.55,0.);}
 }
@@ -85,7 +86,7 @@ export class Kit extends Build {
   // everything added from here on moves like `an`, arrives at `delay` (0..1) of a transformation, opens with the turbine when `bloom` is set and turns around `c` (default: its own middle)
   on(an = 0, delay = 0, bloom = 0, c = null) { this.an = an; this.dl = Math.min(delay, .99) + (bloom ? 2 : 0); this.c = c; return this; }
   // parts are only noted down here; merge() bakes them one by one, so the work can be spread over many frames
-  geo(g, s, x, y, z, r, k) { this.q.push({ g, s, x, y, z, r, k, M: this.M[this.M.length - 1], an: this.an, dl: this.dl, c: this.c, flip: false }); return this; }
+  geo(g, s, x, y, z, r, k) { if (this.dye) s = this.dye(s); this.q.push({ g, s, x, y, z, r, k, M: this.M[this.M.length - 1], an: this.an, dl: this.dl, c: this.c, flip: false }); return this; }
   bake({ g, s, x, y, z, r, k, M, an, dl, c: pivot, flip }) {
     if (s.flat) { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); s = { ...s, flat: 0 }; }
     const K = g.attributes.aK?.array, keep = this.M; this.M = [M]; super.geo(g, s, x, y, z, r, k); this.M = keep;
@@ -125,7 +126,7 @@ export const horn = (pts, r, n = 9, s = 6, p = .8) => tube(pts, (t) => r * Math.
 export function leaf(w, h, d, bend = 0, prof = (t) => Math.pow(sin(PI * Math.min(1, t * .86 + .14)), .8), n = 7, s = 6) {
   const pos = [], k = [], ix = []; for (let i = 0; i <= n; i++) { const t = i / n, q = Math.max(.004, prof(t)); for (let j = 0; j < s; j++) { const a = j / s * TAU; pos.push(cos(a) * w * q, h * t, bend * h * t * t + sin(a) * d * q); k.push(t); } } grid(n, s, ix, false, true); return geom(pos, ix, k);
 }
-const spike = (r, h, bend = 0, n = 5, s = 5) => leaf(r, h, r, bend, (t) => 1 - t, n, s);
+export const spike = (r, h, bend = 0, n = 5, s = 5) => leaf(r, h, r, bend, (t) => 1 - t, n, s);
 export const shard = (r, h, n = 6, tip = .38) => lathe([[.001, h], [r, h * (1 - tip)], [r * .72, 0], [0, 0]], n);
 // skin over cross sections [z, half width, top, bottom] along +z
 function loft(L, s = 9) {
@@ -139,14 +140,14 @@ const poly = (l) => { const s = new T.Shape(); l.forEach((p, i) => (i ? s.lineTo
 const plate = (l, d = .12, bv = .035, bt = bv) => new T.ExtrudeGeometry(poly(l), { depth: d, bevelEnabled: bv > 0, bevelSize: bv, bevelThickness: bt, bevelSegments: 1, curveSegments: 6 }).translate(0, 0, -d / 2);
 const BOLT = [[-.13, 0], [.2, 0], [.1, .52], [.33, .5], [.02, 1.35], [.09, .78], [-.16, .8]];
 export const gemG = (r) => new T.OctahedronGeometry(r, 0), torusG = (R, r, a = 6, b = 40, arc = TAU) => new T.TorusGeometry(R, r, a, b, arc).rotateX(PI / 2);
-const ringG = (R, w, h, n = 48) => lathe([[R + w, h], [R + w, -h], [R - w, -h], [R - w, h], [R + w, h]], n);
+export const ringG = (R, w, h, n = 48) => lathe([[R + w, h], [R + w, -h], [R - w, -h], [R - w, h], [R + w, h]], n);
 
 // ---------- glow kit: all additive parts of a form in one mesh ----------
-const G = { halo: 1, flame: 2, bolt: 3, disc: 4, feather: 5, star: 6, beam: 7, ring: 8, mist: 9, mote: 10, flash: 11, arc: 12 };
-class Glow {
+export const G = { halo: 1, flame: 2, bolt: 3, disc: 4, feather: 5, star: 6, beam: 7, ring: 8, mist: 9, mote: 10, flash: 11, arc: 12 };
+export class Glow {
   constructor() { this.p = []; this.u = []; this.b = []; this.k = []; this.c = []; this.ix = []; this.n = 0; this.quad(G.flash, [0, .2, 0], 5, '#ffffff', 1); }
   v(p, u, v, b, k, c) { this.p.push(p[0], p[1], p[2]); this.u.push(u, v); this.b.push(b[0], b[1], b[2]); this.k.push(k[0], k[1], k[2], k[3]); this.c.push(c.r, c.g, c.b); return this.n++; }
-  col(c, e) { return new T.Color(c).multiplyScalar(e); }
+  col(c, e) { return new T.Color(this.dye ? this.dye(c) : c).multiplyScalar(e); }
   // billboard: size, seed, w = pull toward the camera, B = extra (flame: height)
   quad(kind, p, size, c, e = 1, seed = 0, w = 0, B = [0, 0, 0]) { const C = this.col(c, e), k = [kind, seed, size, w], o = this.n; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) this.v(p, u, v, B, k, C); this.ix.push(o, o + 1, o + 2, o, o + 2, o + 3); return this; }
   // ribbon from a to b that faces the camera; jit = how wild it is
@@ -202,16 +203,16 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,min(a*cover,.7));}`,
 
 // ---------- shared parts ----------
 const PROF = [[1.8, -.02], [1.8, -.16], [1.77, -.45], [1.62, -.82], [1.32, -1.14], [.9, -1.38], [.45, -1.5], [0, -1.53]], INN = [[1.68, -.02], [1.66, -.4], [1.52, -.74], [1.24, -1.04], [.86, -1.26], [.45, -1.38], [0, -1.4]];
-function shell(k, P, sp, inn, seg = 16, mod) { for (const s of [1, -1]) { k.on(s > 0 ? A.front : A.back, 0, 0, [0, -.7, s * .8]); const ph = s > 0 ? -PI / 2 : PI / 2; k.geo(lathe(P, seg, ph, PI, mod), sp); k.geo(lathe(INN, 16, ph, PI, null, true), inn); } k.on(); }
+function shell(k, P, sp, inn, seg = 16, mod) { if (k.skin) sp = k.skin; for (const s of [1, -1]) { k.on(s > 0 ? A.front : A.back, 0, 0, [0, -.7, s * .8]); const ph = s > 0 ? -PI / 2 : PI / 2; k.geo(lathe(P, seg, ph, PI, mod), sp); k.geo(lathe(INN, 16, ph, PI, null, true), inn); } k.on(); }
 const DIAG = [45, 135, 225, 315].map((a) => a * D);
 function rods(k, s, t = .042, eye = s) { k.on(0, .34); for (const a of DIAG) { const x = sin(a), z = cos(a); k.beam([x * 1.74, .1, z * 1.74], [x * .14, 2.32, z * .14], t, s, 6); k.torus(.13, .045, eye, x * 1.74, .16, z * 1.74, [0, a, 0], 5, 10); } k.on(); }
 function chain(k, a, b, r, s, s2 = s) { const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / (r * 2.25)), d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d); for (let i = 0; i <= n; i++) { const t = i / n, g = new T.TorusGeometry(r, r * .34, 4, 8).scale(.72, 1.25, 1); if (i & 1) g.rotateY(PI / 2); g.applyQuaternion(q); k.geo(g, i % 3 === 1 ? s2 : s, lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)); } }
 const CL = 9; // cables are built this long and cut to length in the shader
 const cableOf = (f) => (k) => { k.on(A.cable); f(k); };
 const helix = (R, y0, y1, turns, ph = 0, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = ph + t * turns * TAU; return [sin(a) * (typeof R === 'function' ? R(t) : R), lerp(y0, y1, t), cos(a) * (typeof R === 'function' ? R(t) : R)]; });
-const mat4 = (rx, ry = 0, rz = 0, x = 0, y = 0, z = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z);
+export const mat4 = (rx, ry = 0, rz = 0, x = 0, y = 0, z = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z);
 
-const GD = { c: '#ffd84a', g: '#ffb01c', r: .2, m: .8, e: .14 }, GP = { c: '#fff2a8', g: '#ffc83a', r: .16, m: .75, e: .16 };
+export const GD = { c: '#ffd84a', g: '#ffb01c', r: .2, m: .8, e: .14 }, GP = { c: '#fff2a8', g: '#ffc83a', r: .16, m: .75, e: .16 };
 const gem = (c, e = .5) => ({ c, e, r: .1, m: .1, id: S.gem, flat: 1 });
 
 // ---------- the forms ----------
@@ -472,12 +473,3 @@ FORMS[9] = {
   *mast(k) { for (const p of [0, PI]) k.on(0, .3, 0, [0, 5, 0]).geo(tube(helix(1.08, 1.2, 8.8, 2.5, p, 40), .075, 96, 5), { ...GP, e: .15 }); for (const y of [2.4, 4.9, 7.4]) for (let i = 0; i < 4; i++) k.on(0, y * .09).rim(i * PI / 2, .76, y).geo(new T.CylinderGeometry(.3, .3, .08, 16).rotateX(PI / 2), { c: '#ffc23a', e: 1.4 }).torus(.32, .05, GP, 0, 0, .02, null, 5, 18).end(); },
   *boom(k) { k.on(A.face, .5, 0, [0, 2.9, 0]); for (const z of [-.1, .1]) { k.cyl(.5, .5, .08, 24, { c: '#ffc23a', e: 1.6 }, 0, 2.9, z, [PI / 2, 0, 0]); k.torus(.55, .07, GP, 0, 2.9, z, null, 6, 26); } for (let i = 0; i < 14; i++) k.at(0, 2.9, 0, 0, 1, 0, i / 14 * TAU).geo(leaf(.13, i % 2 ? .5 : .85, .05, 0, (t) => (1 - t) * (.8 + t), 5, 5), { c: '#fff2b0', g: '#ffb020', r: .25, m: .5, e: .2, e2: 1 }, 0, .55, 0).end(); for (let i = 0; i < 9; i++) k.on(0, .5 + i * .03).geo(gemG(.13), gem('#ff8a2a', 1), -2.6 + i * 1.3, .99, 0); },
 };
-
-// Builds a form in small steps, so a phone never drops a frame for it: next() does one step and says whether it is finished.
-export function formJob(i) {
-  const F = FORMS[i], out = {}, steps = function* () {
-    const k = new Kit(); yield* F.body(k); yield; out.body = yield* k.merge(); k.on(); F.cable(k); yield; out.cable = yield* k.merge();
-    if (F.mast) { k.on(); yield* F.mast(k); yield; out.mast = yield* k.merge(); } if (F.boom) { k.on(); yield* F.boom(k); yield; out.boom = yield* k.merge(); } yield; const g = new Glow(); F.light?.(g); out.light = g.build(); out.lit = !!F.light;
-  }();
-  return { out, next: () => steps.next().done };
-}

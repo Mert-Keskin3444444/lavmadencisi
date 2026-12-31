@@ -19,6 +19,13 @@ const ORBIT = {
   bossIn: { d: 2.6, go: [0, 0, .08, -.03, .32, 1, .69, 1.1, .9, .07, 1, 0], eye: [0, 0, .24, 1, .71, 1, .9, .05, 1, 0], az: [0, 0, .33, -8, .7, 4, 1, 0], el: -7, high: 15, side: 23, wide: 7.6, tall: 6.2, fov: 52, up: 4.7, roll: [0, 0, .3, 3.5, .74, -2, 1, 0], lens: [.2, 0, .4, .5, .7, .5, .9, 0], jolt: [.3, .55], hand: 1.6, rumble: .42 },
   bossDown: { d: 2.4, go: [0, 0, .3, .8, .68, .92, .9, .05, 1, 0], eye: [0, 0, .24, .9, .68, .9, .9, .05, 1, 0], az: [0, 0, .3, -12, .72, 13, 1, 0], el: 9, high: 24, side: 20, wide: 9.5, tall: 7.5, fov: 34, up: 3.2, roll: [0, 0, .12, -2.5, .7, 2, 1, 0], lens: [.2, 0, .4, .35, .7, .35, .9, 0], jolt: [.03, .8], hand: 1.2, rumble: .3 },
 };
+// (on the right side the camera stays higher, or the hat of the miner fills the picture)
+// a later evolution is filmed from another side, height and distance every time; seed 0 is the classic shot
+const turned = (K, k) => K.map((v, i) => (i & 1 ? v * k : v));
+function born(seed) {
+  const o = ORBIT.evolve; if (!seed) return o; const f = (k) => { const v = Math.sin(seed * k) * 43758.5453; return v - Math.floor(v); }, s = seed & 1 ? 1 : -1;
+  return { ...o, az: turned(o.az, s > 0 ? lerp(.7, 1.55, f(12.9898)) : -lerp(.4, .8, f(12.9898))), roll: turned(o.roll, s * lerp(.5, 1.5, f(78.233))), el: lerp(s > 0 ? 3 : 17, 26, f(37.719)), wide: o.wide * lerp(1, 1.3, f(4.1414)), tall: o.tall * lerp(1, 1.25, f(4.1414)), fov: lerp(36, 54, f(93.989)) };
+}
 const ULT = { d: 1, back: [0, 0, .06, -.02, .3, .1, 1, 0], fov: [0, 0, .26, 5.5, 1, 0], roll: [0, 0, .24, 2.6, .6, -.7, 1, 0] };
 
 // The throat of the volcano: a rough shaft with glowing cracks above the mine, a rim on top, embers racing up. One draw call, only there while the camera flies through it.
@@ -71,8 +78,8 @@ export function createRig(camera, post, lava) {
   const cam = {
     boss(on) { duelOn = !!on; bossOn = duelOn ? 1 : stormOn ? .5 : 0; },
     storm(on) { stormOn = !!on; cam.boss(duelOn); }, // half way to that framing: while the tornado runs the scoop hangs so high that the panels would cover it
-    play(name, p, sec, done) {
-      const o = ORBIT[name] || (name === 'arrive' ? { d: 3.2 } : name === 'ult' ? ULT : null); if (!o || cine) { done?.(); return; }
+    play(name, p, sec, done, seed = 0) {
+      const o = name === 'evolve' ? born(seed) : ORBIT[name] || (name === 'arrive' ? { d: 3.2 } : name === 'ult' ? ULT : null); if (!o || cine) { done?.(); return; }
       const old = shot; shot = null; if (old || free) handOver();
       at.set(Number.isFinite(p?.x) ? p.x : F.cx, Number.isFinite(p?.y) ? p.y : name === 'evolve' ? 4.7 : 0, Number.isFinite(p?.z) ? p.z : name[0] === 'b' ? -7.8 : F.cz); side = U.uScoop.value.x > at.x ? -1 : 1;
       shot = { name, o, src: p, t: 0, d: sec > .2 ? sec : o.d, done, jolt: false }; old?.done?.();

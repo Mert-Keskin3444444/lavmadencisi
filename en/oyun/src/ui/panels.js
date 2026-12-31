@@ -256,9 +256,9 @@ export function createPanels(ctx, modals, open) {
 
   function layerDone(info, cb, stay) {
     info = info || {};
-    const s = getState(), i = info.layer ?? s.layer ?? 0, L = layerAt(i), N = layerAt(i + 1);
+    const s = getState(), i = info.layer ?? s.layer ?? 0, L = layerAt(i), N = layerAt(i + (s.drop || 1));
     let nb, warn, go;
-    const needOf = (st) => (N && (st.upgrades?.armor?.level ?? 0) < N.armor ? N.armor : 0);
+    const needOf = (st) => (N && !(st.layer < st.bestLayer) && (st.upgrades?.armor?.level ?? 0) < N.armor ? N.armor : 0);
     const upd = (st) => {
       const need = needOf(st);
       txt(warn, need ? `${N.name} is far hotter: we need Heat Armor Lv. ${need} to descend. Yours is Lv. ${st.upgrades?.armor?.level ?? 0}.` : N ? `Next up: ${N.name}, ${N.depth} meters deep.` : '');

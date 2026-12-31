@@ -10,6 +10,7 @@ import { Geysers, Dynamite, Loops, veinBeam, magnetField } from './fx/skills.js'
 import { Tornado } from './fx/tornado.js';
 import { Blasts, BLAST, Aura, Fountains, makeFeathers, makeShards } from './fx/blast.js';
 import { createShow, makeDusk } from './fx/show.js';
+import { createBirth } from './fx/birth.js';
 
 const EPOCH = 1024, R = Math.random, TAU = Math.PI * 2;
 const COIN = ['#ffc62e', '#ffd95a', '#ffb01f'], PARTY = ['#ff3f6e', '#ffd23a', '#3fd8ff', '#8f5bff', '#4be88a', '#ff8a2e'];
@@ -54,6 +55,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
   }
 
   const show = createShow({ glow, rings, camera, num, now: () => now }), dusk = makeDusk(); let duskT = 0, duskW = 3; rare.add(dusk);
+  const birth = createBirth({ glow, rings, blasts, camera, num, now: () => now, ground });
 
   const api = {
     root,
@@ -285,12 +287,12 @@ export function createFX({ scene, camera, quality = 'high' }) {
     },
 
     // the machine changes form: the old shell (colorA) flies off in pieces, the new one is born in light (colorB)
-    evolve(x, y, z, colorA, colorB) {
+    evolve(x, y, z, colorA, colorB, seed = 0) {
       const A = col(colorA || '#a9b6d6'), B = col(colorB || '#ffb02e'), l = Math.max(B.r, B.g, B.b, 0.3), r = B.r / l, g = B.g / l, b = B.b / l, fl = ground(x, z);
       glow.add(x, y, z, now, 0, 0, 0, 0.24, 1.6 + r, 1.6 + g, 1.6 + b, 1, 3.4, 5.4, 0, 0, R(), 0, 0, GLOW.FLASH);
-      glow.add(x, y, z, now, 0, 0, 0, 1.1, r * 1.2, g * 1.2, b * 1.2, 0.85, 5, 7.5, 0, 0, R(), 0, 0, GLOW.SOFT);
-      blasts.add(now, x, fl - 0.3, z, 1.9, 22, 1.25, BLAST.COLUMN, r * 1.2 + 0.15, g * 1.2 + 0.15, b * 1.2 + 0.15);
-      blasts.add(now + 0.05, x, y - 0.5, z, 1.2, 5.6, 0.7, BLAST.DOME, r * 1.3 + 0.2, g * 1.3 + 0.2, b * 1.3 + 0.2);
+      glow.add(x, y, z, now, 0, 0, 0, seed ? 0.5 : 1.1, r * 1.2, g * 1.2, b * 1.2, seed ? 0.4 : 0.85, 5, 7.5, 0, 0, R(), 0, 0, GLOW.SOFT); // a picture of stars follows (seed), so the light goes sooner
+      blasts.add(now, x, fl - 0.3, z, 1.9, 22, seed ? 0.7 : 1.25, BLAST.COLUMN, r * 1.2 + 0.15, g * 1.2 + 0.15, b * 1.2 + 0.15);
+      if (!seed) blasts.add(now + 0.05, x, y - 0.5, z, 1.2, 5.6, 0.7, BLAST.DOME, r * 1.3 + 0.2, g * 1.3 + 0.2, b * 1.3 + 0.2);
       rings.add(now, x, y, z, 0, 1, 0, 1.4, 8.5, 0.85, RING.BLAST, r * 1.5 + 0.25, g * 1.5 + 0.25, b * 1.5 + 0.25, 1);
       camera.updateMatrixWorld(); const e = camera.matrixWorld.elements; // the second ring stands up and faces the player
       rings.add(now + 0.14, x, y, z, e[8] + 0.35, e[9], e[10], 1.2, 7.5, 0.9, RING.BLAST, 1.9, 1.6, 0.9, 1);
@@ -305,7 +307,10 @@ export function createFX({ scene, camera, quality = 'high' }) {
         glow.add(x + c * q, fl + 0.3 + i / m * 6.5, z + s * q, now + t, -s * 3.4, 3.5, c * 3.4, rnd(0.6, 1), w ? 2 : r * 1.4 + 0.5, w ? 1.8 : g * 1.4 + 0.5, w ? 1.2 : b * 1.4 + 0.5, 1, rnd(0.45, 0.9), 0.1, 0, 0.8, R(), 0, 0, GLOW.STAR, true);
       }
       sparks(x, y, z, num(30), 17, r * 1.8 + 0.4, g * 1.8 + 0.4, b * 1.8 + 0.4, 0.8, 0.18, 7); sparks(x, y, z, num(14), 12, 2.3, 1.5, 0.5, 0.7, 0.15, 9);
+      if (seed) birth.burst(x, y, z, B, seed);
     },
+    // light comes from everywhere and goes into the machine, sec seconds before it changes; every seed in its own way
+    gather(x, y, z, colorA, colorB, seed, sec) { birth.gather(x, y, z, col(colorA), col(colorB), seed, sec); },
 
     // the phoenix is hit: burning feathers and gold
     feathers(x, y, z, n = 14) {
