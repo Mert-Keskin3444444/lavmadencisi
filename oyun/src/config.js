@@ -30,17 +30,21 @@ export const NAMED = LAYERS.length;
 // Everything below the Heart follows one rule, so the mine never ends. Checked with tools/denge.mjs.
 // Past the tenth layer it climbs faster (fast), so that lifetime earnings pass 1 followed by 100 zeros near layer 60; below that it calms down again.
 export const DEEP = { first: 1.2, mass: 2.5, value: 3, armor: 3, fast: { from: 10, to: 62, mass: 6.6, value: 4, armor: 5 } };
+// money per unit of ore and size of the mound of layer i, as log10
+const split = i => { const F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1); return [i - HEART - f, f]; };
+export const lgValue = i => { if (i <= HEART) return Math.log10(LAYERS[i].value); const [c, f] = split(i); return Math.log10(LAYERS[HEART].value) + c * Math.log10(DEEP.value) + f * Math.log10(DEEP.fast.value); };
+export const lgMass = i => { if (i <= HEART) return Math.log10(LAYERS[i].mass); const [c, f] = split(i); return Math.log10(LAYERS[HEART].mass * DEEP.first) + c * Math.log10(DEEP.mass) + f * Math.log10(DEEP.fast.mass); };
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
 function deepNumbers(i) {
   const n = i - HEART, H = LAYERS[HEART], F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1), c = n - f, armor = H.armor + DEEP.armor * c + F.armor * f;
-  return { depth: (i + 1) * 100, mass: H.mass * DEEP.first * DEEP.mass ** c * F.mass ** f, value: H.value * DEEP.value ** c * F.value ** f, armor, heatRate: 0.55 * (1 + 0.1 * armor) * Math.min(1.25, 1 + 0.02 * n), geyser: Math.min(0.32, 0.22 + 0.01 * n), bombs: Math.min(26, 17 + n) };
+  return { depth: (i + 1) * 100, mass: 10 ** lgMass(i), value: 10 ** lgValue(i), armor, heatRate: 0.55 * (1 + 0.1 * armor) * Math.min(1.25, 1 + 0.02 * n), geyser: Math.min(0.32, 0.22 + 0.01 * n), bombs: Math.min(26, 17 + n) };
 }
 
 // The first hundred layers are written down one by one in atlas.js. Below them: the name, the colours and the landmark come from the number, the same for every player.
 const FIRST = ['Kayıp', 'Kadim', 'Fısıldayan', 'Unutulmuş', 'Derin', 'Sessiz', 'Gizli', 'Parlak', 'Titreyen', 'Sonsuz'];
 const SECOND = ['Uçurum', 'Geçit', 'Sarnıç', 'Labirent', 'Yarık', 'Saray', 'Girdap', 'Orman', 'Taht'];
 const hsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
-export const MAX_LAYER = 249; // far beyond what can be reached; keeps every number finite
+export const MAX_LAYER = 1e6; // the mine has no last layer; this only keeps a broken save from asking for a layer that cannot be counted
 const made = new Map();
 export function layerAt(i) {
   i = Math.max(0, Math.min(MAX_LAYER, i | 0)); if (i < NAMED) return LAYERS[i];
@@ -57,16 +61,41 @@ for (let i = 0; i < COUNT; i++) hills.push(i < NAMED ? i : [...Array(HILLS).keys
 export const hillOf = i => hills[i] ?? (i * 7) % HILLS;
 export const styleOf = i => (i < NAMED ? i % 5 : (i * 2 + 1) % 5);
 
+// No card has a last level. Up to level `from` the price grows by `growth`, after it by `late`, which leaves room for the milestones: every STAR levels the effect doubles.
+// `opens`: the layer (from 0) that brings the card for good. Order here is the order on screen.
+export const STAR = 25;
 export const UPGRADES = [
-  { id: 'scoop', name: 'Kepçe', cost: 20, growth: 1.6, max: 999 },
-  { id: 'crane', name: 'Vinç', cost: 45, growth: 1.95, max: 999 },
-  { id: 'armor', name: 'Isı Zırhı', cost: 70, growth: 2.0, max: 1600 },
-  { id: 'robots', name: 'Robotlar', cost: 220, growth: 3, max: 300, from: 12, late: 10 },
-  { id: 'belt', name: 'Robot Motoru', cost: 300, growth: 1.8, max: 999 },
-  { id: 'refinery', name: 'Rafineri', cost: 130, growth: 1.75, max: 999 },
+  { id: 'scoop', name: 'Kepçe', cost: 20, growth: 1.6, from: 50, late: 1.69 },
+  { id: 'crane', name: 'Vinç', cost: 45, growth: 1.95, from: 50, late: 2.17 },
+  { id: 'armor', name: 'Isı Zırhı', cost: 70, growth: 2.0 },
+  { id: 'robots', name: 'Robotlar', cost: 220, growth: 3, from: 12, late: 10 },
+  { id: 'belt', name: 'Robot Motoru', cost: 300, growth: 1.8, from: 50, late: 1.89 },
+  { id: 'refinery', name: 'Rafineri', cost: 130, growth: 1.75, from: 50, late: 1.87 },
+  { id: 'storm', name: 'Hortum Gücü', cost: 4e8, growth: 2.2, opens: 5 },
+  { id: 'vein', name: 'Damar Gücü', cost: 2e13, growth: 2.3, opens: 9 },
+  { id: 'focus', name: 'Kusursuz Yük', cost: 1e22, growth: 2.4, opens: 14 },
+  { id: 'luck', name: 'Sandık Şansı', cost: 1e31, growth: 2.5, opens: 19 },
 ];
-// price of the next level; robots cost ten times more each once the crew is full and an extra one means a better model
-export const priceOf = (u, l) => Math.ceil(u.late && l > u.from ? u.cost * u.growth ** u.from * u.late ** (l - u.from) : u.cost * u.growth ** l);
+// ---------- prices without a ceiling: everything is a log10, so a level of a million still has a price ----------
+const lg = Math.log10, rate = u => (u.lg ??= { c: lg(u.cost), g: lg(u.growth), l: lg(u.late || u.growth), f: u.late ? u.from : Infinity });
+export const lgPrice = (u, l) => { const q = rate(u); return q.c + Math.min(l, q.f) * q.g + Math.max(0, l - q.f) * q.l; };
+// price of the next level in units of 10^U
+export const priceOf = (u, l, U = 0) => { const p = lgPrice(u, l) - U; return p < 15 && !U ? Math.ceil(!u.cost ? 10 ** p - 1e-9 : u.late && l > u.from ? u.cost * u.growth ** u.from * u.late ** (l - u.from) : u.cost * u.growth ** l) : 10 ** Math.min(300, p); };
+// n levels at once cost the closed sum of the row, so ten thousand levels are priced as fast as one
+const row = (p, g, n) => p + (n * g > 15 ? n * g : lg(Math.max(1e-300, 10 ** (n * g) - 1))) - lg(10 ** g - 1);
+export function lgSum(u, l, n) {
+  const q = rate(u); if (n <= 0) return -Infinity; if (n === 1) return lgPrice(u, l);
+  const a = Math.min(n, Math.max(0, q.f - l)), b = n - a; if (!b) return row(lgPrice(u, l), q.g, a); const y = row(lgPrice(u, l + a), q.l, b); if (!a) return y;
+  const x = row(lgPrice(u, l), q.g, a); return y + lg(1 + 10 ** (x - y));
+}
+// how many levels a purse of 10^m buys
+const many = (m, p, g) => { const d = m - p + lg(10 ** g - 1); return Math.max(0, Math.floor((d > 15 ? d : lg(1 + 10 ** d)) / g + 1e-9)); };
+export function levelsFor(u, l, m) {
+  const q = rate(u); if (!(m >= lgPrice(u, l) - 1e-12)) return 0; const a = Math.max(0, q.f - l); let n = a ? many(m, lgPrice(u, l), q.g) : 0;
+  if (n >= a) { const spent = a ? lgSum(u, l, a) : -Infinity, left = spent < m ? m + lg(Math.max(1e-300, 1 - 10 ** (spent - m))) : -Infinity; n = a + many(left, lgPrice(u, l + a), q.l); }
+  while (n > 1 && lgSum(u, l, n) > m + 1e-12) n--; return Math.max(1, n);
+}
+export const starOf = l => Math.floor(l / STAR);
 
 export const SKILLS = [
   { id: 'frost', name: 'Buz Dalgası', key: 'Q', cooldown: 45, duration: 7, layer: 0, desc: 'Lavı dondurur: ısınmazsın, vurulmazsın' },
@@ -74,15 +103,16 @@ export const SKILLS = [
   { id: 'dynamite', name: 'Dinamit', key: 'E', cooldown: 60, duration: 0, layer: 2, desc: 'Yığını patlatır, parçalar doğrudan rafineriye uçar' },
 ];
 
+// Ring 0 of the tree. The other rings, the effects and the endless part are in magma.js.
 export const TREE = [
-  { id: 'might', name: 'Magma Gücü', desc: 'Her seviyede bütün kazanç +%40', max: 200, cost: 1, growth: 1.35 },
-  { id: 'swift', name: 'Çelik Halat', desc: 'Her seviyede vinç hızı +%8', max: 8, cost: 2, growth: 1.5 },
-  { id: 'cool', name: 'Soğuk Kan', desc: 'Her seviyede ısınma -%7', max: 6, cost: 2, growth: 1.6 },
-  { id: 'crew', name: 'Sadık Ekip', desc: 'Her yeni volkana +1 robotla başla', max: 5, cost: 3, growth: 1.8 },
-  { id: 'eye', name: 'Damar Gözü', desc: 'Parlayan damar kazancı +%50', max: 6, cost: 2, growth: 1.6 },
-  { id: 'chain', name: 'Uzun Kombo', desc: 'Kombo süresi +1 sn, üst sınır +2', max: 5, cost: 3, growth: 1.7 },
-  { id: 'arcane', name: 'Eli Çabuk', desc: 'Yetenek bekleme süresi -%8', max: 6, cost: 3, growth: 1.7 },
-  { id: 'dream', name: 'Uykuda Kazanç', desc: 'Sen yokken kazanç +%25', max: 4, cost: 2, growth: 1.8 },
+  { id: 'might', name: 'Magma Gücü', desc: 'Her seviyede bütün kazanç +%40', cost: 1, growth: 1.35 },
+  { id: 'swift', name: 'Çelik Halat', desc: 'Her seviyede vinç hızı +%8', cost: 2, growth: 1.5 },
+  { id: 'cool', name: 'Soğuk Kan', desc: 'Her seviyede ısınma -%7', cost: 2, growth: 1.6 },
+  { id: 'crew', name: 'Sadık Ekip', desc: 'Her yeni volkana +1 robotla başla', cost: 3, growth: 1.8 },
+  { id: 'eye', name: 'Damar Gözü', desc: 'Parlayan damar kazancı +%50', cost: 2, growth: 1.6 },
+  { id: 'chain', name: 'Uzun Kombo', desc: 'Kombo süresi +1 sn, üst sınır +2', cost: 3, growth: 1.7 },
+  { id: 'arcane', name: 'Eli Çabuk', desc: 'Yetenek bekleme süresi -%8', cost: 3, growth: 1.7 },
+  { id: 'dream', name: 'Uykuda Kazanç', desc: 'Sen yokken kazanç +%25', cost: 2, growth: 1.8 },
 ];
 
 export const MUTATORS = [
