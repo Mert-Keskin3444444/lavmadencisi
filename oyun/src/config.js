@@ -99,6 +99,7 @@ export const BOOSTS = [
   { id: 'gold', name: 'Altın Dokunuş', desc: 'Elle taşıdığın her yük 2 kat para', time: 25 },
   { id: 'breeze', name: 'Serin Rüzgâr', desc: 'Kepçe neredeyse hiç ısınmaz', time: 25 },
   { id: 'turbo', name: 'Turbo Ekip', desc: 'Robotlar 3 kat hızlı', time: 30 },
+  { id: 'fire', name: 'Anka Ateşi', desc: 'Bütün kazancın 3 kat', time: 20, bird: true }, // only from the phoenix, never from a chest
 ];
 
-export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement'];
+export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement', 'ultReady', 'ult', 'nova', 'evolve', 'evolveDone', 'phoenix', 'phoenixHit', 'treasure', 'bossIn', 'bossHurt', 'bossDown', 'arrive', 'slam', 'roar', 'rage', 'step', 'ignite', 'wing'];

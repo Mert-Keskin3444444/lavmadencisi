@@ -15,7 +15,7 @@ export function createEvents(g) {
   const M = { heat: 1, cool: 1, speed: 1, dig: 1, hand: 1, robot: 1, robotSpeed: 1, anger: 1, comboStep: 1, comboTime: 1, vein: 1, heatAdd: 0 };
   const relics = new Set(), marks = Array.from({ length: 14 }, () => ({ on: false, x: 0, z: 0, r: 1, c: '#ffffff', k: 1 }));
   // things with a body of their own; world/actors.js draws them
-  const view = { marks, ghosts: [], drops: [], pole: { on: false, x: 0, z: 0 }, lid: 0, lidOn: false, boss: { on: false, id: 0, hp: 1, hurt: 0, act: 0, x: 0, z: 0, dead: 0 } };
+  const view = { marks, ghosts: [], drops: [], pole: { on: false, x: 0, z: 0 }, lid: 0, lidOn: false, boss: { on: false, id: 0, hp: 1, hurt: 0, act: 0, x: 0, y: 4, z: 0, dead: 0, mode: '', move: '' } };
   const later = [];
   let rules = [], S = {}, layer = 0, hard = 0, age = 0, goal = goalOf(0), have = 0, stuckAt = null, boss = null, said = null, sayP = -1, count = false;
 
@@ -71,28 +71,33 @@ export function createEvents(g) {
     spark() { for (let k = 0; k < 4; k++) after(k * 0.45, () => bolt(scoop.x + (rng() - 0.5), scoop.z + (rng() - 0.5), 1.4, 0.85)); },
   };
   const bossHp = () => (14 + layer * 0.16) * (layer < g.bestLayer() ? 0.5 : 1);
+  let music = -1, raging = false; // how far the fight music has risen, in steps, so the mixer is not written to with every robot load
+  function track() { const k = Math.round((1 - clamp(boss.hp / boss.max, 0, 1)) * 12) / 12; if (k !== music) { music = k; g.track?.(true, k); } if (!raging && boss.hp > 0 && boss.hp < boss.max * 0.35) { raging = true; g.sfx('rage'); g.shake(0.6); boss.t = Math.min(boss.t, 1.4); } }
   function wake() {
     const B = bossAt(layer); boss = { def: B, hp: bossHp(), max: bossHp(), t: 3.2, n: 0, slow: 0, dead: 0, taunt: 0 };
-    Object.assign(view.boss, { on: true, id: (layer - 9) / 10 % 10, hp: 1, hurt: 0, act: 0, dead: 0 });
-    g.sfx('angry', 1, 0.7); g.shake(1); g.banner(t('BEKÇİ UYANDI!', 'THE GUARDIAN WAKES!'), t(`${B.name}. Boşalttığın her yük ona atılır`, `${B.name}. Every load you unload is fired at it`), 'danger', 3.4);
+    Object.assign(view.boss, { on: true, id: (layer - 9) / 10 % 10, hp: 1, hurt: 0, act: 0, dead: 0, mode: 'rise', move: '' }); music = -1; raging = false;
+    g.sfx('bossIn'); g.cam?.(true); g.scene?.('bossIn', null, 2.6); g.cue?.(2.6, () => { if (view.boss.mode === 'rise') view.boss.mode = ''; }); g.cue?.(0.7, () => g.shake(1)); track(); g.banner(t('BEKÇİ UYANDI!', 'THE GUARDIAN WAKES!'), t(`${B.name}. Boşalttığın her yük ona atılır`, `${B.name}. Every load you unload is fired at it`), 'danger', 3.4);
   }
   function hurt(v, big) {
     if (!boss || boss.dead) return; boss.hp -= v; view.boss.hp = Math.max(0, boss.hp / boss.max);
     if (big) { view.boss.hurt = 1; g.shake(0.25); g.shot(view.boss, v >= 2); }
-    if (boss.hp > 0) return;
-    boss.dead = 0.001; view.boss.dead = 1; later.length = 0; ghosts.length = gases.length = 0; g.clearHazards(); g.bossDown(boss.def.name); score('boss'); pay(60, view.boss.x, 4, view.boss.z);
+    if (boss.hp > 0) { track(); return; }
+    // the scene shows it crack; the light breaks out a second later and the treasure flies
+    g.cam?.(false); g.sfx('bossDown'); g.scene?.('bossDown', null, 2.4); const X = view.boss.x, Y = view.boss.y, Z = view.boss.z, id = view.boss.id, B0 = boss;
+    g.cue?.(1, () => { g.burst?.(X, Y, Z, id); }); g.cue?.(2.6, () => { if (boss === B0 || !boss) g.track?.(false, 0); });
+    boss.dead = 0.001; view.boss.dead = 1; view.boss.mode = 'fall'; later.length = 0; ghosts.length = gases.length = 0; g.clearHazards(); g.bossDown(boss.def.name); score('boss'); pay(60, view.boss.x, 4, view.boss.z);
   }
   function stepBoss(dt) {
     if (!has('boss')) return;
     if (!boss) { if (field.remaining < 0.42 && !state.cleared && age > 1) wake(); return; }
-    if (boss.dead) { boss.dead += dt; if (boss.dead > 2.5) view.boss.on = false; return; }
+    if (boss.dead) { boss.dead += dt; if (boss.dead > 2.8) { view.boss.on = false; view.boss.mode = ''; } return; }
     if (boss.slow > 0) { boss.slow -= dt; M.speed *= 0.42; }
     view.boss.hurt = Math.max(0, view.boss.hurt - dt * 3); view.boss.act = Math.max(0, view.boss.act - dt);
     if (g.frozen()) return;
     boss.t -= dt;
     if (boss.t <= 0) {
       const mv = boss.def.moves, open = Math.max(1, Math.ceil(mv.length * (1.35 - boss.hp / boss.max))), k = mv[boss.n++ % Math.min(mv.length, Math.max(2, open))];
-      view.boss.act = 1; g.sfx('angry', 0.35, 1.3); MOVES[k](); boss.t = every(6.2, 7.4) * (boss.hp < boss.max * 0.35 ? 0.72 : 1);
+      view.boss.move = k; view.boss.act = 1; g.sfx('roar', 0.7); MOVES[k](); boss.t = every(6.2, 7.4) * (boss.hp < boss.max * 0.35 ? 0.72 : 1);
     }
   }
 
@@ -205,17 +210,17 @@ export function createEvents(g) {
     mult: () => relicMult(relics),
     enter(i) {
       layer = i; rules = rulesAt(i); S = {}; hard = Math.min(1, i / 100); age = 0; goal = goalOf(i); have = i < COUNT && relics.has(i) ? goal.n : 0; boss = null; later.length = gases.length = ghosts.length = drops.length = 0;
-      wind.t = wind.k = 0; tide.t = tide.warn = tide.up = 0; quake.t = quake.warn = 0; view.boss.on = false; view.pole.on = view.lidOn = false; view.lid = 0; state.dark = state.gold = 0; state.rules = rules; for (const m of marks) m.on = false;
+      wind.t = wind.k = 0; tide.t = tide.warn = tide.up = 0; quake.t = quake.warn = 0; if (view.boss.on || music >= 0) { g.cam?.(false); g.track?.(false, 0); } music = -1; view.boss.on = false; view.boss.mode = ''; view.pole.on = view.lidOn = false; view.lid = 0; state.dark = state.gold = 0; state.rules = rules; for (const m of marks) m.on = false;
       const bits = rules.map(r => RULES[r][0]); state.goal = { text: goal.text, have, n: goal.n, relic: i < COUNT ? ATLAS[i].relic : '', done: have >= goal.n }; state.ruleText = bits.join(' + ');
     },
     // called once a step, before the scoop moves
     step(dt) {
       for (const k in M) M[k] = k === 'heatAdd' ? 0 : 1; for (const m of marks) m.on = false; said ||= state.event; said.text = ''; said.k = 0; said.kind = ''; sayP = -1; state.dark = 0; state.gold = 0;
-      if (state.phase !== 'play') { view.boss.on = view.boss.on && state.phase === 'done'; view.lid = 0; later.length = 0; return; }
+      if (state.phase !== 'play') { view.boss.on = view.boss.on && (state.phase === 'done' || state.phase === 'cinematic'); view.lid = 0; later.length = 0; return; }
       age += dt; const wait = state.cleared; // a cleared layer keeps its rules, only the guardian does not come back
       for (const r of rules) { M.hand *= PAY[r] || 1; if (r !== 'boss') RUN[r](dt); }
       stepShared(dt); if (!wait || boss) stepBoss(dt);
-      const G = state.goal; G.have = have; G.done = layer < COUNT ? relics.has(layer) : have >= goal.n; state.boss = boss && !boss.dead ? { name: boss.def.name, hp: clamp(boss.hp / boss.max, 0, 1) } : null;
+      const G = state.goal; G.have = have; G.done = layer < COUNT ? relics.has(layer) : have >= goal.n; state.boss = boss && !boss.dead ? { name: boss.def.name, hp: clamp(boss.hp / boss.max, 0, 1), rage: raging } : null;
     },
     // where the scoop really heads for, given where the player points
     aim(x, z, dt) {
@@ -246,6 +251,7 @@ export function createEvents(g) {
     },
     onRobot() { hurt(0.03, false); },
     onBlast() { hurt(3, true); },
+    onStorm(v) { hurt(v, true); },
     onCombo(n) { best('combo', n); },
     onPerfect() { if (has('temper')) { g.calm(0.16); score('temper'); } if (goal.id === 'ice') score('ice'); if (goal.id === '') score(''); if (S.crust || has('crust')) { (S.crust ||= { t: 0 }).t = 8; score('crust'); fx.explode?.(scoop.x, g.ground(scoop.x, scoop.z), scoop.z, 0.9); } },
     onMelt() { score('stuck', 0); },

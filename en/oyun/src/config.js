@@ -99,6 +99,7 @@ export const BOOSTS = [
   { id: 'gold', name: 'Golden Touch', desc: 'Every load you carry pays double', time: 25 },
   { id: 'breeze', name: 'Cool Breeze', desc: 'The scoop barely heats up', time: 25 },
   { id: 'turbo', name: 'Turbo Crew', desc: 'Robots are 3 times faster', time: 30 },
+  { id: 'fire', name: 'Phoenix Fire', desc: 'All your income is tripled', time: 20, bird: true }, // only from the phoenix, never from a chest
 ];
 
-export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement'];
+export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement', 'ultReady', 'ult', 'nova', 'evolve', 'evolveDone', 'phoenix', 'phoenixHit', 'treasure', 'bossIn', 'bossHurt', 'bossDown', 'arrive', 'slam', 'roar', 'rage', 'step', 'ignite', 'wing'];

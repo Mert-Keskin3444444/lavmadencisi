@@ -1,6 +1,6 @@
 // helper for scenario scripts: opens the real page on a manual clock with an in-page player that sends real PointerEvents
 const { chromium } = require('playwright'), { serve } = require('../sunucu.js');
-exports.open = async ({ w = 1366, h = 768, touch = false, save = null, reduced = false } = {}) => {
+exports.open = async ({ w = 1366, h = 768, touch = false, save = null, reduced = false, opening = false } = {}) => {
   const sv = await serve();
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const cx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, reducedMotion: reduced ? 'reduce' : 'no-preference' }), p = await cx.newPage(), errs = [];
@@ -27,7 +27,7 @@ exports.open = async ({ w = 1366, h = 768, touch = false, save = null, reduced =
       info() { const S = this.S; return { t: +(this.t || 0).toFixed(1), ph: S.phase, L: S.layer, money: Math.round(S.money), load: +S.load.toFixed(1), fill: +S.fill.toFixed(3), heat: +S.heat.toFixed(2), combo: S.combo, prog: +S.progress.toFixed(3), anger: +S.anger.toFixed(2), er: S.erupting, tut: this.lastTut, modal: [...document.querySelectorAll('.modal h2')].map(e => e.textContent), toasts: [...document.querySelectorAll('.toast')].map(e => e.textContent), banner: document.querySelector('.banner.on')?.textContent || null }; },
     };
   }, [save, touch]);
-  const api = { p, cx, b, errs, async goto() { await p.goto(url); await p.waitForFunction(() => window.__lm, null, { timeout: 60000 }); await p.waitForTimeout(300); await p.evaluate(() => { const m = window.__lm; m.setTier('low'); m.step(1 / 60, false); }); },
+  const api = { p, cx, b, errs, async goto() { await p.goto(url); await p.waitForFunction(() => window.__lm, null, { timeout: 60000 }); await p.waitForTimeout(300); await p.evaluate(opening => { const m = window.__lm; if (!opening) m.game.debug.pw?.skip(); m.setTier('low'); m.step(1 / 60, false); }, opening); }, // the opening scene of 2.0 is left out unless a flow asks for it
     ev: (f, a) => p.evaluate(f, a), info: () => p.evaluate(() => bot.info()), async shot(n) { await p.evaluate(() => window.__lm.step(1 / 60, true)); await p.waitForTimeout(350); await p.screenshot({ path: n, timeout: 90000 }); }, async close() { await b.close(); sv.close(); } };
   await api.goto(); return api;
 };
