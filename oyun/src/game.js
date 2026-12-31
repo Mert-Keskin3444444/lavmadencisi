@@ -276,22 +276,26 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const set = (id, value, next, word, note) => {
       const u = U[id], l = up[id]; u.level = l; u.star = starOf(l); u.from = u.star * STAR; u.goal = u.from + STAR; u.lgCost = lgPrice(UP[id], l); u.cost = priceOf(UP[id], l, unit.U); u.value = value; u.next = next; u.unit = word; u.note = note; u.open = bestLayer >= (UP[id].opens || 0);
     };
-    const pct = v => '%' + Math.round(v * 100), times = l => (l < 2 ? tenth(10 ** l) : 'x' + fmtLg(l)), S = id => starOf(up[id] + 1) * L2;
-    set('scoop', fmtLg(D.lgCap), fmtLg(D.lgCap - lgCard('scoop', T.capGrow) + lgCard('scoop', T.capGrow, up.scoop + 1)), 'taşıma', 'Her seferde daha çok maden');
+    const pct = (v, d = 0) => '%' + (v * 100).toFixed(d).replace('.', ','), times = l => (l < 2 ? tenth(10 ** l) : 'x' + fmtLg(l)), S = id => starOf(up[id] + 1) * L2;
+    // a level must be seen to help: when two values read alike, percentages get more digits and factors show what the level adds
+    const two = (a, b) => { let d = 0; while (d < 4 && pct(a, d) === pct(b, d)) d++; return [pct(a, d), pct(b, d)]; };
+    const adds = g => { const v = Math.expm1(g * Math.LN10); return '+' + pct(v, clamp((v >= 0.01) - Math.floor(Math.log10(v * 100)), 0, 12)); };
+    const grow = (id, f, a, b, word, note) => { const x = f(a), y = f(b); set(id, x, x === y && b > a ? adds(b - a) : y, word, note); };
+    grow('scoop', fmtLg, D.lgCap, D.lgCap - lgCard('scoop', T.capGrow) + lgCard('scoop', T.capGrow, up.scoop + 1), 'taşıma', 'Her seferde daha çok maden');
     const hand = l => Math.max(0, l - T.craneTop) * Math.log10(T.craneHand) + starOf(l) * L2;
-    if (up.crane >= T.craneTop) set('crane', times(hand(up.crane)), times(hand(up.crane + 1)), 'gelir', 'Vinç son hızda. Artık her seviyede elle taşıdığın yük daha çok para eder');
+    if (up.crane >= T.craneTop) grow('crane', times, hand(up.crane), hand(up.crane + 1), 'gelir', 'Vinç son hızda. Artık her seviyede elle taşıdığın yük daha çok para eder');
     else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'hız', 'Daha hızlı taşır, daha hızlı kazar');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
     const hold = l => Math.log10(1 + T.armorCool * l) + starOf(l) * L2;
-    if (up.armor >= 40) set('armor', times(hold(up.armor)), times(hold(up.armor + 1)), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
-    else set('armor', pct(1 - 10 ** -hold(up.armor)), pct(1 - 10 ** -hold(up.armor + 1)), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
+    if (up.armor >= 40) grow('armor', times, hold(up.armor), hold(up.armor + 1), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
+    else set('armor', ...two(1 - 10 ** -hold(up.armor), 1 - 10 ** -hold(up.armor + 1)), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     state.model = model();
     const crew = l => Math.max(0, l - robotMax()) * Math.log10(T.model) + starOf(l) * L2;
-    if (up.robots >= robotMax()) set('robots', times(crew(up.robots)), times(crew(up.robots + 1)), 'güç', 'Platform doldu. Artık her alımda bütün ekip bir üst modele geçer');
+    if (up.robots >= robotMax()) grow('robots', times, crew(up.robots), crew(up.robots + 1), 'güç', 'Platform doldu. Artık her alımda bütün ekip bir üst modele geçer');
     else set('robots', String(D.robots), String(D.robots + 1), 'robot', 'Kendi kendine maden taşır');
-    set('belt', fmtLg(D.lgCarry), fmtLg(D.lgCarry - lgCard('belt', T.robotGrow) + lgCard('belt', T.robotGrow, up.belt + 1)), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
-    set('refinery', 'x' + fmtLg(lgCard('refinery', T.refGrow)), 'x' + fmtLg(lgCard('refinery', T.refGrow, up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
-    const u2 = l => starOf(l) * L2, soft = (id, unit, note) => set(id, times(lgSoft(id) + u2(up[id])), times(lgSoft(id, up[id] + 1) + u2(up[id] + 1)), unit, note);
+    grow('belt', fmtLg, D.lgCarry, D.lgCarry - lgCard('belt', T.robotGrow) + lgCard('belt', T.robotGrow, up.belt + 1), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
+    grow('refinery', l => 'x' + fmtLg(l), lgCard('refinery', T.refGrow), lgCard('refinery', T.refGrow, up.refinery + 1), 'değer', 'Her maden daha pahalıya satılır');
+    const u2 = l => starOf(l) * L2, soft = (id, word, note) => grow(id, times, lgSoft(id) + u2(up[id]), lgSoft(id, up[id] + 1) + u2(up[id] + 1), word, note);
     soft('storm', 'hortum', 'Lav Hortumu daha çok kazandırır. Her 25 seviyede bütün kazancın 2 katına çıkar'); soft('vein', 'damar', 'Parlayan damarlar daha çok para eder. Her 25 seviyede bütün kazancın 2 katına çıkar'); soft('focus', 'kusursuz', 'Kusursuz yükün ödülü büyür. Her 25 seviyede bütün kazancın 2 katına çıkar'); soft('luck', 'sandık', 'Sandıklardan daha çok para çıkar. Her 25 seviyede bütün kazancın 2 katına çıkar');
     // the tree: every open ring, and the way to the next one
     let open = 1; const sum = r => ringIds(r).reduce((n, id) => n + (tree[id] || 0), 0); while (sum(open - 1) >= ringNeed(open - 1)) open++;
@@ -299,7 +303,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     for (let r = 0; r < open; r++) for (const id of ringIds(r)) {
       const n = nodeOf(id), l = tree[id] || 0, q = state.tree[id] ||= {}; q.level = l; q.star = starOf(l); q.from = q.star * STAR; q.goal = q.from + STAR; q.lgCost = lgPrice(n, l); q.cost = priceOf(n, l, unit.E);
       const early = n.top && l < n.top, v = m => (early ? (id === 'crew' ? String(m) : id === 'chain' ? `+${m} sn` : id === 'cool' ? pct(1 - 0.93 ** m) : pct(id === 'arcane' ? 1 - bounded(n, m) : 1 + bounded(n, m))) : times(lgNode(n, m)));
-      q.value = v(l); q.next = early && l + 1 > n.top ? times(lgNode(n, l + 1)) : v(l + 1); q.unit = early ? UNIT[id] : UNIT[n.kind];
+      q.value = v(l); q.next = early && l + 1 > n.top ? times(lgNode(n, l + 1)) : v(l + 1); q.unit = early ? UNIT[id] : UNIT[n.kind]; if (!early && q.next === q.value) q.next = adds(lgNode(n, l + 1) - lgNode(n, l));
     }
     state.drop = dropOf(); state.pressure = state.layer < bestLayer ? 0 : pressure(state.layer, state.vent); // known ground has none
     state.armorNeed = needArmor() && (state.cleared || state.progress > 0.4) ? below().armor : null;

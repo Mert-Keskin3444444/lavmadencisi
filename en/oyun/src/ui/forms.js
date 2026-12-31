@@ -34,6 +34,6 @@ export function openForms(ctx, modals) {
       x.addEventListener('click', () => { ctx.click(); pick(i); }); tiles.push(x); g.append(x);
     });
     pick(cur, true);
-    b.append(el('p', 'note', t('Evrimin sonu yok: ne kadar derine inersen makinen o kadar değişir. 10. katmandan sonra her 5 katmanda üstüne yeni bir şey takılır, 110. katmandan sonra her 10 katmanda yepyeni bir form gelir ve kazancını 2 katına çıkarır. Volkanı patlatsan bile formu geri gitmez.', 'Evolution never ends: the deeper you go, the more your machine changes. After Layer 10 it puts on something new every 5 layers, after Layer 110 a brand-new form comes every 10 layers and doubles your income. It keeps its form even after you erupt the volcano.')));
+    b.append(el('p', 'note', t('Evrimin sonu yok. 10. katmandan sonra her 5 katmanda üstüne yeni bir parça takılır, 110. katmandan itibaren her yeni form kazancını 2 katına çıkarır. Volkanı patlatsan bile formun geri gitmez.', 'Evolution never ends. After Layer 10 your machine puts on something new every 5 layers, and from Layer 110 every new form doubles your income. It keeps its form even after you erupt the volcano.')));
   } });
 }

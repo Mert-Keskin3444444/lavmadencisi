@@ -46,7 +46,8 @@ export function pace(need, i, best, vent = 0) {
   const P = PACE, wait = Math.min(P.par, 30 + 90 * Math.max(0, i - 3)), y = need - lg10(P.par); let full;
   if (i < P.from) full = need > lg10(wait) ? (y <= 0 || i < 6 ? Math.min(10 ** need, 4 * P.par) : P.par * (1 + 0.7 * (1 - 10 ** (-y / 2)))) : wait * Math.max(P.floor, 1 / (1 + P.ease * (lg10(wait) - need)));
   else { const h = Math.log1p(Math.abs(y) / P.unit) * P.help, help = y < 0 ? -Math.min(1.4, h) : Math.min(0.5, h), z = (pressure(i, vent) - P.half) * P.press + help; full = P.par * (P.low + (P.high - P.low) / (1 + Math.exp(-z))); }
-  if (i >= best) return full; const at = P.backFloor + (P.back - P.backFloor) / (1 + (best - i) / 25); return Math.min(full, Math.max(P.backFloor, at / (1 + P.ease * Math.max(0, lg10(at) - need))));
+  if (i >= best) return full; const far = best - i, at = P.backFloor + (P.back - P.backFloor) / (1 + far / 25), d = lg10(at) - need;
+  return d > 0 ? Math.max(P.backFloor, at / (1 + P.ease * d)) : Math.min(full, at * (1 + 9 / (1 + (far / 12) ** 2)), 10 ** need); // near the record a weak crew still has the whole mound to live on
 }
 export const leap = (need, i, best) => Math.max(1, Math.ceil((best - i - 20) / 12), Math.min(Math.ceil((best - i) / 10), Math.floor((lg10(PACE.back) - need) / 1.6)));
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
