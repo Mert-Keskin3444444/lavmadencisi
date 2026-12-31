@@ -1,0 +1,11 @@
+const { open } = require('./h.js');
+(async () => { const t0 = Date.now(), T = process.argv[2] === 't', g = await open(T ? { w: 390, h: 844, touch: true } : {}), o = '/tmp/pt/' + (T ? 'm' : 'd'), L = async n => console.log(n, JSON.stringify(await g.info()), Date.now() - t0);
+  await g.shot(o + '0-title.png'); await L('title');
+  console.log(await g.ev(() => bot.btn('Oyna'))); await g.ev(() => bot.step(0.4)); await g.p.waitForTimeout(500); await g.shot(o + '1-move.png'); await L('play');
+  await g.ev(() => { if (bot.type === 'touch') { bot.move(150, 420); bot.down(); } for (let i = 0; i < 40; i++) { bot.move(150 + i * 4, 420); bot.step(0.03); } if (bot.held) bot.up(); bot.step(0.3); }); await L('moved'); await g.shot(o + '2-dig.png');
+  await g.ev(() => { const p = bot.m.field.topPoint(), [a, b] = bot.at(p.x, p.z); bot.move(a, bot.type === 'touch' ? bot.touchY(a, b) : b); bot.step(0.5); bot.down(); bot.step(4, s => s.fill >= 0.6); }); await L('digging'); await g.shot(o + '3-release.png');
+  await g.ev(() => { bot.step(2, s => s.fill > 0.94); }); await g.shot(o + '4-sweet.png'); await g.ev(() => { bot.up(); bot.step(0.35); }); await L('released'); await g.shot(o + '5-unload.png');
+  await g.ev(() => { const [a, b] = bot.proj(8.6, 2.5, 3.4); bot.move(a, b); if (bot.type === 'touch') bot.down(); bot.step(0.9); if (bot.held) bot.up(); }); await L('unloading'); await g.shot(o + '6-heat.png');
+  await g.ev(() => { bot.step(1); for (let i = 0; i < 2; i++) bot.cycle(0.95); bot.step(1); }); await L('2 more'); await g.shot(o + '7-upgrade.png');
+  console.log(await g.ev(() => [bot.tap('.card'), JSON.stringify(bot.tuts)])); await g.ev(() => bot.step(0.3)); await L('bought');
+  await g.close(); })();
