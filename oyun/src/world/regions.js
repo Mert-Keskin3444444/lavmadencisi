@@ -19,8 +19,8 @@ export function createRegions(scene, { terrain, lava, atmos, themes }) {
   let q = 'high', layer = -1, look = LOOKS[0], lit = false, R = null, cam = null, rt = null, calm = reduced, narrow = -1, grow = 1, open = 0, wait = 0, flashT = 3, flashK = 0, flashA = 9, clock = 0, upload = 0;
 
   // ---------- geometry ----------
-  const made = new Map(), jobs = []; // layer -> { land, veil, falls }
-  const finish = (n, K) => { const o = { land: K.mesh(), veil: K.veil(), falls: K.fallMesh(), fresh: true }; made.set(n, o); if (made.size > 5) for (const [k, v] of made) if (k !== layer && k !== n && k !== layer + 1 && k) { v.land?.dispose(); v.veil?.dispose(); v.falls?.dispose(); made.delete(k); break; } return o; };
+  const made = new Map(), jobs = []; let newer = false; // layer -> { land, veil, falls }
+  const finish = (n, K) => { const o = { land: K.mesh(), veil: K.veil(), falls: K.fallMesh(), fresh: true }; made.set(n, o); newer = true; if (made.size > 5) for (const [k, v] of made) if (k !== layer && k !== n && k !== layer + 1 && k) { v.land?.dispose(); v.veil?.dispose(); v.falls?.dispose(); made.delete(k); break; } return o; };
   const job = (n) => { let j = jobs.find((k) => k.n === n); if (!j) { const K = new Kit(terrain.gridH, n); j = { n, K, it: SCENES[placeOf(n)]?.(K, K.r, K.v, n) }; jobs.push(j); } return j; };
   const end = (j) => { jobs.splice(jobs.indexOf(j), 1); return finish(j.n, j.K); };
   const now = (n) => { if (made.has(n)) return made.get(n); const j = job(n); if (j.it) while (!j.it.next().done); return end(j); };
@@ -71,7 +71,7 @@ export function createRegions(scene, { terrain, lava, atmos, themes }) {
       for (let i = pending.length - 1; i >= 0; i--) { const p = pending[i]; p.t += dt; if (p.t > .05 && (p.t > 12 || p.list.every((k) => k.isReady()))) { for (const k of p.list) { k.getUniforms(); k.getAttributes(); } ready.add(p.key); pending.splice(i, 1); } }
       if (wait) dress();
       // one frame with nothing drawn sends the buffers of the next place to the graphics card
-      if (upload === 1) { next.forEach((m) => { m.visible = false; m.geometry = empty; }); upload = 0; } else for (const [n, o] of made) if (o.fresh && n !== layer) { o.fresh = false; [o.land, o.veil, o.falls].forEach((g, i) => { if (g) { g.setDrawRange(0, 0); next[i].geometry = g; next[i].visible = true; } }); upload = 1; break; }
+      if (upload === 1) { next.forEach((m) => { m.visible = false; m.geometry = empty; }); upload = 0; } else if (newer) { newer = false; for (const [n, o] of made) if (o.fresh && n !== layer) { newer = true; o.fresh = false; [o.land, o.veil, o.falls].forEach((g, i) => { if (g) { g.setDrawRange(0, 0); next[i].geometry = g; next[i].visible = true; } }); upload = 1; break; } }
       if (grow < 1.2) { grow = Math.min(1.2, grow + dt / 1.5); ST.uGrow.value = grow; } uVeil.value = ss(.35, 1.1, grow);
       if (open < 1 && !(wait && look.sky)) { open = Math.min(1, open + dt / 1.7); ST.uOpenK.value = look.open ? open : 0; }
       const a = cam?.aspect || 1.6; if (a !== narrow) { narrow = a; const n = 1 - ss(.55, 1.75, a), h = look.hero || [6.5, 0, 1.5]; ST.uHero.value.set(h[0] * n, h[1] * n, h[2] * n); uSky.uHx.value = (look.px || 0) + (look.hx ?? 13) * n; ST.uHor.value = lerp(look.hor ?? -6, look.horN ?? -13, n); wx.aspect(a); }

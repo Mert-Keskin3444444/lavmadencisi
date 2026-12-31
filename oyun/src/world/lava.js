@@ -19,6 +19,7 @@ vec3 iceRamp(float crack,float n,float id){
 `;
 
 export const LAVA = 0, GOLD = 1, FLOES = 2, SLIME = 3, WATER = 4, GALAXY = 5, PRISM = 6, VEINS = 7, SOLAR = 8, HEX = 9, WHIRL = 10, RAINY = 11;
+const DIM = { [GOLD]: '.4', [PRISM]: '.42', [GALAXY]: '.45', [SOLAR]: '.5', [WATER]: '.35', [RAINY]: '.35' };
 // What else can fill the crater. Same samples as the lava, another reading of them: n large cells (r edge, g id, b soft), s fine cells, hot the lava heat
 const LAKES = /* glsl */`uniform float uFallG,uBeat,uVar,uFlash;uniform vec3 uTA,uRockA,uRockB,uRockC,uRockD;
 vec2 hsh(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
@@ -71,8 +72,8 @@ vec3 lakeOf(vec2 p,vec4 n,vec4 s,float edge,float s2,float big,float hot,float s
 #elif LAKE==8
 vec3 lakeOf(vec2 p,vec4 n,vec4 s,float edge,float s2,float big,float hot,float shore,float rim,float fallH){
  vec4 g=texture2D(uNoise,p*.13+(n.ba-.5)*.09+vec2(uFlow*.004,0.)),g2=texture2D(uNoise,p*.13+(n.ba-.5)*.09+.43-vec2(0.,uFlow*.005));float m=.5+.5*sin(uFlow*.4+big*9.);float e=mix(g.r,g2.r,smoothstep(.2,.8,m));
- float sp=smoothstep(.72,.86,big+.12*n.b);vec3 c=mix(uLavaB*.62,uLavaB*1.2,smoothstep(.03,.22,e));c=mix(c,uLavaA*1.28,smoothstep(.2,.6,e+s.a*.12));c=mix(c,uLavaC*1.3,sp*.8*(1.-.5*smoothstep(.0,.2,e)));float fil=1.-smoothstep(0.,.05,abs(fract(n.b*2.4+uFlow*.02)-.5));c+=uLavaA*fil*.55*(1.-sp);
- return c+uLavaA*(rim*.5+shore*.3*s.a+fallH*.3);}
+ float sp=smoothstep(.72,.86,big+.12*n.b);vec3 c=mix(uLavaB*.62,uLavaB*1.2,smoothstep(.03,.22,e));c=mix(c,uLavaA*1.1,smoothstep(.34,.78,e+s.a*.12)*.8);c=mix(c,uLavaC*1.3,sp*.8*(1.-.5*smoothstep(.0,.2,e)));float fil=1.-smoothstep(0.,.05,abs(fract(n.b*2.4+uFlow*.02)-.5));c+=uLavaA*fil*.55*(1.-sp);
+ return c*.82+uLavaA*(rim*.2+shore*.3*s.a+fallH*.3);}
 #elif LAKE==9
 vec4 hex(vec2 p){vec2 s=vec2(1.,1.7320508);vec4 hc=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 h=vec4(p-hc.xy*s,p-(hc.zw+.5)*s);return dot(h.xy,h.xy)<dot(h.zw,h.zw)?vec4(h.xy,hc.xy):vec4(h.zw,hc.zw+.5);}
 vec3 lakeOf(vec2 p,vec4 n,vec4 s,float edge,float s2,float big,float hot,float shore,float rim,float fallH){
@@ -98,7 +99,7 @@ export function createLava(scene) {
   const uniforms = { ...U, ...ST, uFallP };
   // one shader per kind of lake (see LAKES); regions.js picks, the plain lava one is always ready
   const lakes = {}, lakeMat = (k) => (lakes[k] ||= new T.ShaderMaterial({
-    uniforms, defines: k === RAINY ? { LAKE: WATER, RAIN: 1 } : { LAKE: k }, vertexShader: VERT.replace('WAVE', ''),
+    uniforms, defines: { LAKE: k === RAINY ? WATER : k, DIM: DIM[k] ?? '.25', ...(k === RAINY && { RAIN: 1 }) }, vertexShader: VERT.replace('WAVE', ''),
     fragmentShader: PARS + LAKES + `varying vec2 vUv2;varying vec3 vN2;
 void main(){
  vec2 p=vLitP.xz;vec4 lm=texture2D(uLavaMap,p/${MAP.toFixed(1)}+.5);
@@ -134,6 +135,7 @@ void main(){
  #else
  float s2=texture2D(uNoise,uvp+wp-sw*(a-.5)*.11+vec2(-.006,.005)).r;
  vec3 c=lakeOf(p,n,s,edge,s2,big,hot,shore,rim,fallH);
+ c*=1.-DIM*exp(-max(length(MID*vec2(1.,1.1))-5.4,0.)*.5); // the lake is darker around the mound, so that its outline stays clear
  #endif
  c*=mix(vec3(.92),vec3(1.25,.86,.7),uAnger);
  if(uFrost>.001){float f=smoothstep(0.,.22,uFrost*1.25-n.b*.75-s.a*.25);float ic=1.-smoothstep(.0,.09,edge);vec3 ice=iceRamp(ic*.9+(1.-smoothstep(0.,.05,s.r))*.35,n.b*.6+s.a*.4,n.g);ice+=vec3(.5,.8,1.)*clamp((edge-s2)*5.,0.,.5);

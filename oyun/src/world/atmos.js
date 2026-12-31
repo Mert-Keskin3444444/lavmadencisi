@@ -12,9 +12,9 @@ export function createAtmos(scene, terrain) {
   for (const c of CRYSTALS) card(c[0], terrain.gridH(c[0], c[1]) + 1.2 * c[3], c[1], 5.4 * c[3], 5.6 * c[3], c[2], .34);
   for (const f of FALLS) { const x = fallX(f, f.z1); card(x, .7, f.z1 + .6, f.w * 5.2, f.w * 3.4, 3, .5, 1.2); for (let k = 1; k < 4; k++) { const z = f.z1 - k * 4.4; card(fallX(f, z), terrain.gridH(fallX(f, z), z) + .8, z, f.w * 3.8, 6, 3, .2, 1); } }
   card(14.4, 3.3, .3, 5, 4.6, 4, .3, 1); card(5.7, 3, 7.2, 2, 2, 4, .5, .4); card(10.95, 3, 7.2, 2, 2, 4, .5, .4); card(5.7, 3, 1.8, 1.8, 1.8, 4, .45, .4);
-  const cards = new T.Mesh(inst([A, B], [4, 4]), new T.ShaderMaterial({ ...add, uniforms: { ...U, ...ST },
-    vertexShader: OPEN + `attribute vec4 i0,i1;varying vec2 u;varying vec3 vC;uniform vec3 uCryS;uniform float uFallG;uniform vec3 uCryA,uCryB,uCryC,uLavaLight,uLavaA;uniform float uTime;
-void main(){u=uv*2.-1.;float k=i1.z;vC=(k<.5?uCryA:k<1.5?uCryB:k<2.5?uCryC:k<3.5?uLavaLight:vec3(1.,.62,.22))*i1.w*(.9+.1*sin(uTime*1.4+i0.x*3.));
+  const uCard = { value: 1 }, cards = new T.Mesh(inst([A, B], [4, 4]), new T.ShaderMaterial({ ...add, uniforms: { ...U, ...ST, uCard },
+    vertexShader: OPEN + `attribute vec4 i0,i1;varying vec2 u;varying vec3 vC;uniform vec3 uCryS;uniform float uFallG,uCard;uniform vec3 uCryA,uCryB,uCryC,uLavaLight,uLavaA;uniform float uTime;
+void main(){u=uv*2.-1.;float k=i1.z;vC=(k<.5?uCryA:k<1.5?uCryB:k<2.5?uCryC:k<3.5?uLavaLight:vec3(1.,.62,.22))*i1.w*(k<3.5?uCard:1.)*(.9+.1*sin(uTime*1.4+i0.x*3.));
 if(k<3.5)vC*=(k<.5?uCryS.x:k<1.5?uCryS.y:k<2.5?uCryS.z:uFallG)*(k<2.5?1.-openAt(i0.xz,.5):1.);
 vec4 v=viewMatrix*vec4(i0.xyz,1.);v.xyz+=normalize(-v.xyz)*i0.w;v.xy+=position.xy*i1.xy;gl_Position=projectionMatrix*v;}`,
     fragmentShader: 'varying vec2 u;varying vec3 vC;void main(){float d=length(u);float a=max(0.,1.-d);a=a*a*(.6+.8*a);gl_FragColor=vec4(vC*a*.62,1.);' + END })); cards.frustumCulled = false; cards.renderOrder = 5; scene.add(cards);
@@ -38,7 +38,7 @@ float n=texture2D(uNoise,vec2(x*.12+i*.23+uTime*.003,u.y*.05-uTime*.004)).b;n=sm
 gl_FragColor=vec4(uRay*uShaft*e*f*(.35+.9*n)*(.5*(1.-uAnger*.5))*(.8+.2*sin(uTime*.5+i*2.)),1.);` + END })); shafts.renderOrder = 6; scene.add(shafts);
   let low = false, toBank = 1, toRay = 1; const show = () => { shafts.visible = !low && uRay.value > .01; fog.visible = uBank.value > .01; };
   return {
-    setQuality(q) { low = q === 'low'; fog.geometry.instanceCount = low ? 3 : 7; show(); },
+    setQuality(q) { low = q === 'low'; uCard.value = low ? .45 : 1; fog.geometry.instanceCount = low ? 3 : 7; show(); },
     // how thick the mist banks are and how strong the light from the crater mouth is; both glide to the new value
     set(b, r, now) { toBank = b; toRay = r; if (now) { uBank.value = b; uRay.value = r; show(); } },
     update(dt) { if (uBank.value === toBank && uRay.value === toRay) return; const k = Math.min(1, dt * 3), g = (u, v) => { u.value += (v - u.value) * k; if (Math.abs(u.value - v) < .004) u.value = v; }; g(uBank, toBank); g(uRay, toRay); show(); },

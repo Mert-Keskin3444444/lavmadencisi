@@ -14,13 +14,13 @@ export const LOOKS = [
   { open: ISLE, sky: TEMPLE, lake: GOLD, rocks: [0, .5, .8], cry: [0, .6, .6], surf: [0, 0, 1, .8], falls: [0, 0, 0], bank: .15, ray: .9,
     wx: [{ v: [.15, -.75, .05], sway: [.45, .8, 0], size: [.08, .22], shape: GLINT, a: '#ffe680', b: '#fff6d0', blink: 1, hot: 1.7, share: .6 }, { v: [.1, -.4, 0], sway: [.6, .6, .3], size: [.04, .09], shape: DOT, a: '#ffd050', b: '#ff9a3a', hot: 1.4 }] },
   // 2 diamond: diamond dust snows
-  { open: ISLE, sky: CRYSTAL, lake: PRISM, rocks: [0, .4, 1], cry: [1, 1, 1], surf: [.25, 0, 1, .5], falls: [0, 0, 0], bank: .1, ray: .8,
+  { open: ISLE, sky: CRYSTAL, lake: PRISM, rocks: [0, .4, 1], cry: [1, 1, 1], surf: [.25, 0, 1, .5], falls: [0, 0, 0], bank: .1, ray: .8, hero: [9, -1, 1.5],
     wx: [{ v: [.1, -.7, 0], sway: [.5, .7, 0], size: [.09, .26], shape: GLINT, a: '#ffffff', b: '#bff4ff', blink: 1, hot: 1.8, share: .65 }, { v: [.05, -.3, 0], sway: [.5, .5, .3], size: [.05, .1], shape: GLINT, a: '#ffb0f4', b: '#a0c8ff', blink: 1, hot: 1.6 }] },
   // 3 obsidian: green ghost lights
   { open: ISLE, sky: CAVERN, lake: SLIME, rocks: [0, .8, 1], cry: [0, .8, .8], surf: [0, 0, .25, 1], falls: [0, 0, 0], bank: .7, ray: .15,
     wx: [{ v: [.12, .22, .05], sway: [1.2, .5, .6], size: [.09, .2], shape: EMBER, a: '#9dff5a', b: '#5affa0', blink: 1, hot: 1.7, share: .5 }, { v: [.4, -.3, .1], sway: [.8, .5, 0], size: [.05, .12], shape: ASH, a: '#120a24', b: '#3a2c60', solid: .9, k: .8 }] },
   // 4 heart: petals drift, everything beats
-  { open: ISLE, sky: CAVERN, lake: VEINS, rocks: [0, .5, .8], cry: [0, .6, .6], surf: [0, 0, .3, 1], falls: [0, 0, 0], bank: .4, ray: .5, beat: 1, hero: [5.5, 0, 1.5],
+  { open: ISLE, sky: CAVERN, lake: VEINS, rocks: [0, .5, .8], cry: [0, .6, .6], surf: [0, 0, .3, 1], falls: [0, 0, 0], bank: .4, ray: .5, beat: 1, hero: [8.5, -1, 1.5],
     wx: [{ v: [.55, -.6, .1], sway: [.8, .8, .2], size: [.12, .26], shape: PETAL, a: '#ff8ac0', b: '#ffd0e4', solid: .85, share: .55 }, { v: [.1, .5, 0], sway: [.6, .6, 0], size: [.05, .12], shape: EMBER, a: '#ff5a90', b: '#ffd070', hot: 1.6, blink: .5 }] },
   // 5 ruby: embers and soot over the anvils
   { open: ISLE, sky: WAR, lake: HEX, rocks: [0, .6, 1], cry: [0, .8, .8], surf: [0, 0, .3, .9], falls: [0, 0, 0], bank: .4, ray: .3,
