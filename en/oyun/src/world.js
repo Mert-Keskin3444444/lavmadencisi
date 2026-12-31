@@ -3,7 +3,8 @@ import { layerAt, POS } from './config.js';
 import './world/shadow.js';
 import { U, litMaterial } from './world/lit.js';
 import { noiseTexture, damp, clamp } from './world/util.js';
-import { createThemes } from './world/themes.js';
+import { createThemes, forget } from './world/themes.js';
+import { setUniverse } from './deep.js';
 import { createTerrain, SUN } from './world/terrain.js';
 import { createLava } from './world/lava.js';
 import { createProps, deckHeight } from './world/props.js';
@@ -38,7 +39,7 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
   const sun = new T.DirectionalLight('#ffe6cc', 2.4); sun.position.copy(SUN).multiplyScalar(34); sun.target.position.set(1.5, 0, -.5); scene.add(sun, sun.target); sun.castShadow = quality !== 'low';
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 15, bottom: -15, near: 6, far: 66 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .075; sun.shadow.radius = 2.2; sun.shadow.mapSize.set(2048, 2048);
   const hemi = new T.HemisphereLight('#8a7cff', '#a0301a', .6); scene.add(hemi);
-  let quiet = false; const nova = post.over = createNova(renderer, { calm: () => quiet || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
+  const nova = post.over = createNova(renderer);
   const themes = createThemes({ sun, hemi, scene, post });
   const terrain = createTerrain(scene), lava = createLava(scene), props = createProps(scene, terrain), crane = createCrane(scene, terrain), robots = createRobots(scene), miner = createMiner(scene), atmos = createAtmos(scene, terrain), sig = createSignature(scene, terrain), chest = createChest(scene), actors = createActors(scene), rig = createRig(camera, post, lava);
   const bosses = createBosses(scene), phoenix = createPhoenix(scene), regions = createRegions(scene, { terrain, lava, atmos, themes }), extras = [bosses, phoenix, regions]; // each one: update(dt, t), warm(on), setQuality(q), setTheme(layer, instant)
@@ -93,13 +94,15 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
     // hitch-free once prepare(n) has finished. The first shadow pass still sees the lights of the frame before, so they are set up here; otherwise its programs would be built twice
     setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.begun(n)) warm(); else renderer.compile(none, camera, scene); },
     setTheme(i, now) { place = i; themes.set(i, now); setColors(i); each('setTheme', i, !!now); },
+    // the look of all places changes with the universe; the next setTheme shows it, prepare(layer) builds it ahead
+    setUniverse(n) { if (!setUniverse(n)) return false; forget(); regions.renew(); return true; },
     heightAt(x, z) { const d = deckHeight(x, z); return d === null ? terrain.gridH(x, z) : d; },
     crane: { __proto__: crane, set(s) { pool = 1; crane.set(s); } }, robots, miner,
     chest, actors, bosses, phoenix, regions, cam: rig.cam, fever: post.fever, flash: post.hit, refinery: props.refinery, belt: props.belt, hopper: props.hopper,
     setAnger(a) { angerT = clamp(a); }, setFrost(f) { frostT = clamp(f); }, setLavaLevel(v) { lvlT = clamp(v, 0, .9); },
-    shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale: rig.finale, get cinematic() { return rig.busy || nova.on; }, nova,
+    shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale: rig.finale, get cinematic() { return rig.busy || nova.on; }, space: nova,
     // the eruption that does not stop: when the light fades we are out in space (world/nova.js)
-    supernova(boom, done, n) { nova.warm(); rig.finale(() => nova.play(boom, done, n)); },
+    nova(boom, n, white) { nova.warm(); rig.finale(() => { white?.(); nova.play(boom, null, n); }); },
     // optional extras: attachField(field) adds the lava rim around the mound, warmup() pre-compiles everything in the scene
     attachField(f) { field = f; U.uMoundOn.value = f ? 1 : 0; if (f) { for (row = 0; ;) { sampleMound(); if (row === 0) break; } mt.needsUpdate = true; } }, uniforms: U,
     async warmup(onProgress) { if (warmer.parallel) return quick(onProgress); await warmer.prepare(q, 30, onProgress); warm(); }, get settled() { return !later && warmer.ready(q); }, prepare: warmer.prepare, ready: warmer.ready,

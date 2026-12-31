@@ -9,6 +9,7 @@ import { createPower, POWER_ACH, ULT } from './power.js';
 import { dayKey, dayBefore, dailyTasks, dailyText, dailyEssence, setPay, DAY } from './daily.js';
 import { createStars, starText, metalUp } from './ach.js';
 import { LAWS, lawPace, universeName } from './adlar.js';
+import { offered, skyOf } from './evren.js';
 
 export const TUNE = {
   cap0: 10, capGrow: 1.13, hover: 4.7, low: 3.1,
@@ -109,8 +110,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     achievements: ACH.map(a => ({ id: a[0], name: a[1], desc: a[2], done: false })), settings: blankSave().settings, stats: {}, fps: 60, armorNeed: null,
     cleared: false, won: false, paused: false, perfect: false, sweet: TUNE.sweet, digging: false, lowered: false, danger: false, tutAt: { x: 0, y: 0 }, bestLayer: 0, vent: 0, pressure: 0, drop: 1, boost: null, boostLeft: 0,
     daily: { tasks: [], done: 0, streak: 0, all: false, set: 0, reward: 1, next: [] }, stars: null, fresh: 0,
-    // at: the layer (from 1) of this universe that opens the Süpernova, next: the one after it. dust: log10 of what stardust multiplies all income by now, gain: log10 of how much a Süpernova would multiply it once more, faster: by what share new layers get shorter
-    nova: { n: 0, name: '', open: false, at: 50, next: 100, dust: 0, gain: 0, faster: 0, laws: [], picks: null },
+    // at: the layer (from 1) of this universe that opens the Süpernova, next: the one after it. dust: log10 of what stardust multiplies all income by now, gain: log10 of how much a Süpernova would multiply it once more, faster: by what share new layers get shorter; u: the number of this universe (evren.js: its sky and its name), best: its own record
+    nova: { n: 0, u: 0, name: '', best: 0, open: false, at: 50, next: 100, dust: 0, gain: 0, faster: 0, laws: [], picks: null },
   };
   for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, cost: u.cost, lgCost: 0, can: false, open: !u.opens, star: 0, from: 0, goal: STAR, value: '', next: '', unit: '', note: '' };
   for (const s of SKILLS) state.skills[s.id] = { unlocked: s.layer === 0, cd: 0, cdMax: s.cooldown, active: 0 };
@@ -1037,7 +1038,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     state.canPrestige = state.layer >= 2;
     lgGain = lg(TUNE.essK * (state.won ? TUNE.winEssence : 1)) + TUNE.essP * (lg(runEarned) + unit.U); const g = Math.floor(treeU(lgGain) + 1e-9), least = state.canPrestige ? 1 : 0;
     state.essenceGain = Math.max(least, g);
-    const N = state.nova, d = newDust(); N.n = nova.n; N.at = novaNeed(nova.n, nova.from); N.open = deep + 1 >= N.at; N.dust = nova.n ? lgAdd(0, nova.dust) : 0; N.gain = lgAdd(0, d) - N.dust; N.faster = 1 - novaQuick(nova.n + 1) / novaQuick(nova.n); N.next = novaNeed(nova.n + 1, bestLayer);
+    const N = state.nova, d = newDust(); N.n = nova.n; N.at = novaNeed(nova.n, nova.from); N.open = deep + 1 >= N.at; N.dust = nova.n ? lgAdd(0, nova.dust) : 0; N.gain = lgAdd(0, d) - N.dust; N.faster = 1 - novaQuick(nova.n + 1) / novaQuick(nova.n); N.next = novaNeed(nova.n + 1, bestLayer); N.best = deep;
   }
   function giveEssence(v) {
     state.essence = Math.min(TOP, state.essence + v);
@@ -1079,31 +1080,36 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (!state.nova.open || (state.phase !== 'play' && state.phase !== 'done')) { deny(); return false; }
     if (state.load > 0) deliver();
     settleAll(); clearHazards();
-    state.phase = 'cinematic'; pw.quit(); sfx('prestige'); audio.setCalm(true);
-    const own = !!world.nova; // the scene calls back when the screen is white; one that never does is cut short
-    cinematic(cb => (own ? world.nova(cb) : world.eruptFinale(cb)), own ? 12 : 4, 0.6, () => {
-      nova = { n: nova.n + 1, dust: newDust(), lg: 0, from: bestLayer, best: 0, laws: [], pick: drawLaws(rng, nova.laws) }; W = lawFx(); deep = 0; state.vent = 0; clearTree(); state.essence = 0; unit.E = 0;
+    state.phase = 'cinematic'; pw.quit(); sfx(world.space?.enter ? 'omen' : 'prestige'); audio.setCalm(true);
+    // the scene (world/nova.js): the volcano erupts for 3 s, out of the white comes the old world, cracks and bursts. Everything is taken back behind that burst; the nebula stands 2 s later. A scene that never calls back is cut short.
+    const own = !!world.nova; cinematic(cb => (own ? world.nova(cb, offered(nova.n + 1)[1], () => sfx('supernova')) : world.eruptFinale(cb)), own ? 12 : 4, own ? 2.2 : 0.6, () => {
+      nova = { n: nova.n + 1, u: nova.u, dust: newDust(), lg: 0, from: bestLayer, best: 0, laws: [], pick: drawLaws(rng, nova.laws) }; W = lawFx(); deep = 0; state.vent = 0; clearTree(); state.essence = 0; unit.E = 0;
       resetRun(); applyLayer(1, true); pw.look(true); refresh(); fit(); preview(); showLaws(); checkAch(); save();
     }, chooseUniverse);
     return true;
   }
   const lawOf = id => LAWS.find(l => l.id === id);
   function showLaws() {
-    const N = state.nova; N.name = universeName(nova.n); N.laws = nova.laws.map(lawOf);
-    N.picks = nova.pick && nova.pick.map((p, id) => { const laws = p.map(lawOf), time = lawFx(p).time; return { id, laws, time, pace: lawPace(time) }; });
+    const N = state.nova; N.u = nova.u; N.name = universeName(nova.u); N.laws = nova.laws.map(lawOf);
+    N.picks = nova.pick && nova.pick.map((p, id) => { const laws = p.map(lawOf), time = lawFx(p).time; return { id, n: offered(nova.n)[id], laws, time, pace: lawPace(time) }; });
   }
   function chooseUniverse() {
     if (!nova.pick) { state.phase = 'play'; return; }
     state.phase = 'cinematic';
     if (UI === nullUI && headless) return universe(0);
+    world.space?.hold?.(offered(nova.n)[1]);
     if (UI.showUniverseChoice) UI.showUniverseChoice(state.nova.picks, universe);
     else UI.showMutatorChoice(state.nova.picks.map(p => ({ id: p.id, name: p.laws.map(l => l.name).join(' + '), good: [...p.laws.map(l => l.good), p.time < 1 && p.pace].filter(Boolean).join('. '), bad: [...p.laws.map(l => l.bad), p.time > 1 && p.pace].filter(Boolean).join('. ') })), universe);
   }
   function universe(i) {
     if (!nova.pick || state.phase !== 'cinematic') return false;
-    nova.laws = nova.pick[i] || nova.pick[0]; nova.pick = null; W = lawFx(nova.laws); showLaws();
-    refresh(); fit(); preview(); state.phase = 'play'; audio.setCalm(false); save();
-    UI.banner(state.nova.name, state.nova.laws.map(l => l.name).join(' + '), 'win', 3.6);
+    i = nova.pick[i] ? i : 0; nova.laws = nova.pick[i]; nova.u = offered(nova.n)[i]; nova.pick = null; W = lawFx(nova.laws); showLaws(); world.setUniverse?.(nova.u);
+    const born = () => { applyLayer(1, true); refresh(); fit(); preview(); save(); };
+    const open = () => {
+      state.phase = 'play'; audio.setCalm(false); const N = state.nova, laws = N.laws.map(l => l.name).join(' + '), sky = skyOf(nova.u);
+      if (UI.evolve && world.space?.enter) UI.evolve({ kick: 'YENİ EVREN', name: N.name, desc: laws, bonus: `x${fmtLg(N.dust)} kazanç`, colors: [sky.a, sky.b], stay: 4 }); else UI.banner(N.name, laws, 'win', 3.6);
+    };
+    if (world.space?.enter) { sfx('warp'); cinematic(cb => world.space.enter(nova.u, cb), 4, 0.7, born, open); } else { born(); open(); }
     return true;
   }
   function clearTree() { for (const id in tree) delete tree[id]; for (const id in state.tree) delete state.tree[id]; }
@@ -1167,7 +1173,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     return true;
   }
   const writeOnce = () => { if (persist) writeSave(getSnapshot()); };
-  game.actions = { loadCode, exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, supernova, universe, skill, ult: () => pw.use(), sound: (n, v = 1) => sfx(n, v), nextLayer, setSetting, resetSave, quote, quoteTree, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
+  game.actions = { loadCode, lean: n => world.space?.tint?.(n), exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, supernova, universe, skill, ult: () => pw.use(), sound: (n, v = 1) => sfx(n, v), nextLayer, setSetting, resetSave, quote, quoteTree, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
 
   // ---------- save ----------
   function getSnapshot() {
@@ -1191,7 +1197,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function load(raw) {
     const s = sanitize(raw); if (!s) return false;
     settleAll(); clearHazards(); resetRun(); clearTree(); cineCb = null; cineEnd = 0; owed = 0;
-    nova = s.nova; deep = nova.best; if (nova.n && !nova.laws.length && !nova.pick) nova.pick = drawLaws(rng); W = lawFx(nova.laws); showLaws();
+    nova = s.nova; deep = nova.best; if (nova.n && !nova.laws.length && !nova.pick) nova.pick = drawLaws(rng); W = lawFx(nova.laws); showLaws(); world.space?.stop?.(); world.setUniverse?.(nova.u);
     unit.E = 0; if (s.big) { unit.U = s.big.u; unit.E = s.big.e; s.money = s.big.m; s.runEarned = s.big.r; s.essence = s.big.s; }
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
     runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; state.vent = s.vent; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; endId = ''; endT = 6; clicks = early = 0;

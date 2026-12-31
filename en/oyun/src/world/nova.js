@@ -44,7 +44,8 @@ void main(){
  c=1.-exp(-c*1.55);c=pow(c,vec3(.86));c*=1.-.28*smoothstep(.6,2.,r)*(1.-V*.5);c=mix(c,mix(vec3(1.),C,.35),F);c+=(h2(u*917.+fract(T))-.5)/170.;
  gl_FragColor=vec4(c,O);}`;
 
-export function createNova(renderer, { calm = () => false } = {}) {
+export function createNova(renderer) {
+  let quiet = false; const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'), calm = () => quiet || !!still?.matches;
   const V = (h) => new T.Color(h).convertLinearToSRGB(), sky = skyOf(0), f = (value = 0) => ({ value }), un = { nz: U.uNoise, A: { value: V(sky.a) }, B: { value: V(sky.b) }, C: { value: V(sky.c) }, T: f(), asp: f(1.6), W: f(), P: f(), K: f(), I: f(), R: f(1), H: f(), G: f(), V: f(), Z: f(), F: f(), O: f(), S: f() };
   const mat = new T.ShaderMaterial({ uniforms: un, vertexShader: 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat), scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; scene.add(quad);
@@ -59,7 +60,7 @@ export function createNova(renderer, { calm = () => false } = {}) {
     tint(n) { lean = 3; aim(n); },
     enter(n, there) { if (mode !== 'hold') api.hold(n); mode = 'enter'; t = 0; cb1 = there; lean = 6; aim(n); },
     stop() { mode = ''; un.O.value = 0; cb1 = cb2 = null; },
-    aspect(a) { un.asp.value = a; },
+    aspect(a) { un.asp.value = a; }, setCalm(b) { quiet = !!b; },
     update(dt) {
       if (!mode) return; t += dt; un.T.value = (un.T.value + dt) % 3600; const soft = calm(), e = 1 - Math.exp(-dt * lean); for (const k of 'ABC') un[k].value.lerp(to[k], e);
       if (mode === 'play') {

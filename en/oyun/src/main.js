@@ -186,7 +186,7 @@ async function main() {
   let calm = null;
   const step = (real, draw = true) => {
     const dt = game.flow(real); // slow motion stretches everything but the panels
-    if (calm !== state.settings.reducedMotion) { calm = state.settings.reducedMotion; world.cam.setCalm(calm); world.crane.setCalm(calm); world.regions.setCalm(calm); world.bosses.setCalm(calm); }
+    if (calm !== state.settings.reducedMotion) { calm = state.settings.reducedMotion; world.cam.setCalm(calm); world.crane.setCalm(calm); world.regions.setCalm(calm); world.bosses.setCalm(calm); world.space.setCalm(calm); }
     if (world.cinematic && game.pointer.down) drop();
     t += dt; aim();
     adBreak();

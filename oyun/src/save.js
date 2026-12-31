@@ -4,6 +4,7 @@ import { nodeOf } from './magma.js';
 import { COUNT } from './atlas.js';
 import { packDeep, readDeep } from './deep.js';
 import { DAILY_IDS } from './daily.js';
+import { offered } from './evren.js';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'lav-madencisi-3d';
@@ -21,9 +22,9 @@ export function blankSave() {
     ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '', n: 0 }, relics: [],
     deep: '', // the museum below layer 100, see packDeep in deep.js
     big: null, // amounts past 1e250: { u, m, r } money and earnings of the run in units of 10^u, { e, s } essence in units of 10^e. The plain fields then hold the closest number a double can, for older copies of the game
-    // the universe: n Süpernovas so far, dust = log10 of the stardust, lg = log10 of what this universe earned before the present run, from = the record when it began, best = its own record, laws, pick = the three pairs of laws still to choose from.
+    // the universe: n Süpernovas so far, u = the number of this universe (its sky and name), dust = log10 of the stardust, lg = log10 of what this universe earned before the present run, from = the record when it began, best = its own record, laws, pick = the three pairs of laws still to choose from.
     // bestLayer stays the record of all universes. A save without this is in the first universe
-    nova: { n: 0, dust: 0, lg: 0, from: 0, best: 0, laws: [], pick: null },
+    nova: { n: 0, u: 0, dust: 0, lg: 0, from: 0, best: 0, laws: [], pick: null },
     ult: 0, form: -1, seen: false, // 2.0: charge of the Lava Tornado, the form of the machine last shown (-1: none yet), whether the opening scene has played
   };
 }
@@ -67,6 +68,7 @@ export function sanitize(raw) {
   if (N.n) {
     N.dust = num(nv.dust, 0, 0, 1e15); N.lg = num(nv.lg, 0, 0, 1e15); N.from = int(nv.from, s.bestLayer, 0, s.bestLayer); N.best = int(nv.best, s.layer, s.layer, s.bestLayer);
     if (pair(nv.laws)) N.laws = [...nv.laws]; if (Array.isArray(nv.pick) && nv.pick.length === 3 && nv.pick.every(pair)) { N.pick = nv.pick.map(p => [...p]); N.laws = []; }
+    N.u = int(nv.u, 0, 0, MANY) || (N.pick ? 0 : offered(N.n)[0]);
   }
   s.vent = Math.min(N.best, int(raw.vent, N.best, 0, DEEPEST)); // the record at the last eruption; saves from before the pressure start without any
   s.bestWin = num(raw.bestWin, 0);

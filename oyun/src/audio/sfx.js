@@ -352,6 +352,34 @@ export function createSfx(e, th) {
       [0, 7, 12, 19, 24].forEach((s, i) => { horn(t + 0.14, b + s, 0.5, 0.18 * v, f); bell(t + 0.14 + i * 0.045, b + 24 + s, 0.22 * v, f); });
     } },
     wing: { max: 2, gap: 0.15, len: 0.6, f(t, v, p, pan) { nz('pink', t, 0.6 * v, e.far(pan), { a: 0.1, h: 0.03, r: 0.3, ft: 'bandpass', q: 0.8, lp: 1300 * p, lp1: 340 * p }); nz('brown', t, 0.3 * v, e.near(pan), { a: 0.09, h: 0.02, r: 0.26, lp: 520 * p, lp1: 160 * p }); } },
+    // the Süpernova in three parts (world/nova.js): the volcano swells for 3 s, then white
+    omen: { max: 1, gap: 2, len: 3.6, prio: 2, duck: [0.92, 3, 0.3], hush: [0.6, 3, 0.4], f(t, v) {
+      const f = e.far(0), n = e.near(0), k = th.base(38);
+      nz('rumble', t, 0.8 * v, n, { a: 2.8, h: 0.1, r: 0.2, lp: 140, lp1: 1900, lpt: 2.9 }); nz('white', t, 0.24 * v, f, { a: 2.85, h: 0.02, r: 0.1, ft: 'bandpass', q: 0.8, lp: 260, lp1: 7500, lpt: 2.9 });
+      for (const [m, det] of [[1, -9], [1, 9], [1.4983, 4], [2, -5]]) e.osc('sawtooth', t, 0.1 * v, mtof(k) * m, f, { a: 2.75, h: 0.12, r: 0.12, f1: mtof(k + 14) * m, ft: 2.95, det, lp: 200, lp1: 3200, lpt: 2.9 });
+      padn('trem', t + 0.8, k + 36, 0.12 * v, f, { a: 1.9, h: 0.1, r: 0.12, lp: 900, lp1: 9000, lpt: 2 });
+      for (let i = 0, x = 0.1; x < 2.9; i++) { e.hit('davul', t + x, (0.14 + 0.36 * x / 3) * v, 0.72 + x * 0.13, e.far(i & 1 ? -0.5 : 0.5)); x += 0.46 - 0.125 * x; }
+    } },
+    // out of the white: the old world cracks (1 to 3.2 s), falls into itself, a breath of nothing, and it bursts at 4.05
+    supernova: { max: 1, gap: 2, len: 11, prio: 2, duck: [0.985, 7, 2], hush: [0.8, 6, 1.2], f(t, v) {
+      const f = e.heroFar, n = e.hero, k = th.base(38), H = t + 4.05;
+      e.hit('nova', t, 0.4 * v, 1.3, f); e.osc('sine', t, 0.32 * v, 150, n, { a: 0.002, h: 0.1, r: 1.1, f1: 30, ft: 0.6 }); e.hit('crash', t, 0.3 * v, 0.8, f);
+      padn('trem', t + 0.9, k + 25, 0.1 * v, f, { a: 1.8, h: 0.5, r: 0.12, lp: 700, lp1: 5200, lpt: 2.2 }); nz('rumble', t + 1, 0.55 * v, n, { a: 2, h: 0.2, r: 0.15, lp: 180, lp1: 1500, lpt: 2.3 });
+      for (let i = 0; i < 15; i++) { const x = 1 + 2.25 * Math.pow(i / 14, 0.72), p = i & 1 ? 0.6 : -0.6; e.hit('crunch' + i % 6, t + x, (0.3 + 0.025 * i) * v, 0.42 + i * 0.02, e.far(p)); e.hit('gem' + i % 5, t + x + 0.01, 0.13 * v, 0.7 + i * 0.05, f); if (i % 4 === 0) e.hit('davul', t + x, 0.34 * v, 0.62 + i * 0.012, f); }
+      nz('white', t + 3.1, 0.42 * v, n, { a: 0.72, h: 0.01, r: 0.03, ft: 'bandpass', q: 0.7, lp: 9000, lp1: 500, lpt: 0.75 }); e.osc('sine', t + 3.1, 0.26 * v, 420, n, { a: 0.6, h: 0.1, r: 0.05, f1: 34, ft: 0.75 });
+      e.hit('nova', H, 1.3 * v, 0.78, n); e.hit('nova', H + 0.03, 0.5 * v, 1.25, f); e.hit('blast0', H, 0.5 * v, 0.55, f); e.hit('davul', H, 0.6 * v, 0.6, n); e.hit('crash', H, 0.6 * v, 0.66, n); e.osc('sine', H, 0.42 * v, 130, n, { a: 0.002, h: 0.2, r: 2.2, f1: 25, ft: 0.9 }); e.hit('braam', H, 0.34 * v, mtof(k - 5) / 65.41, f);
+      [[0.5, [0, 7, 12, 19, 26]], [3, [5, 12, 17, 21, 28]]].forEach(([d, c], i) => c.forEach((s, j) => padn('padChoir', H + d, k + 12 + s, 0.14 * v, f, { a: i ? 1.1 : 1.4, h: i ? 1.4 : 1.6, r: i ? 2.6 : 1.4 })));
+      for (let i = 0; i < 30; i++) { const u = i / 30; bell(H + 0.8 + u * 4.4 + R(0, 0.08), th.base(86) + deg(Math.round(10 - u * 8 + R(-2, 2))), 0.13 * v * (1 - u * 0.6) * R(0.5, 1), f, 'gem' + ((rng() * 5) | 0)); }
+    } },
+    // through the tunnel into the chosen universe; full light at 1.85 s
+    warp: { max: 1, gap: 1, len: 6, prio: 2, duck: [0.9, 2.6, 0.9], hush: [0.6, 1.9, 0.5], f(t, v) {
+      const f = e.heroFar, n = e.hero, k = th.base(50) + bright(), H = t + 1.85;
+      e.hit('morph', t, 0.4 * v, 1.1, f); nz('wind', t, 0.55 * v, n, { a: 1.6, h: 0.15, r: 0.7, rate: 0.7, rate1: 2.4, rt: 1.8, lp: 900, lp1: 14000, lpt: 1.8 }); nz('white', t, 0.22 * v, f, { a: 1.8, h: 0.01, r: 0.1, ft: 'bandpass', q: 0.7, lp: 500, lp1: 9000, lpt: 1.8 });
+      for (const [s, g] of [[0, 1], [7, 0.8], [12, 0.8], [19, 0.6]]) padn('trem', t, k + s, 0.1 * g * v, f, { a: 1.7, h: 0.08, r: 0.12, lp: 600, lp1: 9000, lpt: 1.8 });
+      for (let i = 0, x = 0.2; x < 1.8; i++) { e.hit('dum', t + x, (0.14 + 0.16 * x) * v, 0.85 + x * 0.3, e.far(i & 1 ? 0.7 : -0.7)); x += 0.27 - 0.11 * x; }
+      e.hit('nova', H, 0.34 * v, 1.4, n); e.hit('crash', H, 0.55 * v, 1, n); e.hit('davul', H, 0.5 * v, 0.85, f); e.osc('sine', H, 0.32 * v, 150, n, { a: 0.002, h: 0.05, r: 0.9, f1: mtof(k - 24), ft: 0.35 });
+      [[0, [0, 7, 12, 16], 0.42], [0.5, [5, 12, 17, 21], 0.42], [1, [0, 12, 19, 24, 28], 1.5]].forEach(([d, c, h], i) => c.forEach((s, j) => { horn(H + d, k + s, h, 0.18 * v, f); if (j) padn('padChoir', H + d, k + 12 + s, 0.12 * v, f, { a: 0.05, h, r: i === 2 ? 2 : 0.25 }); bell(H + d + j * 0.05, k + 24 + s, 0.17 * v, f); })); e.hit('davul', H + 1, 0.45 * v, 0.9, f); sparkle(H + 1.2, 1.8, 22, 86, 106, 0.16 * v, 0);
+    } },
     achievement: { max: 1, gap: 0.4, len: 2, prio: 1, duck: [0.35, 0.8], f(t, v) {
       const f = e.far(0), b = th.base(67) + bright();
       [[0, [0, 4, 7]], [0.17, [5, 9, 12]], [0.36, [7, 11, 14, 19]]].forEach(([d, c], i) => c.forEach((s, j) => { lead('orbell', t + d + j * 0.012, b + s, 0.21 * v, f); if (i === 2) padn('padGold', t + d, b + s - 12, 0.1 * v, f, { a: 0.08, h: 0.5, r: 0.9 }); }));
@@ -359,7 +387,7 @@ export function createSfx(e, th) {
     } },
   };
 
-  const TRIM = { dig: 1.292, clink: 0.647, full: 0.601, perfect: 0.422, unload: 0.526, coin: 1.467, buy: 0.894, deny: 0.523, click: 0.837, hot: 0.846, overheat: 0.443, warn: 1.536, bomb: 0.711, hit: 1.287, geyser: 0.388, frost: 0.958, magnet: 0.502, dynamite: 0.398, vein: 0.724, combo: 0.726, comboLost: 0.52, angry: 0.393, survive: 0.584, layerDone: 0.648, prestige: 0.737, robotDown: 0.478, robotFix: 0.575, achievement: 0.466, ultReady: 0.599, ult: 0.709, nova: 0.9, evolve: 0.498, evolveDone: 0.582, phoenix: 0.376, phoenixHit: 0.432, treasure: 0.569, bossIn: 0.377, roar: 0.338, rage: 0.352, bossHurt: 0.588, bossDown: 0.503, arrive: 0.6, slam: 0.83, step: 0.51, ignite: 0.43, wing: 1.127 };
+  const TRIM = { dig: 1.292, clink: 0.647, full: 0.601, perfect: 0.422, unload: 0.526, coin: 1.467, buy: 0.894, deny: 0.523, click: 0.837, hot: 0.846, overheat: 0.443, warn: 1.536, bomb: 0.711, hit: 1.287, geyser: 0.388, frost: 0.958, magnet: 0.502, dynamite: 0.398, vein: 0.724, combo: 0.726, comboLost: 0.52, angry: 0.393, survive: 0.584, layerDone: 0.648, prestige: 0.737, robotDown: 0.478, robotFix: 0.575, achievement: 0.466, ultReady: 0.599, ult: 0.709, nova: 0.9, evolve: 0.498, evolveDone: 0.582, phoenix: 0.376, phoenixHit: 0.432, treasure: 0.569, bossIn: 0.377, roar: 0.338, rage: 0.352, bossHurt: 0.588, bossDown: 0.503, arrive: 0.6, slam: 0.83, step: 0.51, ignite: 0.43, wing: 1.127, omen: 0.6, supernova: 0.6, warp: 0.5 };
   const state = {}; for (const n in D) state[n] = { ends: new Float64Array(D[n].max), last: -9, trim: TRIM[n] || 1 };
   let busy = new Float64Array(28);
 

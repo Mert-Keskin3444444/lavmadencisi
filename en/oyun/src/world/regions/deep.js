@@ -5,7 +5,7 @@ import { LOOKS } from './looks.js';
 import { coat, linear } from './skin.js';
 import { WONDERS } from './wonders.js';
 import { ss, lerp } from '../util.js';
-import { zoneOf, mixOf, dice } from '../../deep.js';
+import { viewOf, pairOf, dice } from '../../deep.js';
 import { DESERT, COSMOS, STORM } from './sky.js';
 import { RAINY } from '../lava.js';
 import { DOT, STREAK, FLAKE, PETAL, BUBBLE, GLINT, ASH, EMBER } from './weather.js';
@@ -52,7 +52,7 @@ function* groups(K) {
 const mid = (e) => { const p = e.pts ? e.pts[0][0] : e.line ? { x: e.line.reduce((s, q) => s + q[0], 0) / e.line.length, z: e.line[0][2] } : e.kind === 4 ? { x: e.a[0], z: e.a[2] } : e; return side(p.x, p.z); };
 
 export function* deepScene(K, n) {
-  const z = zoneOf(n), [a, b] = mixOf(n), h = K.h0, skins = [a, b].map((f) => coat(z, linear(z.hue) - linear(OWN[f]) + (n % 10 - 4.5) * .008, n % 10));
+  const z = viewOf(n), [a, b] = pairOf(n), h = K.h0, skins = [a, b].map((f) => coat(z, linear(z.hue) - linear(OWN[f]) + (n % 10 - 4.5) * .008, n % 10));
   const A = new DeepKit(h, n, skins[0]), kits = [A]; for (const s of SCENES[a](A, A.r, A.v, n)) yield s; A.flush(); yield;
   let near = A.heart < 0 ? A.b.parts.length : A.heart, core = A.b.parts.slice(0, near), rest = A.b.parts.slice(near);
   if (a !== b) {
@@ -93,8 +93,9 @@ const WINDS = [
 ];
 void DOT; void FLAKE; const c = new T.Color(), looks = new Map();
 // sky, lake, weather, light of layer i, in the shape of an entry of LOOKS
+export const forget = () => looks.clear(); // another universe
 export function deepLook(i) {
-  let L = looks.get(i); if (L) return L; const z = zoneOf(i), [a, b] = mixOf(i), A = LOOKS[a], B = LOOKS[b], u = (s) => dice(z.k, 20 + s), skin = coat(z, 0, i % 10), tint = (s) => { c.set(s); return Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < .12 ? s : skin.card(s); };
+  let L = looks.get(i); if (L) return L; const z = viewOf(i), [a, b] = pairOf(i), A = LOOKS[a], B = LOOKS[b], u = (s) => dice(z.k, 20 + s), skin = coat(z, 0, i % 10), tint = (s) => { c.set(s); return Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < .12 ? s : skin.card(s); };
   const list = WINDS[z.wind], wx = (typeof list === 'function' ? list(i % 10) : list).map((w) => ({ ...w, ...(w.a ? { a: tint(w.a) } : null), ...(w.b ? { b: tint(w.b) } : null) }));
   L = {
     open: A.open, sky: z.sky, lake: z.lake, rocks: B.rocks, cry: z.skin === 'gem' ? [1, 1, 1] : B.cry, surf: [Math.max(Math.min(A.surf[0], .45), z.skin === 'gem' ? .3 : 0), B.surf[1], Math.max(A.surf[2], B.surf[2], z.skin === 'cover' || z.skin === 'gem' ? .8 : 0), z.skin === 'neon' || z.skin === 'ember' ? 1 : u(3) < .4 ? 0 : B.surf[3]],

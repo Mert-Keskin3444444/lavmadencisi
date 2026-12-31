@@ -113,7 +113,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     },
     float, toast: toasts.toast, banner(...a) { view.clear(); banner.show(...a); }, intro(o) { if (cinema.on) { after = o; return; } after = null; banner.clear(); view.intro(o); }, // the card of the layer waits for the words of a scene
     showMutatorChoice: panels.mutators, showLayerDone: panels.layerDone, showOffline: panels.offline, showWin: panels.win,
-    showUniverses: nova.choose, askNova: nova.ask, evolve: cinema.evolve, arrive: cinema.arrive, star: cinema.star,
+    showUniverseChoice: nova.choose, askNova: nova.ask, evolve: cinema.evolve, arrive: cinema.arrive, star: cinema.star,
     hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); view.clear(); after = null; tut.show(null); cinema.clear(); },
     start(cb) { titled = true; title.start(cb); },
     tutorial: tut.show,

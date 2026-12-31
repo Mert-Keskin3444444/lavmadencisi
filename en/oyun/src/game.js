@@ -1,4 +1,4 @@
-import { POS, UPGRADES, SKILLS, MUTATORS, BOOSTS, HEART, MAX_LAYER, STAR, layerAt, lgMass, lgValue, priceOf, lgPrice, lgSum, levelsFor, starOf, pace, leap, pressure } from './config.js';
+import { POS, UPGRADES, SKILLS, MUTATORS, BOOSTS, HEART, MAX_LAYER, STAR, layerAt, lgMass, lgValue, priceOf, lgPrice, lgSum, levelsFor, starOf, pace, leap, pressure, novaNeed, novaDust, novaQuick, lawFx, drawLaws } from './config.js';
 import { nodeOf, ringIds, ringNeed, treeFx, lgNode, bounded } from './magma.js';
 import { SAVE_VERSION, readSave, writeSave, clearSave, sanitize, blankSave, encodeSave } from './save.js';
 import { unit, lg, lgAdd, pow, coinU, treeU, handU, crewU, coin, essence, fmt, fmtLg, zerosLg, roadNeed, roadStepLg, zeroName } from './numbers.js';
@@ -8,6 +8,8 @@ import { packDeep, readDeep } from './deep.js';
 import { createPower, POWER_ACH, ULT } from './power.js';
 import { dayKey, dayBefore, dailyTasks, dailyText, dailyEssence, setPay, DAY } from './daily.js';
 import { createStars, starText, metalUp } from './ach.js';
+import { LAWS, lawPace, universeName } from './adlar.js';
+import { offered, skyOf } from './evren.js';
 
 export const TUNE = {
   cap0: 10, capGrow: 1.13, hover: 4.7, low: 3.1,
@@ -108,6 +110,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     achievements: ACH.map(a => ({ id: a[0], name: a[1], desc: a[2], done: false })), settings: blankSave().settings, stats: {}, fps: 60, armorNeed: null,
     cleared: false, won: false, paused: false, perfect: false, sweet: TUNE.sweet, digging: false, lowered: false, danger: false, tutAt: { x: 0, y: 0 }, bestLayer: 0, vent: 0, pressure: 0, drop: 1, boost: null, boostLeft: 0,
     daily: { tasks: [], done: 0, streak: 0, all: false, set: 0, reward: 1, next: [] }, stars: null, fresh: 0,
+    // at: the layer (from 1) of this universe that opens the Süpernova, next: the one after it. dust: log10 of what stardust multiplies all income by now, gain: log10 of how much a Süpernova would multiply it once more, faster: by what share new layers get shorter; u: the number of this universe (evren.js: its sky and its name), best: its own record
+    nova: { n: 0, u: 0, name: '', best: 0, open: false, at: 50, next: 100, dust: 0, gain: 0, faster: 0, laws: [], picks: null },
   };
   for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, cost: u.cost, lgCost: 0, can: false, open: !u.opens, star: 0, from: 0, goal: STAR, value: '', next: '', unit: '', note: '' };
   for (const s of SKILLS) state.skills[s.id] = { unlocked: s.layer === 0, cd: 0, cdMax: s.cooldown, active: 0 };
@@ -115,6 +119,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // derived values, recomputed only when something is bought or reset
   const D = { cap: 10, speed: 10, dig: 10, radius: 1.45, scale: 1, heat: 1, cool: 0.5, robots: 0, carry: 1, walk: 2, value: 1, hand: 1, comboTime: 9, bombs: 1, window: 0.14, mass: 1250, lift: 1, pay: 1 };
 
+  // The universe, see save.js. bestLayer is the record of all universes, `deep` the record of this one, W what its laws do
+  let nova = blankSave().nova, deep = 0, W = lawFx();
   let time = 0, runEarned = 0, bestLayer = 0, bestWin = 0, pendingMut = null, tut = 0, tutShown = undefined, tutT = 0, veinT = 0, moved = 0, slept = 0, doneT = 0, doneV = 0, tailSaid = false;
   let lesson = null, lessonT = 0, lessonN = {}, clicks = 0, pressT = 0, early = 0, pileT = 0; // tips that answer a mistake, see teach()
   let bonus = 0, rich = 0, over = 0, stunT = 0, heatWarned = false, blockDig = false, wasDown = false, wasPress = false, engaged = false, dugPress = 0, perfectLoad = false, streak = 0;
@@ -147,7 +153,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     project: null, aspect: () => 1.7, loadView: null, onSetting: null, // optional hooks set by main
     flow: dt => pw.flow(dt), get scene() { return pw.scene; },
     get ui() { return UI; }, set ui(v) { UI = v || nullUI; tutShown = undefined; },
-    debug: { D, L, up, get ev() { return ev; }, tree, vein, chest, scoop, hazards, robots, pays, get runEarned() { return runEarned; }, get bonus() { return bonus + more(rich, D.lgVein); }, fit, unit, pending, robotRate, refresh, get time() { return time; }, get pw() { return pw; } },
+    debug: { D, L, up, get ev() { return ev; }, tree, vein, chest, scoop, hazards, robots, pays, get runEarned() { return runEarned; }, get bonus() { return bonus + more(rich, D.lgVein); }, fit, unit, pending, robotRate, refresh, get time() { return time; }, get pw() { return pw; }, get nova() { return nova; }, get deep() { return deep; }, get W() { return W; } },
   };
 
   // ---------- helpers ----------
@@ -164,7 +170,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (s) UI.float(s.x, s.y, text, kind);
   }
   const ev = createEvents({
-    state, D, scoop, field, fx, rng, vein, chest, robots, HOP, FLD, sfx, shake, ground, hazard, clearHazards, addChest, float: floatAt, frozen: () => frostT > 0, auto: () => auto.on, crew: () => robots.length,
+    state, D, get W() { return W; }, scoop, field, fx, rng, vein, chest, robots, HOP, FLD, sfx, shake, ground, hazard, clearHazards, addChest, float: floatAt, frozen: () => frostT > 0, auto: () => auto.on, crew: () => robots.length,
     hitCount: () => L.hits, bestLayer: () => bestLayer, banner: (...a) => UI.banner(...a), toast: (...a) => UI.toast(...a), calm: v => { anger = Math.max(0, anger - v); },
     drop(k, text) { if (state.load > 0) { floatAt(scoop.x, scoop.y + 1.3, scoop.z, text, 'bad'); fx.splash(scoopPos, 0.9); } dropLoad(k); },
     leak(k) { state.load *= 1 - k; bonus *= 1 - k; rich *= 1 - k; }, gift(k) { state.load = Math.min(D.cap, state.load + D.cap * 0.25); bonus += D.cap * k; },
@@ -177,7 +183,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   });
   const loop = (n, v) => { v = Math.round(v * 20) / 20; if (loops[n] !== v) { loops[n] = v; audio.setLoop(n, v); } };
   const pw = createPower({
-    state, scoop, scoopPos, world, fx, audio, rng, L, D, up, pointer, loop, shake, ground, fmt: coin, UI: () => UI, ev: () => ev, bestLayer: () => bestLayer, deny: () => deny(), refresh: () => refresh(), save: () => save(), deliver: () => deliver(),
+    state, scoop, scoopPos, world, fx, audio, rng, L, D, get W() { return W; }, up, pointer, loop, shake, ground, fmt: coin, UI: () => UI, ev: () => ev, bestLayer: () => bestLayer, deny: () => deny(), refresh: () => refresh(), save: () => save(), deliver: () => deliver(),
     color: () => layer().colors[0], cardName: id => UP[id]?.name || '', project: (x, y, z) => game.project?.(x, y, z), aspect: () => game.aspect(),
     calm() { engaged = false; dugPress = 0; over = 0; stunT = 0; state.heat = 0; clearHazards(); },
     // tears ore out of the hill around the scoop, in loads; whatever a vein or a chest holds comes along
@@ -201,24 +207,24 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function refresh() {
     const T = TUNE, s = up.scoop, giant = mut('giant'); F = treeFx(tree);
     // everything without an end is summed as log10; convert() turns it into plain numbers
-    D.lgCap = Math.log10(T.cap0 * (giant ? 1.7 : 1)) + lgCard('scoop', T.capGrow);
-    D.lgCarry = Math.log10(T.robotCarry * (mut('swarm') ? 2.5 : 1)) + lgCard('belt', T.robotGrow) + model() * Math.log10(T.model) + starOf(up.robots) * L2 + F.robots;
+    D.lgCap = Math.log10(T.cap0 * (giant ? 1.7 : 1) * W.share) + lgCard('scoop', T.capGrow);
+    D.lgCarry = Math.log10(T.robotCarry * (mut('swarm') ? 2.5 : 1) * W.carry) + lgCard('belt', T.robotGrow) + model() * Math.log10(T.model) + starOf(up.robots) * L2 + F.robots;
     D.lgHand = Math.max(0, up.crane - T.craneTop) * Math.log10(T.craneHand) + starOf(up.crane) * L2 + F.scoop + Math.log10(mut('swarm') ? 0.65 : 1);
-    D.lgWorth = lgCard('refinery', T.refGrow) + lateStars() + F.might + road * L2 + Math.log10((mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * ev.mult() * (boosted('fire') ? T.boostFire : 1)) + pw.lgMult();
+    D.lgWorth = lgCard('refinery', T.refGrow) + lateStars() + F.might + road * L2 + Math.log10((mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * ev.mult() * (boosted('fire') ? T.boostFire : 1) * W.all * W.ore * (pw.lifted ? 1 : W.calm)) + pw.lgMult() + (nova.n ? lgAdd(0, nova.dust) : 0);
     D.scale = Math.min(1.7, (1 + 0.6 * (1 - Math.exp(-s / 16))) * (giant ? 1.12 : 1));
     D.radius = 1.45 * D.scale;
     const cr = 1 + T.craneSpeed * Math.min(up.crane, T.craneTop);
-    D.speed = Math.min(34, T.speed * cr * F.speed * (giant ? 0.7 : 1));
-    D.dig = 1 / Math.max(T.digTimeMin, T.digTime / (1 + T.craneDig * Math.min(up.crane, T.craneTop)));
-    D.heat = F.heat * (mut('ember') ? 1.4 : 1) / (1 + T.armorCool * up.armor) * 2 ** Math.max(-3, starOf(layer().armor) - starOf(up.armor)); // a layer that asks for a milestone of armour is as much hotter as the milestone helps
+    D.speed = Math.min(34, T.speed * cr * F.speed * (giant ? 0.7 : 1)) * W.speed;
+    D.dig = W.dig / Math.max(T.digTimeMin, T.digTime / (1 + T.craneDig * Math.min(up.crane, T.craneTop)));
+    D.heat = F.heat * W.heat * (mut('ember') ? 1.4 : 1) / (1 + T.armorCool * up.armor) * 2 ** Math.max(-3, starOf(layer().armor) - starOf(up.armor)); // a layer that asks for a milestone of armour is as much hotter as the milestone helps
     D.cool = T.coolRate * (1 + 0.03 * Math.min(up.armor, 400));
     D.robots = Math.min(MAX_ROBOTS, Math.min(up.robots, robotMax()) + F.crew);
     D.walk = Math.min(4.6, 2.1 * (1 + 0.035 * up.belt));
-    D.lgVein = lg((T.veinMult - 1) * (mut('ember') ? 4 : 1)) + F.eye + lgSoft('vein');
-    D.comboTime = T.comboTime + F.chain;
+    D.lgVein = lg((1 + (T.veinMult - 1) * (mut('ember') ? 4 : 1)) * W.gem / W.ore - 1) + F.eye + lgSoft('vein'); // ore in a vein pays the plain price and this bonus
+    D.comboTime = (T.comboTime + F.chain) * W.comboTime;
     D.lgPerfect = lg(T.perfect * (mut('glass') ? 7 : 1)) + F.focus + lgSoft('focus');
     D.lgStorm = F.tornado + lgSoft('storm'); D.lgBird = F.phoenix; D.lgLuck = F.luck + lgSoft('luck'); // what the tornado, the phoenix and a chest pay
-    D.bombs = mut('storm') ? 1.6 : 1;
+    D.bombs = Math.min(2.2, (mut('storm') ? 1.6 : 1) * W.bombs);
     convert();
     state.cap = D.cap;
     state.comboMax = T.comboMax + 2 * Math.min(5, tree.chain || 0);
@@ -230,14 +236,14 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   // Plain numbers from the logs, in the floating units of numbers.js. The scoop and the crew each have their own, because deep down one is astronomically stronger than the other.
   function convert() {
-    const T = TUNE, crew = ev.robotWork(), lgTeam = lg(D.robots / robotTrip()) + D.lgCarry;
+    const T = TUNE, crew = ev.robotWork() * W.work, part = W.share * (mut('giant') ? 1.7 : mut('swarm') ? 0.65 : 1), lgTeam = lg(D.robots / robotTrip()) + D.lgCarry;
     // a crew far too strong for its layer still needs a while: loads keep their full worth, only the mound does not vanish at once
     // Deep down the crew is astronomically stronger than one scoop. So the scoop works at the pace of the crew (lift): a load by hand always counts, however deep the layer.
     // how long the layer lasts is pace()'s to say: `need` is how much stronger the mound is than everything that digs
-    const lift = Math.max(0, lg((crew ? T.liftShare : T.liftAlone) * 4.2) + lgTeam - D.lgCap), pay = Math.max(D.lgHand, lift);
+    const lift = Math.max(0, lg((crew ? T.liftShare : T.liftAlone) * 4.2 * part) + lgTeam - D.lgCap), pay = Math.max(D.lgHand, lift) + lg(W.pay);
     D.lgPush = D.lgCap + lift; // what one load of the scoop moves
-    const push = lgAdd(D.lgPush - lg(4.2), lg(crew) + lgTeam); D.lgNeed = lgMass(state.layer) - push;
-    D.lgMound = lg(pace(D.lgNeed, state.layer, bestLayer, state.vent)) + push;
+    const push = lgAdd(D.lgPush - lg(4.2), lg(crew) + lgTeam); D.lgNeed = lgMass(state.layer) + lg(W.mass) - push;
+    D.lgMound = lg(pace(D.lgNeed, state.layer, deep, state.vent, bestLayer, nova.n, W.time)) + push;
     D.lgCoin = D.lgWorth + lgValue(state.layer); // money for one unit of ore
     D.cap = unit.H ? handU(D.lgCap) : Math.round(pow(D.lgCap) * 10) / 10; D.carry = crewU(D.lgCarry); D.push = crewU(D.lgPush); D.mass = crewU(D.lgMound);
     D.hill = handU(D.lgMound - lift); // the whole mound in the measure of the scoop
@@ -301,7 +307,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       const early = n.top && l < n.top, v = m => (early ? (id === 'crew' ? String(m) : id === 'chain' ? `+${m} s` : id === 'cool' ? pct(1 - 0.93 ** m) : pct(id === 'arcane' ? 1 - bounded(n, m) : 1 + bounded(n, m))) : times(lgNode(n, m)));
       q.value = v(l); q.next = early && l + 1 > n.top ? times(lgNode(n, l + 1)) : v(l + 1); q.unit = early ? UNIT[id] : UNIT[n.kind]; if (!early && q.next === q.value) q.next = adds(lgNode(n, l + 1) - lgNode(n, l));
     }
-    state.drop = dropOf(); state.pressure = pressure(state.layer, state.vent);
+    state.drop = dropOf(); state.pressure = state.layer < bestLayer ? 0 : pressure(state.layer, state.vent); // known ground has none
     state.armorNeed = needArmor() && (state.cleared || state.progress > 0.4) ? below().armor : null;
   }
   function afford() {
@@ -318,7 +324,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // How many layers the next way down takes. New ground goes one by one; on the way back the crew falls through many at once, and by hand it stops where a treasure is still missing.
   function dropOf() {
     const i = state.layer, far = bestLayer - i; if (far < 2) return 1;
-    const n = Math.min(far, leap(D.lgNeed, i, bestLayer)); if (!auto.on) for (let k = 1; k < n; k++) if (!ev.relics.has(i + k)) return k;
+    const n = Math.min(far, leap(D.lgNeed, i, deep, bestLayer)); if (!auto.on) for (let k = 1; k < n; k++) if (!ev.relics.has(i + k)) return k;
     return n;
   }
   const incomeFloor = () => D.push * D.worth * 0.25;
@@ -374,7 +380,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function settleAll() { for (const p of pays) if (p.on) settle(p); }
 
   // ---------- combo, load ----------
-  function setCombo(n) { state.combo = clamp(n, 0, state.comboMax); state.comboMult = 1 + TUNE.comboStep * ev.M.comboStep * state.combo; if (state.combo > L.bestCombo) L.bestCombo = state.combo; }
+  function setCombo(n) { state.combo = clamp(n, 0, state.comboMax); state.comboMult = 1 + TUNE.comboStep * W.combo * ev.M.comboStep * state.combo; if (state.combo > L.bestCombo) L.bestCombo = state.combo; }
   function loseCombo() {
     if (state.combo >= 2) { sfx('comboLost', Math.min(1, 0.4 + state.combo * 0.06)); floatAt(scoop.x, scoop.y + 1.6, scoop.z, 'Combo lost', 'bad'); }
     setCombo(0); comboT = 0;
@@ -757,7 +763,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     }
   }
 
-  function addAnger(v) { if (!state.erupting && frostT <= 0) anger += v * ev.M.anger * (mut('rush') ? 2 : 1); }
+  function addAnger(v) { if (!state.erupting && frostT <= 0) anger += v * Math.min(6, ev.M.anger * (mut('rush') ? 2 : 1) * W.anger); }
   function stepAnger(dt) {
     if (state.phase === 'play') {
       if (!state.erupting) {
@@ -794,7 +800,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (eruptDeliv > L.braveBest) L.braveBest = eruptDeliv;
     if (eruptHits === 0) {
       L.cleanEruptions++; pw.onBrave();
-      const v = Math.max(1, Math.round(chestBase() * TUNE.chestSeconds * (0.55 + 0.15 * Math.min(4, eruptDeliv)) * (mut('storm') ? 4 : 1)));
+      const v = Math.max(1, Math.round(chestBase() * TUNE.chestSeconds * (0.55 + 0.15 * Math.min(4, eruptDeliv)) * (mut('storm') ? 4 : 1) * W.clean));
       setCombo(state.combo + 2); comboT = D.comboTime;
       P1.x = FLD.cx; P1.y = 5; P1.z = FLD.cz;
       payStream(P1, hopTop, '#ffd75a', 46, { spread: 2.2, arc: 2.4, time: 1.2 }, v, 'bonus');
@@ -846,7 +852,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     fix(b, true); return true;
   }
   function robotTrip() { return 2 * 6.2 / D.walk + 0.9; }
-  function robotRate() { return D.robots * D.carry / robotTrip() * D.worth; }
+  function robotRate() { return D.robots * D.carry / robotTrip() * D.worth * W.work; }
   function stepRobots(dt) {
     const work = state.phase === 'play' || state.phase === 'done';
     for (const r of robots) {
@@ -860,7 +866,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
         }
         continue;
       }
-      const gx = r.via ? PIER.x : r.tx, gz = r.via ? PIER.z + (r.i % 3 - 1) * 0.28 : r.tz, dx = gx - r.x, dz = gz - r.z, d = Math.hypot(dx, dz), s = D.walk * dt * ev.M.robotSpeed * (boosted('turbo') ? TUNE.boostRobot : 1);
+      const gx = r.via ? PIER.x : r.tx, gz = r.via ? PIER.z + (r.i % 3 - 1) * 0.28 : r.tz, dx = gx - r.x, dz = gz - r.z, d = Math.hypot(dx, dz), s = D.walk * W.work * dt * ev.M.robotSpeed * (boosted('turbo') ? TUNE.boostRobot : 1);
       if (d > s) {
         r.x += dx / d * s; r.z += dz / d * s; r.walk = (r.walk + s * 0.5) % 1;
         let da = Math.atan2(dx, dz) - r.ry; da -= Math.round(da / 6.283185) * 6.283185; r.ry += da * Math.min(1, dt * 9);
@@ -998,13 +1004,13 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (state.load > 0) deliver();
     if (state.erupting) endEruption();
     settleAll(); clearHazards();
-    const n = dropOf(); state.phase = 'cinematic'; pw.quit(); world.regions?.prepare?.(state.layer + n);
+    const n = dropOf(), was = state.pressure, ripe = state.nova.open; state.phase = 'cinematic'; pw.quit(); world.regions?.prepare?.(state.layer + n);
     cinematic(cb => world.descend(cb, n), 3, 1.15, () => {
-      state.layer += n; state.cleared = false; layerTime = 0; if (state.layer > bestLayer) state.bestLayer = bestLayer = state.layer; else up.armor = Math.max(up.armor, layer().armor);
+      state.layer += n; state.cleared = false; layerTime = 0; deep = Math.max(deep, state.layer); if (state.layer > bestLayer) state.bestLayer = bestLayer = state.layer; else up.armor = Math.max(up.armor, layer().armor);
       if (state.layer > HEART && !state.won) { state.won = true; L.wins++; } // fell right through the Heart
       applyLayer(1, false); refresh(); fit(); preview();
     }, () => { state.phase = 'play'; pw.evolve(landed); });
-    const landed = () => { audio.setCalm(false); introduce(); save(); const k = SKILLS.find(q => q.layer === state.layer && state.runs === 0); if (k) UI.toast(`New skill: ${k.name} (${k.key})`, 'info'); const p = pressure(state.layer, state.vent); if (n === 1 && (p === 6 || p === 14 || p === 24)) UI.toast('Pressure is up, new layers are getting tougher. Erupt the volcano to release it', 'danger'); };
+    const landed = () => { audio.setCalm(false); introduce(); save(); const k = SKILLS.find(q => q.layer === state.layer && state.runs === 0 && !nova.n); if (k) UI.toast(`New skill: ${k.name} (${k.key})`, 'info'); const p = state.pressure; if ([6, 14, 24].some(q => was < q && p >= q)) UI.toast('Pressure is up, new layers are getting tougher. Erupt the volcano to release it', 'danger'); if (state.nova.open && !ripe) UI.banner('SUPERNOVA READY!', 'Blow up this universe and start stronger in a brand new one', 'win', 4); };
     return true;
   }
   // cb is expected at the midpoint; if a module never calls it the game goes on by itself
@@ -1032,6 +1038,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     state.canPrestige = state.layer >= 2;
     lgGain = lg(TUNE.essK * (state.won ? TUNE.winEssence : 1)) + TUNE.essP * (lg(runEarned) + unit.U); const g = Math.floor(treeU(lgGain) + 1e-9), least = state.canPrestige ? 1 : 0;
     state.essenceGain = Math.max(least, g);
+    const N = state.nova, d = newDust(); N.n = nova.n; N.at = novaNeed(nova.n, nova.from); N.open = deep + 1 >= N.at; N.dust = nova.n ? lgAdd(0, nova.dust) : 0; N.gain = lgAdd(0, d) - N.dust; N.faster = 1 - novaQuick(nova.n + 1) / novaQuick(nova.n); N.next = novaNeed(nova.n + 1, bestLayer); N.best = deep;
   }
   function giveEssence(v) {
     state.essence = Math.min(TOP, state.essence + v);
@@ -1044,7 +1051,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     settleAll(); clearHazards(); preview();
     state.phase = 'cinematic'; pw.quit(); sfx('prestige'); audio.setCalm(true);
     cinematic(cb => world.eruptFinale(cb), 4, 0.6, () => {
-      giveEssence(state.essenceGain); state.runs++; state.vent = bestLayer;
+      giveEssence(state.essenceGain); state.runs++; state.vent = deep; if (nova.n) nova.lg = lgAdd(nova.lg, lg(runEarned) + unit.U);
       const pool = MUTATORS.map(m => m.id);
       pendingMut = []; while (pendingMut.length < 3) pendingMut.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
       resetRun(); applyLayer(1, true); pw.look(true); refresh(); fit(); preview(); checkAch(); save();
@@ -1064,9 +1071,51 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     refresh(); state.phase = 'play'; audio.setCalm(false); save();
     const m = MUTATORS.find(q => q.id === state.mutator); UI.banner(m.name, `${m.good}. ${m.bad}`, 'info', 3);
   }
+  // ---------- Süpernova, the second rebirth ----------
+  // Everything of this universe goes: cards, essence, tree, its record. What stays: achievements, treasures, the forms of the machine, the lifetime totals with their road, and the stardust.
+  const lgUniverse = () => (nova.n ? lgAdd(nova.lg, lg(runEarned) + unit.U) : L.lgEarned); // the first universe is the whole life so far, so saves from before need no counter of their own
+  const newDust = () => lgAdd(nova.n ? nova.dust : -Infinity, novaDust(lgUniverse()) + lg(W.dust));
+  function supernova() {
+    preview();
+    if (!state.nova.open || (state.phase !== 'play' && state.phase !== 'done')) { deny(); return false; }
+    if (state.load > 0) deliver();
+    settleAll(); clearHazards();
+    state.phase = 'cinematic'; pw.quit(); sfx(world.space?.enter ? 'omen' : 'prestige'); audio.setCalm(true);
+    // the scene (world/nova.js): the volcano erupts for 3 s, out of the white comes the old world, cracks and bursts. Everything is taken back behind that burst; the nebula stands 2 s later. A scene that never calls back is cut short.
+    const own = !!world.nova; cinematic(cb => (own ? world.nova(cb, offered(nova.n + 1)[1], () => sfx('supernova')) : world.eruptFinale(cb)), own ? 12 : 4, own ? 2.2 : 0.6, () => {
+      nova = { n: nova.n + 1, u: nova.u, dust: newDust(), lg: 0, from: bestLayer, best: 0, laws: [], pick: drawLaws(rng, nova.laws) }; W = lawFx(); deep = 0; state.vent = 0; clearTree(); state.essence = 0; unit.E = 0;
+      resetRun(); applyLayer(1, true); pw.look(true); refresh(); fit(); preview(); showLaws(); checkAch(); save();
+    }, chooseUniverse);
+    return true;
+  }
+  const lawOf = id => LAWS.find(l => l.id === id);
+  function showLaws() {
+    const N = state.nova; N.u = nova.u; N.name = universeName(nova.u); N.laws = nova.laws.map(lawOf);
+    N.picks = nova.pick && nova.pick.map((p, id) => { const laws = p.map(lawOf), time = lawFx(p).time; return { id, n: offered(nova.n)[id], laws, time, pace: lawPace(time) }; });
+  }
+  function chooseUniverse() {
+    if (!nova.pick) { state.phase = 'play'; return; }
+    state.phase = 'cinematic';
+    if (UI === nullUI && headless) return universe(0);
+    world.space?.hold?.(offered(nova.n)[1]);
+    if (UI.showUniverseChoice) UI.showUniverseChoice(state.nova.picks, universe);
+    else UI.showMutatorChoice(state.nova.picks.map(p => ({ id: p.id, name: p.laws.map(l => l.name).join(' + '), good: [...p.laws.map(l => l.good), p.time < 1 && p.pace].filter(Boolean).join('. '), bad: [...p.laws.map(l => l.bad), p.time > 1 && p.pace].filter(Boolean).join('. ') })), universe);
+  }
+  function universe(i) {
+    if (!nova.pick || state.phase !== 'cinematic') return false;
+    i = nova.pick[i] ? i : 0; nova.laws = nova.pick[i]; nova.u = offered(nova.n)[i]; nova.pick = null; W = lawFx(nova.laws); showLaws(); world.setUniverse?.(nova.u);
+    const born = () => { applyLayer(1, true); refresh(); fit(); preview(); save(); };
+    const open = () => {
+      state.phase = 'play'; audio.setCalm(false); const N = state.nova, laws = N.laws.map(l => l.name).join(' + '), sky = skyOf(nova.u);
+      if (UI.evolve && world.space?.enter) UI.evolve({ kick: 'NEW UNIVERSE', name: N.name, desc: laws, bonus: `x${fmtLg(N.dust)} income`, colors: [sky.a, sky.b], stay: 4 }); else UI.banner(N.name, laws, 'win', 3.6);
+    };
+    if (world.space?.enter) { sfx('warp'); cinematic(cb => world.space.enter(nova.u, cb), 4, 0.7, born, open); } else { born(); open(); }
+    return true;
+  }
+  function clearTree() { for (const id in tree) delete tree[id]; for (const id in state.tree) delete state.tree[id]; }
   function resetRun() {
     settleAll();
-    unit.U = unit.H = unit.M = 0; state.money = 0; runEarned = 0; state.runTime = 0; state.layer = 0; state.cleared = false; state.won = false; state.mutator = null; layerTime = 0; ema = 0; emaN = 0; secAcc = 0; dust = 0; anger = 0;
+    unit.U = unit.H = unit.M = 0; lgGain = -Infinity; state.money = 0; runEarned = 0; state.runTime = 0; state.layer = 0; state.cleared = false; state.won = false; state.mutator = null; layerTime = 0; ema = 0; emaN = 0; secAcc = 0; dust = 0; anger = 0;
     for (const u of UPGRADES) up[u.id] = 0;
     for (const k of SKILLS) state.skills[k.id].cd = 0;
     state.erupting = false; eruptT = 0; bombsLeft = 0; frostT = 0; magnetT = 0; fuse.on = false; if (boosted('fire')) pw.boostEnd(); boostT = 0; chest.on = false; robots.length = 0; streak = 0; doneT = 0; state.fill = 0;
@@ -1124,7 +1173,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     return true;
   }
   const writeOnce = () => { if (persist) writeSave(getSnapshot()); };
-  game.actions = { loadCode, exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, skill, ult: () => pw.use(), sound: (n, v = 1) => sfx(n, v), nextLayer, setSetting, resetSave, quote, quoteTree, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
+  game.actions = { loadCode, lean: n => world.space?.tint?.(n), exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, supernova, universe, skill, ult: () => pw.use(), sound: (n, v = 1) => sfx(n, v), nextLayer, setSetting, resetSave, quote, quoteTree, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
 
   // ---------- save ----------
   function getSnapshot() {
@@ -1137,7 +1186,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (unit.U || unit.E) s.big = { u: unit.U, m: purse, r: sum, e: unit.E, s: state.essence };
     Object.assign(s, {
       v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: whole(purse, unit.U), essence: whole(state.essence, unit.E), runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics].filter(i => i < COUNT), deep: packDeep(ev.relics),
-      up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: whole(sum, unit.U), runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, vent: state.vent, bestWin,
+      up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: whole(sum, unit.U), runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, vent: state.vent, bestWin, nova: { ...nova, best: deep, laws: [...nova.laws], pick: nova.pick && nova.pick.map(p => [...p]) },
       ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last, n: daily.n || 0 },
     });
     for (const k of SKILLS) s.cd[k.id] = state.skills[k.id].cd;
@@ -1147,7 +1196,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function save() { if (persist) writeSave(getSnapshot()); }
   function load(raw) {
     const s = sanitize(raw); if (!s) return false;
-    settleAll(); clearHazards(); resetRun(); cineCb = null; cineEnd = 0; owed = 0;
+    settleAll(); clearHazards(); resetRun(); clearTree(); cineCb = null; cineEnd = 0; owed = 0;
+    nova = s.nova; deep = nova.best; if (nova.n && !nova.laws.length && !nova.pick) nova.pick = drawLaws(rng); W = lawFx(nova.laws); showLaws(); world.space?.stop?.(); world.setUniverse?.(nova.u);
     unit.E = 0; if (s.big) { unit.U = s.big.u; unit.E = s.big.e; s.money = s.big.m; s.runEarned = s.big.r; s.essence = s.big.s; }
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
     runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; state.vent = s.vent; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; endId = ''; endT = 6; clicks = early = 0;
@@ -1163,9 +1213,9 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     return true;
   }
   function away(sec) {
-    if (!(sec > 60) || D.robots === 0 || pendingMut) return 0;
+    if (!(sec > 60) || D.robots === 0 || pendingMut || nova.pick) return 0;
     sec = Math.min(sec, F.hours * 3600);
-    const v = Math.floor(robotRate() * (1 + TUNE.idleShare * state.layer) * TUNE.offline * 10 ** F.dream * sec);
+    const v = Math.floor(robotRate() * (1 + TUNE.idleShare * state.layer) * TUNE.offline * 10 ** F.dream * W.away * sec);
     if (v <= 0) return 0;
     earn(v, 'bonus'); afford(); preview(); save();
     UI.showOffline(v, () => { P1.x = HOP.x; P1.y = HOP.y + 1; P1.z = HOP.z; fx.coinBurst(P1, 24); sfx('coin', 0.8); }, sec);
@@ -1179,7 +1229,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function begin(from) {
     owed = 0;
-    if (pendingMut) chooseMutator();
+    if (nova.pick) chooseUniverse();
+    else if (pendingMut) chooseMutator();
     else if (state.cleared) { if (needArmor() || bottom()) { state.phase = 'done'; toPlay(); } else offerNext(0); }
     else if (state.layer > 0 || tut >= 5) introduce();
     if (from > 0) away((now() - from) / 1000); // last, so its dialog lies on top
@@ -1191,7 +1242,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     s['Total earned'] = fmtLg(L.lgEarned); s['Earned this run'] = coin(runEarned); s['Play time'] = clock(L.playTime); s['Deliveries'] = fmt(L.deliveries);
     s['Perfect scoops'] = fmt(L.perfects); s['Longest perfect streak'] = fmt(L.bestStreak); s['Highest combo'] = fmt(L.bestCombo); s['Biggest delivery'] = fmtLg(L.lgDelivery);
     s['Veins dug'] = fmt(L.veins); s['Untouched eruptions'] = `${fmt(L.cleanEruptions)} / ${fmt(L.eruptions)}`; s['Robots repaired'] = fmt(L.robotFixes); s['Hits taken'] = fmt(L.hits); s['Scoops melted'] = fmt(L.overheats);
-    s['Volcano resets'] = fmt(state.runs); s['Fastest finish'] = bestWin ? clock(bestWin) : 'none yet'; s['Achievement bonus'] = `+${fmt(achCount())}% income`;
+    s['Volcano resets'] = fmt(state.runs); s['Supernovas'] = fmt(nova.n); if (nova.n) s['Stardust'] = `x${fmtLg(lgAdd(0, nova.dust))} income`; s['Fastest finish'] = bestWin ? clock(bestWin) : 'none yet'; s['Achievement bonus'] = `+${fmt(achCount())}% income`;
     s['Deepest layer'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Chests opened'] = fmt(L.chests); s['Days completed'] = fmt(L.dailies); s['Longest daily streak'] = fmt(L.dailyBest); s['Relics found'] = fmt(ev.relics.size); s['Guardians beaten'] = fmt(L.bosses);
   }
   const achCtx = {

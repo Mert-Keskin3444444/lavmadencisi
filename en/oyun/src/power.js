@@ -117,13 +117,13 @@ export function createPower(g) {
   const T = { on: false, x: 0, y: 0, z: 0, top: 0, k: 0, color: '#ffffff' };
   function charge(v) {
     if (u.on || state.phase !== 'play' || L.deliveries < ULT.from) return;
-    const was = u.k; u.k = Math.min(1, u.k + v * (L.ults ? 1 : ULT.first) * (state.auto ? ULT.auto : 1));
+    const was = u.k; u.k = Math.min(1, u.k + v * g.W.charge * (L.ults ? 1 : ULT.first) * (state.auto ? ULT.auto : 1));
     if (u.k >= 1 && was < 1) audio.sfx('ultReady');
   }
   function use() {
     if (state.phase !== 'play' || state.paused || u.on || u.k < 1) { if (!u.on) g.deny(); return false; }
     if (state.load > 0) g.deliver();
-    u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = shout = bite = 0; hurtT = 0.9; L.ults++;
+    u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = shout = bite = 0; hurtT = 0.9; L.ults++; if (g.W.calm !== 1) g.refresh();
     g.calm(); audio.sfx('ult'); audio.setFever?.(1); W.fever?.(1); W.cam?.play?.('ult', g.scoopPos, 1); W.cam?.storm?.(true); slow(0.35, 0.3); g.shake(0.7); W.miner.awe?.(g.scoopPos, 3);
     if (L.ults <= 3) g.UI().banner(t('LAV HORTUMU!', 'LAVA TORNADO!'), t('Hortumu yığının üstünde gezdir', 'Steer the tornado over the pile'), 'win', 2.2);
     return true;
@@ -149,7 +149,7 @@ export function createPower(g) {
     let v = pot; pot = 0;
     if (!early) { slow(0.3, 0.35); v += g.rip(x, z, 3.4, ULT.blast).worth; g.ev().onStorm(ULT.bossNova); g.addCombo(ULT.combo); W.miner.cheer(); }
     if (v >= 1) { g.throwOre(Math.round(v), 40); g.floatHopper('+' + g.fmt(Math.round(v + shout)), 'crit'); }
-    L.ultBest = Math.max(L.ultBest || 0, u.n); shout = 0;
+    L.ultBest = Math.max(L.ultBest || 0, u.n); shout = 0; if (g.W.calm !== 1) g.refresh();
   }
 
   // ---------- the phoenix ----------
@@ -162,9 +162,9 @@ export function createPower(g) {
       if ((birdT -= dt) > 0) return;
       const wide = clamp(g.aspect(), 0.45, 2);
       bird = { t: 0, dir: rng() < 0.5 ? 1 : -1, w: 11 + 7.5 * wide, hits: 0, out: 0, wing: 0, low: globalThis.innerHeight < 481 ? 1 : 0 }; // on a phone held sideways it flies lower and nearer, or the panels at the top would cover it
-      mark.hits = 0; B.hurt = 0;
+      mark.hits = 0; mark.need = g.W.taps || BIRD.need; B.hurt = 0;
       audio.sfx('phoenix'); W.miner.awe?.(W.phoenix?.pos || B, 4);
-      if (!L.birds) g.UI().banner(t('ANKA GELDİ!', 'A PHOENIX!'), t('Üç kez vur, hazinesini düşürsün', 'Hit it three times and it drops its treasure'), 'win', 3);
+      if (!L.birds) g.UI().banner(t('ANKA GELDİ!', 'A PHOENIX!'), mark.need === 3 ? t('Üç kez vur, hazinesini düşürsün', 'Hit it three times and it drops its treasure') : t(`${mark.need} kez vur, hazinesini düşürsün`, `Hit it ${mark.need} times and it drops its treasure`), 'win', 3);
     }
     const b = bird; b.t += dt; if (b.out > 0) b.out += dt; const s = b.t / BIRD.time * 2 - 1, f = 0.42 * s + 0.58 * s * s * s, df = 0.42 + 1.74 * s * s; // slow in the middle, so that it can be hit
     const px = B.x, py = B.y; B.x = 1 + b.dir * b.w * f; B.z = 1.8 + 2.6 * b.low + Math.sin(b.t * 0.7) * 0.5; B.y = 7.4 - 1.6 * b.low + 0.5 * Math.sin(b.t * 1.3) + 1.6 * s * s + (b.out > 0 ? b.out * b.out * 9 : 0);
@@ -172,11 +172,11 @@ export function createPower(g) {
     B.ry = Math.atan2(vx, 0.25 * Math.cos(b.t * 0.7)); B.roll = clamp(-0.06 * vy, -0.25, 0.25); B.hurt *= Math.exp(-3.5 * dt);
     B.k = clamp(Math.min(b.t / 0.8, (BIRD.time - b.t) / 0.8), 0, 1) * (b.out > 0 ? clamp(1 - b.out / 0.8, 0, 1) : 1); B.on = true;
     if ((b.wing -= dt) <= 0) { b.wing = 1.15; audio.sfx('wing', { v: 0.5 }); }
-    if (b.t >= BIRD.time || b.out > 0.85 || (state.phase !== 'play' && state.phase !== 'done')) { bird = null; B.on = false; B.k = 0; state.bird = null; birdT = BIRD.gap[0] + (BIRD.gap[1] - BIRD.gap[0]) * rng(); }
+    if (b.t >= BIRD.time || b.out > 0.85 || (state.phase !== 'play' && state.phase !== 'done')) { bird = null; B.on = false; B.k = 0; state.bird = null; birdT = (BIRD.gap[0] + (BIRD.gap[1] - BIRD.gap[0]) * rng()) / g.W.birds; }
   }
   function tap(sx, sy, touch) {
     const b = state.bird; if (!b || !bird || bird.out > 0 || Math.hypot(sx - b.x, sy - b.y) > b.r * (touch ? 1.35 : 1.15)) return false;
-    bird.hits++; mark.hits = bird.hits; B.hurt = 1; const P = W.phoenix?.pos || B, last = bird.hits >= BIRD.need;
+    bird.hits++; mark.hits = bird.hits; B.hurt = 1; const P = W.phoenix?.pos || B, last = bird.hits >= mark.need;
     audio.sfx('phoenixHit', { pitch: 1 + 0.18 * bird.hits }); fx.feathers?.(P.x, P.y, P.z, last ? 34 : 14); W.cam?.punch?.(last ? 0.9 : 0.4); g.shake(last ? 0.5 : 0.15);
     if (!last) { g.bonus(BIRD.tap, P.x, P.y, P.z, g.D.lgBird); return true; }
     bird.out = 0.001; L.birds++; state.bird = null; audio.sfx('treasure'); audio.sfx('ignite'); fx.nova?.(P.x, P.y - 1, P.z, '#ffb030', 0.6); W.flash?.('#ffcf70', 0.4); slow(0.3, 0.3); W.miner.cheer();
@@ -213,7 +213,7 @@ export function createPower(g) {
     onPerfect(streak) { charge(ULT.perfect + ULT.streak * Math.min(6, streak)); if (streak > 1) W.cam?.punch?.(0.12 + 0.03 * Math.min(6, streak)); },
     onDeliver(full) { if (full) charge(ULT.full); if (!waiting) sooner(); }, onVein(royal) { charge(royal ? ULT.royal : ULT.vein); }, onChest() { charge(ULT.chest); }, onBrave() { charge(ULT.brave); },
     rescale(f) { pot = f(pot); shout = f(shout); }, // the money of the game changed its unit, see fit() in game.js
-    quit() { if (u.on) { u.on = false; u.left = 0; W.cam?.storm?.(false); audio.setFever?.(0); W.fever?.(0); } if (bird) { bird = null; B.on = false; B.k = 0; state.bird = null; } pot = 0; },
+    quit() { if (u.on) { u.on = false; u.left = 0; if (g.W.calm !== 1) g.refresh(); W.cam?.storm?.(false); audio.setFever?.(0); W.fever?.(0); } if (bird) { bird = null; B.on = false; B.k = 0; state.bird = null; } pot = 0; },
     save: () => ({ ult: u.k, form: state.form, seen }),
     load(s) {
       if (scene && state.phase === 'cinematic') state.phase = 'play'; cues.length = 0; scene = null; state.bars = false; u.on = false; u.k = clamp(s.ult || 0, 0, 1); u.ready = u.k >= 1; seen = !!s.seen; bird = null; B.on = false; state.bird = null; birdT = BIRD.first;
