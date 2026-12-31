@@ -10,6 +10,7 @@ import { dayKey, dayBefore, dailyTasks, dailyText, dailyEssence, setPay, DAY } f
 import { createStars, starText, metalUp } from './ach.js';
 import { LAWS, lawPace, universeName } from './adlar.js';
 import { offered, skyOf } from './evren.js';
+import { MASTERY, ULT_NAME, reachOf, payOf, gainText, addText } from './ustalik.js';
 
 export const TUNE = {
   cap0: 10, capGrow: 1.13, hover: 4.7, low: 3.1,
@@ -223,7 +224,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     D.lgVein = lg((1 + (T.veinMult - 1) * (mut('ember') ? 4 : 1)) * W.gem / W.ore - 1) + F.eye + lgSoft('vein'); // ore in a vein pays the plain price and this bonus
     D.comboTime = (T.comboTime + F.chain) * W.comboTime;
     D.lgPerfect = lg(T.perfect * (mut('glass') ? 7 : 1)) + F.focus + lgSoft('focus');
-    D.lgStorm = F.tornado + lgSoft('storm'); D.lgBird = F.phoenix; D.lgLuck = F.luck + lgSoft('luck'); // what the tornado, the phoenix and a chest pay
+    mastery(); D.lgStorm = F.tornado + lgSoft('storm') + D.ult.pay; D.lgBird = F.phoenix; D.lgLuck = F.luck + lgSoft('luck'); // what the tornado, the phoenix and a chest pay
     D.bombs = Math.min(2.2, (mut('storm') ? 1.6 : 1) * W.bombs);
     convert();
     state.cap = D.cap;
@@ -233,6 +234,14 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     syncRobots();
     describe();
     afford();
+  }
+  // the stars of the abilities (ustalik.js): D[id].k = how much further it reaches, D[id].pay = log10 of what it pays more; the texts are for the screen
+  function mastery() {
+    for (const id in MASTERY) {
+      const r = stars.rows.find(q => q.id === MASTERY[id].fam), s = id === 'ult' ? state.ult : state.skills[id], m = D[id] ||= { n: -1, k: 1, pay: 0, told: 0 }; s.have = r.have; s.goal = r.goal;
+      if (m.n === r.star) continue;
+      m.n = s.star = r.star; m.k = reachOf(id, m.n); m.pay = payOf(m.n); s.gain = m.n ? gainText(id, m.n, SK[id]?.duration) : ''; s.more = addText(id, m.n + 1);
+    }
   }
   // Plain numbers from the logs, in the floating units of numbers.js. The scoop and the crew each have their own, because deep down one is astronomically stronger than the other.
   function convert() {
@@ -257,7 +266,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // Keeps every amount far from the end of a double. When one kind outgrows its unit, the unit grows and every amount of that kind in play is rescaled in the same moment.
   // Runs only where nobody holds an amount in a local variable: before a step, after loading and at the start of a run.
   function fit(test) {
-    const extra = Math.max(0, D.lgVein + Math.max(0, D.lgStorm, D.lgPerfect), D.lgBird, D.lgLuck);
+    const extra = Math.max(0, D.lgVein + Math.max(0, D.lgStorm, D.lgPerfect), D.lgBird, D.lgLuck) + D.frost.pay + D.magnet.pay + D.dynamite.pay;
     let U = unitFor(Math.max(lg(Math.max(state.money, runEarned)) + unit.U, D.lgCoin + Math.max(D.lgMound, D.lgCap + D.lgPay) + extra), unit.U), H = unitFor(D.lgCap, unit.H), M = unitFor(D.lgMound, unit.M), E = unitFor(Math.max(lg(state.essence) + unit.E, lgGain), unit.E);
     if (test) ({ U, H, M, E } = { ...unit, ...test }); // the tests move a unit by hand: the game must go on exactly as before
     if (U === unit.U && H === unit.H && M === unit.M && E === unit.E) return false;
@@ -392,7 +401,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function deliver() {
     const f = state.load / D.cap, tail = field.remaining < 0.12, full = f >= TUNE.comboFill || tail;
     if (full && !auto.on) { const c = state.combo; setCombo(c + 1); ev.onCombo(state.combo); comboT = D.comboTime * ev.M.comboTime; if (state.combo > c && state.combo >= 2) { sfx('combo', 0.7, 1 + state.combo * 0.06); floatAt(HOP.x, HOP.y + 2.6, HOP.z, `Kombo x${state.combo}`, 'combo'); } }
-    const plain = loadValue() * state.comboMult, total = Math.max(1, Math.round(plain + (perfectLoad ? more(plain, D.lgPerfect) : 0)));
+    const plain = more(loadValue() * state.comboMult, frostT > 0 ? D.frost.pay : 0), total = Math.max(1, Math.round(plain + (perfectLoad ? more(plain, D.lgPerfect) : 0)));
     L.deliveries++; const size = lg(total) + unit.U; if (size > L.lgDelivery) { L.lgDelivery = size; L.bestDelivery = unit.U ? pow(size) : total; }
     if (state.erupting) eruptDeliv++;
     ev.onDeliver(f, full, perfectLoad); pw.onDeliver(full);
@@ -622,6 +631,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     magFx -= dt;
     if (!over || stunT > 0 || state.load >= top) return;
     const got = dig(scoop.x, scoop.z, 0, 3.2, Math.min(top - state.load, D.cap / TUNE.magnetTime * dt), true);
+    bonus += more(got, D.magnet.pay) - got;
     if (got > 0 && magFx <= 0) {
       magFx = 0.12;
       const a = rng() * 6.283; P1.x = scoop.x + Math.cos(a) * 1.8; P1.z = scoop.z + Math.sin(a) * 1.8; P1.y = ground(P1.x, P1.z) + 0.2;
@@ -898,9 +908,9 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (id === 'dynamite' && fuse.on) return false;
     s.cd = s.cdMax;
     if (id === 'frost') {
-      frostT = k.duration; L.frosts++; clearHazards(); fx.frostWave(FLD.cx, FLD.cz); sfx('frost'); shake(0.2);
+      frostT = k.duration * D.frost.k; L.frosts++; clearHazards(); fx.frostWave(FLD.cx, FLD.cz); sfx('frost'); shake(0.2);
       UI.toast('Lav dondu! Rahatça kaz', 'info');
-    } else if (id === 'magnet') { magnetT = k.duration; L.magnets++; sfx('magnet'); UI.toast('Mıknatıs açık, yığının üstünde kal', 'info'); }
+    } else if (id === 'magnet') { magnetT = k.duration * D.magnet.k; L.magnets++; sfx('magnet'); UI.toast('Mıknatıs açık, yığının üstünde kal', 'info'); }
     else {
       let x = scoop.x, z = scoop.z;
       if (Math.hypot(x - FLD.cx, z - FLD.cz) > 6 || ground(x, z) < 0.25) { const p = vein.on ? vein : field.topPoint(); x = fin(p?.x, FLD.cx); z = fin(p?.z, FLD.cz); }
@@ -911,11 +921,11 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function blast() {
     fuse.on = false;
-    const m = D.hill, want = Math.min(0.16, TUNE.dynLoads * D.cap / m), r = 2.3;
+    const m = D.hill, want = Math.min(0.16, TUNE.dynLoads * D.dynamite.k * D.cap / m), r = 2.3 * D.dynamite.k ** 0.3;
     const got = clamp(fin(field.blast(fuse.x, fuse.z, r, Math.min(want, field.remaining)), 0), 0, 1) * m;
     fx.explode(fuse.x, fuse.y, fuse.z, r); sfx('dynamite', 1, 1, fuse.x); shake(1); ev.onBlast();
     const keep = rich; rich = 0; mineVein(fuse.x, fuse.z, r, got); hitChest(fuse.x, fuse.z, r, D.cap); const ex = rich; rich = keep;
-    const v = Math.round(handPay(got, ex) * TUNE.dynShare);
+    const v = Math.round(more(handPay(got, ex) * TUNE.dynShare, D.dynamite.pay));
     P1.x = fuse.x; P1.y = fuse.y + 0.6; P1.z = fuse.z;
     if (v > 0) { payStream(P1, refIn, field.pickColor(), 48, { spread: 2.4, arc: 4, time: 1.2 }, v, 'dyn'); floatAt(fuse.x, fuse.y + 2.4, fuse.z, '+' + coin(v), 'crit'); }
     for (const q of robots) if (!q.down && Math.hypot(q.x - fuse.x, q.z - fuse.z) < r * 0.6) knock(q);
@@ -927,7 +937,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const on = state.phase === 'play';
     if (frostT > 0) { frostT -= dt; if (frostT <= 0 || !on) frostT = 0; }
     if (magnetT > 0) { magnetT -= dt; if (magnetT <= 0 || !on) magnetT = 0; }
-    state.skills.frost.active = frostT / SK.frost.duration; state.skills.magnet.active = magnetT / SK.magnet.duration; state.skills.dynamite.active = fuse.on ? fuse.t / 0.9 : 0;
+    state.skills.frost.active = Math.min(1, frostT / (SK.frost.duration * D.frost.k)); state.skills.magnet.active = Math.min(1, magnetT / (SK.magnet.duration * D.magnet.k)); state.skills.dynamite.active = fuse.on ? fuse.t / 0.9 : 0;
     if (fuse.on) { fuse.t -= dt; if (!on) fuse.on = false; else if (fuse.t <= 0) blast(); }
     frostVis += ((frostT > 0.8 ? 1 : 0) - frostVis) * Math.min(1, dt * 4); if (frostVis < 0.004) frostVis = 0;
     state.frost = frostVis;
@@ -1210,7 +1220,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     stars.reset();
     for (const k of SKILLS) state.skills[k.id].cd = s.cd[k.id];
     Object.assign(state.settings, s.settings); audio.setMusic(state.settings.music); audio.setSfx(state.settings.sfx);
-    refresh(); fit(); applyLayer(s.cleared ? Math.max(s.remaining, 0) : s.remaining, true); anger = s.anger; pw.load(s); stars.quiet(); refresh(); fit(); preview(); stats(); game.savedAt = s.t; stepDaily();
+    refresh(); fit(); applyLayer(s.cleared ? Math.max(s.remaining, 0) : s.remaining, true); anger = s.anger; pw.load(s); stars.quiet(); refresh(); for (const id in MASTERY) D[id].told = D[id].n; fit(); preview(); stats(); game.savedAt = s.t; stepDaily();
     return true;
   }
   function away(sec) {
@@ -1258,8 +1268,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     for (let i = 0; i < ACH.length; i++) if (!state.achievements[i].done && ACH[i][3](achCtx)) {
       state.achievements[i].done = any = true; sfx('achievement', 0.8); UI.toast(`Başarım: ${ACH[i][1]} (+%1 kazanç)`, 'win');
     }
-    for (const w of stars.news()) {
-      any = true; if (w.gain) { sfx('achievement', 0.8); UI.toast(starText(w.title, w.star, w.gain), 'win'); }
+    const list = stars.news(); mastery(); const won = Object.keys(MASTERY).filter(id => D[id].n > D[id].told);
+    for (const id of won) { // an ability has grown: its own show instead of the line of the achievement
+      any = true; D[id].told = D[id].n; sfx('milestone', 0.8); UI.mastery({ id, name: SK[id]?.name || ULT_NAME, star: D[id].n, text: addText(id, D[id].n) });
+    }
+    for (const w of list) {
+      any = true; if (w.gain && !won.some(id => MASTERY[id].fam === stars.rows[w.i].id)) { sfx('achievement', 0.8); UI.toast(starText(w.title, w.star, w.gain), 'win'); }
       if (w.star % 5 === 0) { fx.confetti(); UI.banner(...metalUp(w), 'win', 3); } // a row of five is full, the next metal begins
     }
     if (any) refresh();

@@ -7,7 +7,7 @@ import { lg, fmtLg } from './numbers.js';
 const t = (tr, en) => (EN ? en : tr), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const ULT = {
-  time: 9, loads: 8, form: 1.5, bite: 0.03, most: 6, pay: 1.5, r: 3.2, y: 7.7, speed: 15, blast: 2, boss: 0.45, bossNova: 2, combo: 3,
+  time: 9, loads: 8, form: 1.5, bite: 0.03, most: 6, pay: 1.5, r: 3.2, y: 7.7, speed: 15, blast: 2, share: 0.1, known: 0.6, early: 0.3, boss: 0.45, bossNova: 2, combo: 3,
   perfect: 0.018, streak: 0.002, full: 0.012, vein: 0.02, royal: 0.06, chest: 0.06, brave: 0.08, first: 2.2, auto: 0.4, from: 2,
 };
 export const BIRD = { first: 70, gap: [150, 240], time: 10.5, need: 3, sec: 15, tap: 5, boost: 3, from: 6 };
@@ -130,13 +130,18 @@ export function createPower(g) {
     return true;
   }
   // every form makes the storm stronger, and it always takes a bite out of the hill that can be seen, as long as the scoop is not hopelessly small for the layer
-  const loads = () => { const b = ULT.loads + ULT.form * stepsOf(state.form, state.rank); return clamp(ULT.bite * g.D.hill / g.D.cap, b, b * ULT.most); };
+  // On new ground it never takes more than a set share of the mound, or a deep layer would be gone in one go: the force beyond that share pays instead of digging.
+  function force() {
+    const k = g.D.ult.k, all = g.D.hill / g.D.cap, b = k * (ULT.loads + ULT.form * stepsOf(state.form, state.rank)), want = clamp(ULT.bite * k * all, b, b * ULT.most);
+    F.dig = Math.min(want, all * (state.layer < best() ? ULT.known : k * (state.layer < 9 ? ULT.early : ULT.share))); F.over = want / F.dig;
+  }
+  const F = { dig: 0, over: 1 };
   function stepUlt(dt) {
     u.ready = !u.on && u.k >= 1;
     if (!u.on || scene) return; // a scene in the middle of it (a guardian falls) holds the storm
     ot -= dt; u.left = clamp(ot / ULT.time, 0, 1);
     if (state.phase !== 'play') { end(true); return; }
-    if ((bite += dt) >= 0.1 || ot <= 0) { const got = g.rip(scoop.x, scoop.z, (ULT.r + 0.15 * Math.min(9, state.form)) * Math.max(1, g.D.scale * 0.85), loads() / ULT.time * bite); bite = 0; pot += got.worth; acc += got.loads; } // in loads, veins included in its worth
+    if ((bite += dt) >= 0.1 || ot <= 0) { force(); const got = g.rip(scoop.x, scoop.z, (ULT.r + 0.15 * Math.min(9, state.form)) * Math.max(1, g.D.scale * 0.85), F.dig / ULT.time * bite); bite = 0; pot += got.worth * F.over; acc += got.loads * F.over; } // in loads, veins included in its worth
     const n = Math.floor(acc + 1e-6); if (n > u.n) { L.deliveries += Math.min(n, 12) - Math.min(u.n, 12); u.n = n; } // counts for tasks like a dozen loads at most
     if ((hurtT -= dt) <= 0) { hurtT = ULT.time / 8; g.ev().onStorm(ULT.boss); } // a guardian is hit eight times, whatever the storm carries
     if ((payT -= dt) <= 0) { payT = 0.28; if (pot >= 1) { const v = Math.round(pot); pot = 0; g.throwOre(v, 12); shout += v; if (++T.beat % 3 === 0) { g.floatHopper('+' + g.fmt(shout)); shout = 0; } } }
@@ -148,7 +153,7 @@ export function createPower(g) {
     audio.setFever?.(boostOn() ? 0.6 : 0); W.fever?.(boostOn() ? 0.5 : 0); W.cam?.storm?.(false);
     fx.nova?.(x, y + 0.4, z, g.color(), 1); audio.sfx('nova'); g.shake(1); W.flash?.(g.color(), 0.55); W.cam?.punch?.(1);
     let v = pot; pot = 0;
-    if (!early) { slow(0.3, 0.35); v += g.rip(x, z, 3.4, ULT.blast).worth; g.ev().onStorm(ULT.bossNova); g.addCombo(ULT.combo); W.miner.cheer(); }
+    if (!early) { slow(0.3, 0.35); v += g.rip(x, z, 3.4, ULT.blast).worth * F.over; g.ev().onStorm(ULT.bossNova); g.addCombo(ULT.combo); W.miner.cheer(); }
     if (v >= 1) { g.throwOre(Math.round(v), 40); g.floatHopper('+' + g.fmt(Math.round(v + shout)), 'crit'); }
     L.ultBest = Math.max(L.ultBest || 0, u.n); shout = 0; if (g.W.calm !== 1) g.refresh();
   }
