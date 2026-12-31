@@ -5,7 +5,7 @@ import { EN } from './atlas.js';
 const t = (tr, en) => (EN ? en : tr), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const ULT = {
-  time: 9, loads: 8, pay: 1.5, r: 3.2, y: 7.7, speed: 15, blast: 2, boss: 0.6, bossNova: 2, combo: 3,
+  time: 9, loads: 8, form: 1.5, bite: 0.03, pay: 1.5, r: 3.2, y: 7.7, speed: 15, blast: 2, boss: 0.45, bossNova: 2, combo: 3,
   perfect: 0.045, streak: 0.004, full: 0.015, vein: 0.03, royal: 0.08, chest: 0.08, brave: 0.15, first: 2.2, auto: 0.4, from: 2,
 };
 export const BIRD = { first: 70, gap: [100, 160], time: 10.5, need: 3, sec: 25, tap: 5, boost: 3, from: 6 };
@@ -33,7 +33,7 @@ export const POWER_ACH = [
   ['ult25', t('Bugün Hava Hortumlu', 'Cloudy with a Chance of Lava'), t('Lav Hortumunu 25 kez kullan', 'Use the Lava Tornado 25 times'), g => g.L.ults >= 25],
   ['form5', t('Ejderi Olan Vinç', 'My Crane Has a Dragon'), t('Zümrüt Ejder formuna ulaş', 'Reach the Emerald Dragon form'), g => g.form >= 4],
   ['form10', t('Güneşi Kafesledim', 'Sun in a Cage'), t('Güneş Kalbi formuna ulaş', 'Reach the Heart of the Sun form'), g => g.form >= 9],
-  ['bird1', t('Kuş Değil Alev', 'Not a Bird, a Blaze'), t('İlk Ankayı yakala', 'Catch your first phoenix'), g => g.L.birds >= 1],
+  ['bird1', t('Kuş Değil Alev', 'Not a Bird, a Blaze'), t('İlk Anka’yı yakala', 'Catch your first phoenix'), g => g.L.birds >= 1],
   ['bird25', t('Kuş Gözlemcisi', 'Bird Watcher'), t('25 Anka yakala', 'Catch 25 phoenixes'), g => g.L.birds >= 25],
 ];
 
@@ -42,7 +42,7 @@ export function createPower(g) {
   const u = state.ult = { k: 0, ready: false, on: false, left: 0, n: 0 };
   state.form = 0; state.bird = null; state.bars = false;
   const gain = n => (EN ? '+' + Math.round(n * FB * 100) + '%' : '+%' + Math.round(n * FB * 100));
-  state.forms = FORMS.map((f, i) => ({ name: f.name, desc: f.desc, at: f.at, have: i === 0, bonus: gain(1) }));
+  state.forms = FORMS.map((f, i) => ({ name: f.name, desc: f.desc, at: f.at, have: i === 0, bonus: i ? gain(1) : '' }));
 
   // ---------- things that happen a moment later; they run in every phase except a pause ----------
   const cues = [];
@@ -81,7 +81,7 @@ export function createPower(g) {
     const F = FORMS[to], N = FORMS[to + 1];
     audio.sfx('evolve'); W.miner.awe?.(g.scoopPos, 3);
     cue(1.1, () => W.crane.setForm?.(to)); // the old shell bursts half a second later
-    cue(1.5, () => g.UI().evolve?.({ form: to, name: F.name, desc: F.desc, bonus: gain(to - from), next: N ? N.at : t('Son form, daha ötesi yok', 'The last form, nothing beats it') }));
+    cue(1.5, () => g.UI().evolve?.({ form: to, name: F.name, desc: F.desc, bonus: gain(to - from), next: N ? t(`Hortumun da güçlendi. Sıradaki evrim ${N.at}. katmanda`, `Your tornado got stronger too. Next evolution at Layer ${N.at}`) : t('Son form, daha ötesi yok', 'The last form, nothing beats it') }));
     cue(1.6, () => { flashAt.x = scoop.x; flashAt.y = scoop.y; flashAt.z = scoop.z; fx.evolve?.(scoop.x, scoop.y, scoop.z, FORMS[from].c, F.c); audio.sfx('evolveDone'); W.miner.cheer(); g.shake(0.6); });
     state.form = to; showForms(); g.refresh(); g.save();
     play('evolve', g.scoopPos, 4, end); return true;
@@ -103,7 +103,7 @@ export function createPower(g) {
   }
 
   // ---------- the Lava Tornado ----------
-  let ot = 0, ok = 0, payT = 0, pot = 0, acc = 0, shout = 0, bite = 0;
+  let ot = 0, ok = 0, payT = 0, pot = 0, acc = 0, shout = 0, bite = 0, hurtT = 0;
   const T = { on: false, x: 0, y: 0, z: 0, top: 0, k: 0, color: '#ffffff' };
   function charge(v) {
     if (u.on || state.phase !== 'play' || L.deliveries < ULT.from) return;
@@ -113,18 +113,21 @@ export function createPower(g) {
   function use() {
     if (state.phase !== 'play' || state.paused || u.on || u.k < 1) { if (!u.on) g.deny(); return false; }
     if (state.load > 0) g.deliver();
-    u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = shout = bite = 0; L.ults++;
+    u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = shout = bite = 0; hurtT = 0.9; L.ults++;
     g.calm(); audio.sfx('ult'); audio.setFever?.(1); W.fever?.(1); W.cam?.play?.('ult', g.scoopPos, 1); W.cam?.storm?.(true); slow(0.35, 0.3); g.shake(0.7); W.miner.awe?.(g.scoopPos, 3);
     if (L.ults <= 3) g.UI().banner(t('LAV HORTUMU!', 'LAVA TORNADO!'), t('Hortumu yığının üstünde gezdir', 'Steer the tornado over the pile'), 'win', 2.2);
     return true;
   }
+  // every form makes the storm stronger, and it always takes a bite out of the hill that can be seen, however many loads the hill has
+  const loads = () => Math.max(ULT.loads + ULT.form * state.form, ULT.bite * g.D.mass / g.D.lift / g.D.cap);
   function stepUlt(dt) {
     u.ready = !u.on && u.k >= 1;
     if (!u.on || scene) return; // a scene in the middle of it (a guardian falls) holds the storm
     ot -= dt; u.left = clamp(ot / ULT.time, 0, 1);
     if (state.phase !== 'play') { end(true); return; }
-    if ((bite += dt) >= 0.1 || ot <= 0) { const got = g.rip(scoop.x, scoop.z, ULT.r * Math.max(1, g.D.scale * 0.85), ULT.loads / ULT.time * bite); bite = 0; pot += got.worth; acc += got.loads; } // in loads, veins included in its worth
-    const n = Math.floor(acc + 1e-6); if (n > u.n) { L.deliveries += n - u.n; g.ev().onStorm(ULT.boss * (n - u.n)); u.n = n; }
+    if ((bite += dt) >= 0.1 || ot <= 0) { const got = g.rip(scoop.x, scoop.z, (ULT.r + 0.15 * state.form) * Math.max(1, g.D.scale * 0.85), loads() / ULT.time * bite); bite = 0; pot += got.worth; acc += got.loads; } // in loads, veins included in its worth
+    const n = Math.floor(acc + 1e-6); if (n > u.n) { L.deliveries += n - u.n; u.n = n; }
+    if ((hurtT -= dt) <= 0) { hurtT = ULT.time / 8; g.ev().onStorm(ULT.boss); } // a guardian is hit eight times, whatever the storm carries
     if ((payT -= dt) <= 0) { payT = 0.28; if (pot >= 1) { const v = Math.round(pot); pot = 0; g.throwOre(v, 12); shout += v; if (++T.beat % 3 === 0) { g.floatHopper('+' + g.fmt(shout)); shout = 0; } } }
     if (ot <= 0) end(false);
   }

@@ -1148,7 +1148,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     time += dt;
     if (invuln > 0) invuln -= dt;
     pw.step(dt); ev.step(dt); stepScoop(dt); stepSkills(dt); stepVein(dt); stepChest(dt); stepHazards(dt); stepAnger(dt); stepRobots(dt); stepLayer(dt); stepAutoBuy(dt); stepCine(dt);
-    if (state.phase === 'play' && state.combo > 0) { comboT -= dt; if (comboT <= 0) loseCombo(); }
+    if (state.phase === 'play' && state.combo > 0 && !pw.lifted) { comboT -= dt; if (comboT <= 0) loseCombo(); }
     state.comboTime = state.combo > 0 ? clamp(comboT / (D.comboTime * ev.M.comboTime), 0, 1) : 0;
     for (const p of pays) if (p.on && time > p.limit) settle(p);
     secT += dt;

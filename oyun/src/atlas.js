@@ -148,7 +148,7 @@ export const COUNT = ATLAS.length;
 
 // guardians: name, attack patterns in the order they join in, colours (rock, dark rock, glow), horns: 0 none, 1 horns, 2 crown, 3 fins
 export const BOSSES = [
-  ['Çekirdek Golemi|Core Golem', 'aim ring', '#8a5a3c', '#3a1c14', '#ffb02e', 0],
+  ['Çekirdek Golemi|Core Golem', 'aim ring line', '#8a5a3c', '#3a1c14', '#ffb02e', 0],
   ['Buz Kralı|Ice King', 'line freeze', '#8fc4e8', '#2c5a8c', '#5cf2ff', 2],
   ['Demir Dev|Iron Giant', 'quake line', '#7d86a6', '#30344c', '#ff7a2a', 1],
   ['Zehir Kraliçesi|Poison Queen', 'gas spiral', '#5c8a3a', '#22381c', '#c8ff3a', 2],
