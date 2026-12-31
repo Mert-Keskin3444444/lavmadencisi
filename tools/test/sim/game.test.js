@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, TUNE, fmt } from '../../../oyun/src/game.js';
-import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX } from '../../../oyun/src/config.js';
+import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX, STAR, layerAt, lgPrice, lgSum, levelsFor, lgMass, pace, leap, PACE } from '../../../oyun/src/config.js';
+import { nodeOf, ringIds, treeFx } from '../../../oyun/src/magma.js';
+import { unit } from '../../../oyun/src/numbers.js';
 import { sanitize, blankSave, SAVE_KEY } from '../../../oyun/src/save.js';
 import { stubs, stubUI, mulberry } from './stubs.js';
 import { realField } from './realfield.js';
@@ -236,4 +238,34 @@ test('a guardian that falls leaves its relic, scene or not', () => {
     g.run(6); assert.ok(g.S.boss, 'the guardian is awake'); g.G.ev.onStorm(100); g.run(film ? 4 : 3.2);
     assert.equal(g.G.L.bosses, 1); assert.equal(g.S.phase, 'play'); assert.equal(g.S.goal.done, true); assert.equal(g.game.getSnapshot().relics.length, 1);
   }
+});
+
+test('no upgrade has a last level, and its price always fits', () => {
+  for (const u of [...UPGRADES, ...ringIds(0).map(nodeOf), ...ringIds(9).map(nodeOf)]) {
+    assert.equal(u.max, undefined, u.id); let last = -Infinity;
+    for (const l of [0, 1, 49, 50, 1000, 1e6]) { const p = lgPrice(u, l); assert.ok(Number.isFinite(p) && p > last, `${u.id} ${l}`); last = p; const n = levelsFor(u, l, p + 7); assert.ok(n >= 1 && lgSum(u, l, n) <= p + 7 + 1e-9 && lgSum(u, l, n + 1) > p + 7 - 1e-9, `${u.id} ${l} buys ${n}`); }
+  }
+  let less = treeFx({ might: 10 }); for (const l of [100, 1e4, 1e7]) { const more = treeFx({ might: l, 'r3.0': l, 'r5.2': l }); for (const k in more) assert.ok(Number.isFinite(more[k]), k); assert.ok(more.might > less.might); less = more; }
+});
+
+test('a new layer takes minutes at any depth, however weak or strong', () => {
+  for (const i of [10, 60, 400, 20000, 9e5]) for (const need of [-1e4, -30, 0, 2.7, 9, 1e4]) for (const deep of [0, 5, 15, 60]) { const s = pace(need, i, i, i - deep); assert.ok(s >= 250 && s <= PACE.par * PACE.high, `${i} ${need} ${deep}: ${s}`); }
+  assert.ok(pace(0, 40, 40, 40) < 0.7 * pace(0, 40, 40, 15), 'an eruption lets the pressure out');
+  // the whole way back, from the top to the record, is a matter of minutes too
+  for (const best of [30, 300, 3000, 1e5]) { let i = 0, sec = 0; while (i < best) { sec += pace(1, i, best, best) + 5; i += Math.min(best - i, leap(1, i, best)); } assert.ok(sec < 5400, `${best}: ${sec / 60} min`); }
+});
+
+test('an eruption lets the pressure out, and known layers are passed several at once', () => {
+  const g = make({ save: { layer: 60, bestLayer: 60, vent: 40, runs: 3, seen: true, form: 9, tut: 99, remaining: 0.9, tree: { might: 400 }, up: { scoop: 300, crane: 200, armor: 400, robots: 90, belt: 250, refinery: 250 }, money: 1e60, runEarned: 1e60 } });
+  assert.equal(g.S.pressure, 20); assert.equal(g.S.drop, 1); const again = sanitize(g.game.getSnapshot()); assert.equal(again.vent, 40);
+  assert.equal(g.game.actions.prestige(), true); g.run(12, () => {}); assert.equal(g.S.layer, 0); assert.equal(g.S.vent, 60); assert.equal(g.S.pressure, 0);
+  for (let i = 0; i < 100; i++) g.G.ev.relics.add(i); g.S.cleared = true; g.S.phase = 'play'; g.S.money = 1e6; g.game.actions.buy('scoop'); assert.ok(g.S.drop > 1, `falls ${g.S.drop}`); const n = g.S.drop;
+  assert.equal(g.game.actions.nextLayer(), true); g.run(6); assert.equal(g.S.layer, n); assert.ok(g.S.upgrades.armor.level >= layerAt(n).armor, 'known ground needs no armour');
+  const old = blankSave(); delete old.vent; assert.equal(sanitize({ ...old, bestLayer: 77 }).vent, 77, 'a save from before the pressure starts without any');
+});
+
+test('prices follow the unit of the purse', () => {
+  const g = make({ save: { layer: 55, bestLayer: 60, vent: 60, runs: 5, seen: true, form: 9, tut: 99, up: { scoop: 1017, crane: 680, armor: 805, robots: 248, belt: 845, refinery: 849, storm: 391, vein: 383, focus: 340, luck: 305 }, money: 1e300, runEarned: 1e300, won: true } });
+  g.run(1); assert.ok(unit.U > 0); for (const u of UPGRADES) { const s = g.S.upgrades[u.id]; near(Math.log10(s.cost) + unit.U, s.lgCost, 0.01, u.id); assert.ok(s.can, u.id); }
+  assert.ok(g.game.actions.buy('scoop', 'max') > 10); assert.equal(STAR, 25); finite(g.S);
 });

@@ -166,7 +166,7 @@ export function createHud(ctx, parent, open, juice) {
     const done = s.cleared && s.phase === 'play';
     cls(descend, 'show', done);
     cls(descend, 'locked', !!s.armorNeed); cls(ctx.root, 'dsc', done);
-    if (done) txt(descend, s.armorNeed ? `Heat Armor Lv. ${s.armorNeed} needed` : 'Descend to the next layer');
+    if (done) txt(descend, s.armorNeed ? `Heat Armor Lv. ${s.armorNeed} needed` : s.drop > 1 ? `Drop ${s.drop} layers at once` : 'Descend to the next layer');
 
     cards.update(s);
     cls(pres, 'ready', s.canPrestige);
