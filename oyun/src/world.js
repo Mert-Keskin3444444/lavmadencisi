@@ -19,6 +19,7 @@ import { createAtmos } from './world/atmos.js';
 import { createPost } from './world/post.js';
 import { createRig } from './world/rig.js';
 import { createWarmer } from './world/warm.js';
+import { createNova } from './world/nova.js';
 export { litMaterial };
 
 function envMap(renderer) {
@@ -37,6 +38,7 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
   const sun = new T.DirectionalLight('#ffe6cc', 2.4); sun.position.copy(SUN).multiplyScalar(34); sun.target.position.set(1.5, 0, -.5); scene.add(sun, sun.target); sun.castShadow = quality !== 'low';
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 15, bottom: -15, near: 6, far: 66 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .075; sun.shadow.radius = 2.2; sun.shadow.mapSize.set(2048, 2048);
   const hemi = new T.HemisphereLight('#8a7cff', '#a0301a', .6); scene.add(hemi);
+  let quiet = false; const nova = post.over = createNova(renderer, { calm: () => quiet || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
   const themes = createThemes({ sun, hemi, scene, post });
   const terrain = createTerrain(scene), lava = createLava(scene), props = createProps(scene, terrain), crane = createCrane(scene, terrain), robots = createRobots(scene), miner = createMiner(scene), atmos = createAtmos(scene, terrain), sig = createSignature(scene, terrain), chest = createChest(scene), actors = createActors(scene), rig = createRig(camera, post, lava);
   const bosses = createBosses(scene), phoenix = createPhoenix(scene), regions = createRegions(scene, { terrain, lava, atmos, themes }), extras = [bosses, phoenix, regions]; // each one: update(dt, t), warm(on), setQuality(q), setTheme(layer, instant)
@@ -82,12 +84,12 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
       post.frost.value = frost; post.anger.value = U.uAnger.value;
       const flick = 1 + Math.sin(time * 3.1) * .03 + Math.sin(time * 7.7) * .02 * (1 + anger * 2); themes.update(dt, U.uAnger.value, frost, flick);
       const Sc = U.uScoop.value; Sc.w = damp(Sc.w, pool, 8, dt);
-      crane.update(dt, time); props.update(dt, time); robots.update(dt, time); sig.update(time); chest.update(dt, time); actors.update(dt, time); each('update', dt, time); miner.update(dt, time, crane.pos, anger); rig.update(dt, time, anger > .55 ? (anger - .55) * 2.2 : 0); if (rig.inPit) scene.background.setRGB(.02, .004, .012); // falling down the shaft one can look past the edge of the place
+      crane.update(dt, time); props.update(dt, time); robots.update(dt, time); sig.update(time); chest.update(dt, time); actors.update(dt, time); each('update', dt, time); miner.update(dt, time, crane.pos, anger); rig.update(dt, time, anger > .55 ? (anger - .55) * 2.2 : 0); nova.update(dt); if (rig.inPit) scene.background.setRGB(.02, .004, .012); // falling down the shaft one can look past the edge of the place
       if (field) sampleMound();
       if (sun.castShadow && ++frame % every === 0) renderer.shadowMap.needsUpdate = true;
     },
     render() { if (later) glimpse(); post.render(time); },
-    resize(w, h, pr = 1) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.resize(w, h, pr); rig.aspect(w / h, h); scene.fog.near = rig.dist + 9; scene.fog.far = rig.dist + 75; },
+    resize(w, h, pr = 1) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.resize(w, h, pr); rig.aspect(w / h, h); nova.aspect(w / h); scene.fog.near = rig.dist + 9; scene.fog.far = rig.dist + 75; },
     // hitch-free once prepare(n) has finished. The first shadow pass still sees the lights of the frame before, so they are set up here; otherwise its programs would be built twice
     setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.begun(n)) warm(); else renderer.compile(none, camera, scene); },
     setTheme(i, now) { place = i; themes.set(i, now); setColors(i); each('setTheme', i, !!now); },
@@ -95,7 +97,9 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
     crane: { __proto__: crane, set(s) { pool = 1; crane.set(s); } }, robots, miner,
     chest, actors, bosses, phoenix, regions, cam: rig.cam, fever: post.fever, flash: post.hit, refinery: props.refinery, belt: props.belt, hopper: props.hopper,
     setAnger(a) { angerT = clamp(a); }, setFrost(f) { frostT = clamp(f); }, setLavaLevel(v) { lvlT = clamp(v, 0, .9); },
-    shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale: rig.finale, get cinematic() { return rig.busy; },
+    shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale: rig.finale, get cinematic() { return rig.busy || nova.on; }, nova,
+    // the eruption that does not stop: when the light fades we are out in space (world/nova.js)
+    supernova(boom, done, n) { nova.warm(); rig.finale(() => nova.play(boom, done, n)); },
     // optional extras: attachField(field) adds the lava rim around the mound, warmup() pre-compiles everything in the scene
     attachField(f) { field = f; U.uMoundOn.value = f ? 1 : 0; if (f) { for (row = 0; ;) { sampleMound(); if (row === 0) break; } mt.needsUpdate = true; } }, uniforms: U,
     async warmup(onProgress) { if (warmer.parallel) return quick(onProgress); await warmer.prepare(q, 30, onProgress); warm(); }, get settled() { return !later && warmer.ready(q); }, prepare: warmer.prepare, ready: warmer.ready,

@@ -115,6 +115,23 @@ void main(){vec2 c=texture2D(t,u).rg;float W=1.,s=c.x;for(int i=0;i<4;i++){vec2 
     hdr = small(new T.WebGLRenderTarget(W, H, o)); un.t.value = hdr.texture; dp.value = d ? hdr.depthTexture : null;
   };
   let fever = 0, hitK = 0, hitT = 0, calm = false; const hitC = new T.Color(), warmC = new T.Color('#ff7a1c');
+  function picture(t) {
+    renderer.info.reset(); const auto = renderer.autoClear;
+    if (low) { un.tm.value = t; rim.visible = fv.value > .01; ov.visible = api.flash.value.w > .002; renderer.setRenderTarget(null); renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = auto; return; }
+    ov.visible = rim.visible = false; renderer.setRenderTarget(hdr); renderer.autoClear = true; renderer.render(scene, camera);
+    px.value.set(1 / W, 1 / H); pass(first, hdr.texture, mips[0], true);
+    for (let i = 1; i < N; i++) { px.value.set(1 / mips[i - 1].width, 1 / mips[i - 1].height); pass(down, mips[i - 1].texture, mips[i], true); }
+    if (HQ) {
+      nf.value.set(camera.near, camera.far); const S = smear.uniforms; shade.uniforms.fo.value = camera.projectionMatrix.elements[5] * .5;
+      S.k.value = .4; px.value.set(1.6 / mips[2].width, 0); pass(smear, mips[2].texture, air[0], true);
+      S.k.value = 0; px.value.set(5 / air[0].width, 0); pass(smear, air[0].texture, air[1], true); px.value.set(13 / air[0].width, 0); pass(smear, air[1].texture, air[0], true);
+      const o = beam.uniforms.o.value; O.set(-2.2, -7, -3).project(camera); const front = O.z < 1; o.set(O.x * .5 + .5, O.y * .5 + .5, front ? .0125 : 0); pass(beam, mips[2].texture, air[2], true); o.z = front ? .1 : 0; pass(beam, air[2].texture, air[3], true);
+      pass(shade, null, occ[0], true); px.value.set(1 / occ[0].width, 1 / occ[0].height); pass(soft, occ[0].texture, occ[1], true); un.ao.value = occ[1].texture; un.ry.value = air[3].texture; if (api.dof.value.x > .002 && api.zoom.value <= .001) pass(lens, hdr.texture, blur, true);
+    }
+    for (let i = N - 1; i > 1; i--) { px.value.set(.75 / mips[i].width, .75 / mips[i].height); pass(upM, mips[i].texture, mips[i - 1], false); }
+    if (HQ) pass(glue, air[0].texture, mips[1], false);
+    un.b.value = mips[1].texture; un.tm.value = t; un.px.value.set(1 / W, 1 / H); un.heat.value.set(1.1 / H / asp.value, 1.1 / H); quad.material = HQ ? rich : plain; renderer.setRenderTarget(null); renderer.autoClear = true; quad.render(renderer); renderer.autoClear = auto;
+  }
   return Object.assign(api, {
     focus(k, d) { const o = api.dof.value; o.x = k; if (k > 0) o.y = d; }, // a real lens for the cinematic shots of high and ultra: sharp at distance d
     fever(k) { fever = Math.min(1, Math.max(0, +k || 0)); }, setCalm(b) { calm = !!b; un.cr.value = b ? 0 : .007; },
@@ -131,23 +148,8 @@ void main(){vec2 c=texture2D(t,u).rg;float W=1.,s=c.x;for(int i=0;i<4;i++){vec2 
       W = Math.max(2, Math.floor(w * pr)); H = Math.max(2, Math.floor(h * pr)); asp.value = w / h; un.shp.value = pr < Math.min(1.5, globalThis.devicePixelRatio || 1) - .01 ? .35 : 0; if (hdr) hdr.setSize(W, H); let a = W, c = H; const half = (n) => Math.max(2, n >> 1);
       mips.forEach((m, i) => { a = half(a); c = half(c); m.setSize(a, c); if (!i) { blur.setSize(a, c); for (const o of occ) o.setSize(a, c); } if (i === 2) air.forEach((o, j) => o.setSize(j < 2 ? half(a) : a, c)); });
     },
-    render(t) {
-      renderer.info.reset(); const auto = renderer.autoClear;
-      if (low) { un.tm.value = t; rim.visible = fv.value > .01; ov.visible = api.flash.value.w > .002; renderer.setRenderTarget(null); renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = auto; return; }
-      ov.visible = rim.visible = false; renderer.setRenderTarget(hdr); renderer.autoClear = true; renderer.render(scene, camera);
-      px.value.set(1 / W, 1 / H); pass(first, hdr.texture, mips[0], true);
-      for (let i = 1; i < N; i++) { px.value.set(1 / mips[i - 1].width, 1 / mips[i - 1].height); pass(down, mips[i - 1].texture, mips[i], true); }
-      if (HQ) {
-        nf.value.set(camera.near, camera.far); const S = smear.uniforms; shade.uniforms.fo.value = camera.projectionMatrix.elements[5] * .5;
-        S.k.value = .4; px.value.set(1.6 / mips[2].width, 0); pass(smear, mips[2].texture, air[0], true);
-        S.k.value = 0; px.value.set(5 / air[0].width, 0); pass(smear, air[0].texture, air[1], true); px.value.set(13 / air[0].width, 0); pass(smear, air[1].texture, air[0], true);
-        const o = beam.uniforms.o.value; O.set(-2.2, -7, -3).project(camera); const front = O.z < 1; o.set(O.x * .5 + .5, O.y * .5 + .5, front ? .0125 : 0); pass(beam, mips[2].texture, air[2], true); o.z = front ? .1 : 0; pass(beam, air[2].texture, air[3], true);
-        pass(shade, null, occ[0], true); px.value.set(1 / occ[0].width, 1 / occ[0].height); pass(soft, occ[0].texture, occ[1], true); un.ao.value = occ[1].texture; un.ry.value = air[3].texture; if (api.dof.value.x > .002 && api.zoom.value <= .001) pass(lens, hdr.texture, blur, true);
-      }
-      for (let i = N - 1; i > 1; i--) { px.value.set(.75 / mips[i].width, .75 / mips[i].height); pass(upM, mips[i].texture, mips[i - 1], false); }
-      if (HQ) pass(glue, air[0].texture, mips[1], false);
-      un.b.value = mips[1].texture; un.tm.value = t; un.px.value.set(1 / W, 1 / H); un.heat.value.set(1.1 / H / asp.value, 1.1 / H); quad.material = HQ ? rich : plain; renderer.setRenderTarget(null); renderer.autoClear = true; quad.render(renderer); renderer.autoClear = auto;
-    },
+    over: null, // the Süpernova paints over the finished picture; while it covers everything the mine rests
+    render(t) { const o = api.over, k = o?.cover || 0; if (k < 1) picture(t); else renderer.info.reset(); if (k > 0) o.draw(); },
     warm(few) { if (low) return; tex.value = mips[1].texture; un.b.value = un.ao.value = un.ry.value = mips[1].texture; for (const m of [first, down, upM, ...(HQ || !few ? [smear, beam, glue, shade, soft, lens] : [])]) { quad.material = m; renderer.setRenderTarget(mips[0]); quad.render(renderer); } renderer.setRenderTarget(null); for (const m of few ? [HQ ? rich : plain] : [plain, rich]) { quad.material = m; quad.render(renderer); } }, // few: only those of this quality. A pass drawn to the screen by mistake would be compiled a second time
   });
 }
