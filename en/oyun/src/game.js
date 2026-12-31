@@ -46,11 +46,11 @@ const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math
 const ACH = [
   ['first', 'First Scoop', 'Deliver your first load', g => g.L.deliveries >= 1],
   ['perfect1', 'Bull’s-eye', 'Get your first perfect scoop', g => g.L.perfects >= 1],
-  ['perfect50', 'Eyes Like Scales', 'Get 50 perfect scoops', g => g.L.perfects >= 50],
+  ['perfect50', 'Sharp Eye', 'Get 50 perfect scoops', g => g.L.perfects >= 50],
   ['perfect500', 'Jeweler’s Hand', 'Get 500 perfect scoops', g => g.L.perfects >= 500],
   ['streak5', 'Like Clockwork', 'Get 5 perfect scoops in a row', g => g.L.bestStreak >= 5],
   ['streak12', 'Metronome', 'Get 12 perfect scoops in a row', g => g.L.bestStreak >= 12],
-  ['combo5', 'Heating Up, in a Good Way', 'Reach a 5 combo', g => g.L.bestCombo >= 5],
+  ['combo5', 'Warming Up', 'Reach a 5 combo', g => g.L.bestCombo >= 5],
   ['combo10', 'Unstoppable Operator', 'Reach a 10 combo', g => g.L.bestCombo >= 10],
   ['combo18', 'Crane Symphony', 'Reach an 18 combo', g => g.L.bestCombo >= 18],
   ['vein10', 'Follow the Light', 'Dig 10 glowing veins', g => g.L.veins >= 10],
@@ -60,10 +60,10 @@ const ACH = [
   ['ouch', 'A Rock Fell on My Head', 'Get hit for the first time', g => g.L.hits >= 1],
   ['survive', 'Not a Scratch', 'Survive an eruption without a hit', g => g.L.cleanEruptions >= 1],
   ['survive20', 'Lava Dancer', 'Survive 20 eruptions without a hit', g => g.L.cleanEruptions >= 20],
-  ['brave', 'Working in the Rain', 'Make 3 deliveries during one eruption', g => g.L.braveBest >= 3],
+  ['brave', 'All in a Day’s Work', 'Make 3 deliveries during one eruption', g => g.L.braveBest >= 3],
   ['robot1', 'Hello, Tin Can', 'Buy your first robot', g => g.L.robotsBought >= 1],
   ['fix10', 'Robot Doctor', 'Repair 10 robots', g => g.L.robotFixes >= 10],
-  ['boom', 'Explosions as an Art', 'Set off 10 dynamites', g => g.L.dynamites >= 10],
+  ['boom', 'The Art of Boom', 'Set off 10 dynamites', g => g.L.dynamites >= 10],
   ['ice', 'Ice Skating in a Volcano', 'Use Frost Wave 10 times', g => g.L.frosts >= 10],
   ['layer3', 'Diamonds Ahead', 'Reach the Diamond Cave', g => g.bestLayer >= 2],
   ['heart', 'Journey to the Heart', 'Reach the Heart of the Volcano', g => g.bestLayer >= 4],
@@ -179,8 +179,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     scene: (name, at, sec, end) => pw.play(name, at, sec, end), cue: (sec, fn) => pw.cue(sec, fn), cam: on => world.cam?.boss?.(on), track: (on, k) => audio.setBoss?.(on, k),
     shot(b, big) { P2.x = b.x; P2.y = b.y || 3.6; P2.z = b.z; fx.stream(hopTop, P2, field.pickColor(), big ? 16 : 9, { spread: 0.6, arc: 3, time: 0.45 }); fx.burst(P2, big ? '#fff2b0' : '#ffb02e', big ? 30 : 16, big ? 1.6 : 1.1); sfx('bossHurt', big ? 1 : 0.7, 1, b.x); world.cam?.punch?.(big ? 0.8 : 0.45); },
     burst(x, y, z) { fx.nova?.(x, y, z + 1, '#ffd27a', 1); fx.confetti(); world.flash?.('#fff2d0', 0.6); shake(1); pw.slow(0.35, 0.4); world.miner.cheer(); P1.x = x; P1.y = y; P1.z = z + 1; fx.coinBurst(P1, 40); },
-    bossDown(name) { L.bosses++; UI.banner(`${name} beaten!`, 'The rest of the pile is yours, all of it flies to the hopper', 'win', 3.4); },
-    relic(a, set) { fx.confetti(); sfx('achievement', 1, 1.1); world.miner.cheer(); UI.banner(`Relic: ${a.relic}`, set ? 'All ten relics of the region! All income +15% for good' : `Relics in your museum: ${ev.relics.size}. All income +2% for good`, 'win', set ? 4.4 : 3); state.relics = [...ev.relics]; refresh(); save(); },
+    bossDown(name) { L.bosses++; UI.banner(`${name} defeated!`, 'The rest of the pile is yours, all of it flies to the hopper', 'win', 3.4); },
+    relic(a, set) { fx.confetti(); sfx('achievement', 1, 1.1); world.miner.cheer(); UI.banner(`Relic: ${a.relic}`, set ? 'You found all ten relics of this region! You earn 15% more from now on' : `That makes ${ev.relics.size} in your museum. You earn 2% more from now on`, 'win', set ? 4.4 : 3); state.relics = [...ev.relics]; refresh(); save(); },
   });
   const loop = (n, v) => { v = Math.round(v * 20) / 20; if (loops[n] !== v) { loops[n] = v; audio.setLoop(n, v); } };
   const pw = createPower({
@@ -243,13 +243,13 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     };
     const g = mut('giant') ? 1.7 : 1, pct = v => Math.round(v * 100) + '%';
     set('scoop', fmt(D.cap), fmt(T.cap0 * T.capGrow ** (up.scoop + 1) * g), 'load', 'More ore every trip');
-    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'pay', 'The crane is at top speed, each level now makes the loads you carry worth more');
+    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'pay', 'The crane is at top speed. From now on each level makes your own loads worth more');
     else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'speed', 'Moves faster, digs faster');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
     if (up.armor >= 40) set('armor', tenth(1 + T.armorCool * up.armor), tenth(1 + T.armorCool * (up.armor + 1)), 'resist', needArmor() ? `Next layer needs Lv. ${below().armor}` : 'Scoop heats up slower');
     else set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'cooling', needArmor() ? `Next layer needs Lv. ${below().armor}` : 'Scoop heats up slower');
     state.model = model();
-    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'power', 'The platform is full, every purchase now moves the whole crew up a model');
+    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'power', 'The platform is full. From now on each purchase upgrades the whole crew by one model');
     else set('robots', String(D.robots), String(D.robots + 1), 'robots', 'Hauls ore on its own');
     set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'load', D.robots ? 'Robots carry more, faster' : 'Buy a robot first');
     set('refinery', 'x' + fmt(T.refGrow ** up.refinery), 'x' + fmt(T.refGrow ** (up.refinery + 1)), 'value', 'All ore sells for more');
@@ -284,7 +284,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     setRoad(); const z = ROAD[road - 1], end = road === ROAD.length;
     if (!L.zeroBest || z > L.zeroBest) {
       L.zeroBest = z; fx.confetti(); sfx('survive', 1, end ? 0.9 : 1.1); world.miner.cheer();
-      UI.banner(end ? '100 ZEROS!' : `${z} ZEROS!`, end ? 'You earned a googol. All your income doubled once more' : `Your total reached ${zeroName(z)}. All your income is doubled for good`, 'win', end ? 6 : 3.6);
+      UI.banner(end ? '100 ZEROS!' : `${z} ZEROS!`, end ? 'You earned a googol. All your income doubled once more' : `You have earned ${zeroName(z)} in total. Everything pays double from now on`, 'win', end ? 6 : 3.6);
     }
     refresh();
   }
@@ -380,7 +380,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // Digs and unloads by itself while the player's hands are off; touching the game takes the scoop back at once.
   const auto = { x: 0, z: 0, down: false, idle: 0, on: false, dig: true, t: 0, fresh: 0, seen: 0, buyT: 0 };
   function stepPilot(dt) {
-    if (!state.autoReady && (L.robotsBought > 0 || bestLayer > 1)) { state.autoReady = true; if (!L.autoTime) UI.toast('Autopilot unlocked! Tap its button and the crane works when your hands are off', 'win'); }
+    if (!state.autoReady && (L.robotsBought > 0 || bestLayer > 1)) { state.autoReady = true; if (!L.autoTime) UI.toast('Autopilot unlocked! Press its button and the crane digs by itself when you let go', 'win'); }
     if (pointer.down || pointer.moves !== auto.seen) { auto.idle = 0; auto.seen = pointer.moves; } else auto.idle += dt;
     const on = state.autoReady && state.settings.auto && auto.idle > TUNE.autoWait;
     if (on !== auto.on) { auto.on = on; auto.dig = state.load < D.cap * 0.5; auto.t = 0; auto.down = false; engaged = false; auto.x = scoop.x; auto.z = scoop.z; }
@@ -916,7 +916,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       UI.showWin({ name: layer().name, reward, runTime: state.runTime, time: clock(state.runTime), best: clock(bestWin || state.runTime), earned: fmt(runEarned), essenceGain: state.essenceGain, canPrestige: state.canPrestige, runs: state.runs, perfects: L.perfects, bestCombo: L.bestCombo, layer: i }, nextLayer, toPlay);
       return;
     }
-    UI.showLayerDone({ layer: i, name: layer().name, next: next.name, armorNeed: needArmor() ? next.armor : null, armorHave: up.armor, canDescend: !needArmor(), reward, rewardText: fmt(reward), time: clock(layerTime), relic: state.goal.relic && (state.goal.done ? state.goal.relic : 'Still here, keep digging to get it'), essenceGain: state.essenceGain, canPrestige: state.canPrestige, bestCombo: L.bestCombo }, nextLayer, toPlay);
+    UI.showLayerDone({ layer: i, name: layer().name, next: next.name, armorNeed: needArmor() ? next.armor : null, armorHave: up.armor, canDescend: !needArmor(), reward, rewardText: fmt(reward), time: clock(layerTime), relic: state.goal.relic && (state.goal.done ? state.goal.relic : 'Still waiting for you, keep digging'), essenceGain: state.essenceGain, canPrestige: state.canPrestige, bestCombo: L.bestCombo }, nextLayer, toPlay);
   }
   // back to digging on a refilled mound, so there is always income
   function toPlay() {

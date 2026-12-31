@@ -76,7 +76,7 @@ export function createEvents(g) {
   function wake() {
     const B = bossAt(layer); boss = { def: B, hp: bossHp(), max: bossHp(), t: 3.2, n: 0, slow: 0, dead: 0, taunt: 0 };
     Object.assign(view.boss, { on: true, id: (layer - 9) / 10 % 10, hp: 1, hurt: 0, act: 0, dead: 0, mode: 'rise', move: '' }); music = -1; raging = false;
-    g.sfx('bossIn'); g.cam?.(true); g.scene?.('bossIn', null, 2.6); g.cue?.(2.6, () => { if (view.boss.mode === 'rise') view.boss.mode = ''; }); g.cue?.(0.7, () => g.shake(1)); track(); g.banner(t('BEKÇİ UYANDI!', 'THE GUARDIAN WAKES!'), t(`${B.name}. Boşalttığın her yük ona atılır`, `${B.name}. Every load you unload is fired at it`), 'danger', 3.4);
+    g.sfx('bossIn'); g.cam?.(true); g.scene?.('bossIn', null, 2.6); g.cue?.(2.6, () => { if (view.boss.mode === 'rise') view.boss.mode = ''; }); g.cue?.(0.7, () => g.shake(1)); track(); g.banner(t('BEKÇİ UYANDI!', 'THE GUARDIAN WAKES!'), t(`${B.name} karşında! Boşalttığın her yük onu vurur`, `${B.name} is here! Every load you unload hits it`), 'danger', 3.4);
   }
   function hurt(v, big) {
     if (!boss || boss.dead) return; boss.hp -= v; view.boss.hp = Math.max(0, boss.hp / boss.max);
@@ -105,8 +105,8 @@ export function createEvents(g) {
   const RUN = {
     hour(dt) {
       const s = S.hour ||= { t: 14, on: false }; s.t -= dt;
-      if (s.t <= 0) { s.on = !s.on; s.t = s.on ? 12 : 26; if (s.on) { g.sfx('survive', 0.6, 1.3); g.banner(t('ALTIN SAAT!', 'GOLDEN HOUR!'), t('12 saniye boyunca elle taşıdığın yük 4 kat', 'Loads you carry pay 4 times for 12 seconds'), 'win', 2); } }
-      state.gold = s.on ? 1 : 0; if (s.on) { M.hand *= 4; say(t('Altın saat: yükler 4 kat', 'Golden hour: loads pay 4 times'), s.t / 12, 'good', 6); } else say(t(`Altın saate ${Math.ceil(s.t)} sn`, `Golden hour in ${Math.ceil(s.t)}s`), 1 - s.t / 26);
+      if (s.t <= 0) { s.on = !s.on; s.t = s.on ? 12 : 26; if (s.on) { g.sfx('survive', 0.6, 1.3); g.banner(t('ALTIN SAAT!', 'GOLDEN HOUR!'), t('12 saniye boyunca elle taşıdığın yük 4 kat para eder', 'Loads you carry pay 4x for 12 seconds'), 'win', 2); } }
+      state.gold = s.on ? 1 : 0; if (s.on) { M.hand *= 4; say(t('Altın saat: yükler 4 kat', 'Golden hour: loads pay 4x'), s.t / 12, 'good', 6); } else say(t(`Altın saate ${Math.ceil(s.t)} sn`, `Golden hour in ${Math.ceil(s.t)}s`), 1 - s.t / 26);
     },
     chain() { const n = S.chain || 0; M.vein *= Math.min(3, 0.8 + 0.25 * n); say(n ? t(`Zincir ${n}: sıradaki damara koş`, `Chain ${n}: rush to the next vein`) : t('Bir damar bul, zincir başlasın', 'Find a vein to start a chain'), n ? clamp(vein.t / 7, 0, 1) : 0, n ? 'good' : '', 2); },
     dark() { state.dark = 1; },
@@ -123,7 +123,7 @@ export function createEvents(g) {
     spark(dt) {
       const s = S.spark ||= { x: 0, z: 0, t: 0, cd: 0, next: 5 }; s.cd -= dt;
       if (Math.hypot(scoop.x - s.x, scoop.z - s.z) > 0.9) { s.x = scoop.x; s.z = scoop.z; s.t = 0; } else if (over() && !g.frozen()) s.t += dt;
-      const lim = 1.15 - 0.25 * hard; if (over() && (s.next -= dt) <= 0) { s.next = every(5, 7); s.t = lim + 1; } if (s.t > 0.5) say(t('Kıpırda! Yıldırım seni arıyor', 'Move! Lightning is looking for you'), s.t / lim, 'bad', 4);
+      const lim = 1.15 - 0.25 * hard; if (over() && (s.next -= dt) <= 0) { s.next = every(5, 7); s.t = lim + 1; } if (s.t > 0.5) say(t('Kıpırda! Yıldırım seni arıyor', 'Move! Lightning is hunting you'), s.t / lim, 'bad', 4);
       if (s.t > lim && s.cd <= 0) { s.cd = 1.4; s.t = 0; bolt(scoop.x, scoop.z); const h = g.hitCount(); after(1.7, () => { if (g.hitCount() === h) score('spark'); }); }
     },
     rain(dt) {
@@ -131,7 +131,7 @@ export function createEvents(g) {
       if (s.t <= 0) { s.t = every(4.6, 6); const p = spot(0.1); drops.push({ x: p.x, z: p.z, y: 13, t: 2.1, max: 2.1 }); g.sfx('warn', 0.3, 2); }
     },
     ice(dt) {
-      M.heat *= 0.4; M.speed *= 1.2; if (S.ice) say(t('Kayıyorsun, erken fren yap', 'You are sliding, brake early'), 0, '', 0);
+      M.heat *= 0.4; M.speed *= 1.2; if (S.ice) say(t('Halat buzlu, erken yavaşla', 'Icy cable, slow down early'), 0, '', 0);
     },
     wind(dt) { const s = S.wind ||= { t: 5 }; s.t -= dt; if (s.t <= 0) { s.t = every(9, 12); gust(4.2); } },
     spring(dt) {
@@ -152,17 +152,17 @@ export function createEvents(g) {
       if (s.t <= 0) { M.robotSpeed = 0; say(t('Robotlar uyudu, dolu yükle uyandır', 'Robots are asleep, wake them with a full load'), 0, 'bad', 4); if ((s.z = (s.z || 0) - dt) < 0) { s.z = 1.6; const r = robots[Math.floor(rng() * robots.length)]; if (r) g.float(r.x, r.y + 1.5, r.z, 'Zzz', 'robot'); } } else { M.robot *= 1.8; say(t(`Robotlar ${Math.ceil(s.t)} sn daha uyanık`, `Robots stay awake for ${Math.ceil(s.t)}s`), s.t / 14); }
     },
     light() { say(t('Işığın altında kaz', 'Dig under the light'), 0, '', 0); },
-    crust(dt) { const s = S.crust ||= { t: 0 }; if (s.t > 0) { s.t -= dt; M.dig *= 1.25; say(t('Kabuk kırık, hızlı kaz', 'Crust cracked, dig fast'), s.t / 8, 'good', 3); } else { M.dig *= 0.42; say(t('Sert kabuk: kusursuz kepçeyle kır', 'Hard crust: crack it with a perfect scoop'), 0, 'bad', 1); } },
-    solo() { M.robotSpeed = 0; say(t('Tek başınasın, her yük robotların payını da taşıyor', 'You are alone, every load carries the share of the robots too'), 0, 'good', 0); },
-    shift(dt) { M.robot *= 4; const s = S.shift ||= { t: 6 }; s.t -= dt; if (s.t <= 0 && robots.length) { s.t = every(5.5, 7.5); const up = robots.filter(r => !r.down), r = up[Math.floor(rng() * up.length)]; if (r) rock(r.x, r.z, 1.7, 1.3); } const d = robots.filter(r => r.down).length; if (d) say(t(`${d} robot yerde, üstüne dokun`, `${d} robots down, tap them`), 0, 'bad', 4); },
+    crust(dt) { const s = S.crust ||= { t: 0 }; if (s.t > 0) { s.t -= dt; M.dig *= 1.25; say(t('Kabuk kırıldı, hızlı kaz', 'Crust cracked, dig fast'), s.t / 8, 'good', 3); } else { M.dig *= 0.42; say(t('Sert kabuk: kusursuz kepçeyle kır', 'Hard crust: crack it with a perfect scoop'), 0, 'bad', 1); } },
+    solo() { M.robotSpeed = 0; say(t('Robotlar izinde, onların payı da senin', 'The robots are off, their share is yours'), 0, 'good', 0); },
+    shift(dt) { M.robot *= 4; const s = S.shift ||= { t: 6 }; s.t -= dt; if (s.t <= 0 && robots.length) { s.t = every(5.5, 7.5); const up = robots.filter(r => !r.down), r = up[Math.floor(rng() * up.length)]; if (r) rock(r.x, r.z, 1.7, 1.3); } const d = robots.filter(r => r.down).length; if (d) say(t(`${d} robot devrildi, kaldır`, `Robots down: ${d}. Pick them up`), 0, 'bad', 4); },
     row(dt) { const s = S.row ||= { t: 6 }; s.t -= dt; if (s.t <= 0) { s.t = every(9, 11); line(6); } },
     gate(dt) { const s = S.gate ||= { t: 5, open: true, since: 9 }; s.t -= dt; s.since += dt; if (s.t <= 0) { s.open = !s.open; s.t = s.open ? 4.2 : 3 + 0.8 * hard; s.since = 0; g.sfx(s.open ? 'coin' : 'deny', 0.4, 0.8); } view.lidOn = true; view.lid = s.open ? 0 : 1; say(s.open ? t('Kapak açık, boşalt', 'Lid open, unload') : t(`Kapak ${Math.ceil(s.t)} sn sonra açılır`, `Lid opens in ${Math.ceil(s.t)}s`), s.open ? s.t / 4.2 : 1 - s.t / 3.8, s.open ? 'good' : 'bad', 3); },
     pole(dt) { const s = S.pole ||= { a: rng() * TAU }; s.a += dt * 0.32; s.x = FLD.cx + Math.cos(s.a) * 3.9; s.z = FLD.cz + Math.sin(s.a * 1.7) * 3.1; view.pole.on = true; view.pole.x = s.x; view.pole.z = s.z; s.in = dist(s) < 2.6; mark(s.x, s.z, 2.6, '#ff6ad5'); if (s.in) { M.dig *= 1.7; say(t('Mıknatıs cevheri çekiyor', 'The magnet pulls the ore in'), 0, 'good', 2); } },
     heavy() { M.speed *= 1 - 0.58 * clamp(state.load / g.D.cap, 0, 1); },
-    leak(dt) { if (!state.lowered && state.load > 0) { g.leak(0.1 * dt); say(t('Yük dökülüyor, huniye koş', 'The load drains, rush to the hopper'), state.load / g.D.cap, 'bad', 3); } },
+    leak(dt) { if (!state.lowered && state.load > 0) { g.leak(0.1 * dt); say(t('Yük dökülüyor, huniye koş', 'Your load is leaking, hurry to the hopper'), state.load / g.D.cap, 'bad', 3); } },
     order(dt) {
       const s = S.order ||= { t: 5, left: 0 }; s.t -= dt;
-      if (s.left > 0) { say(t(`Sipariş: ${s.left} yük kaldı, ${Math.ceil(s.t)} sn`, `Order: ${s.left} loads left, ${Math.ceil(s.t)}s`), s.t / s.max, s.t < 6 ? 'bad' : 'good', 5); if (s.t <= 0) { s.left = 0; s.t = every(9); g.toast(t('Sipariş kaçtı, yenisi yolda', 'Order missed, a new one is coming'), 'danger'); } } else if (s.t <= 0) { s.left = 3; s.max = s.t = 21 - 3 * hard; g.sfx('achievement', 0.5, 1.2); g.toast(t('Acil sipariş: 3 dolu yük teslim et', 'Rush order: deliver 3 full loads'), 'win'); } else say(t('Yeni sipariş bekleniyor', 'Waiting for a new order'));
+      if (s.left > 0) { say(t(`Sipariş: ${s.left} yük kaldı, ${Math.ceil(s.t)} sn`, `Order: ${s.left} to go, ${Math.ceil(s.t)}s`), s.t / s.max, s.t < 6 ? 'bad' : 'good', 5); if (s.t <= 0) { s.left = 0; s.t = every(9); g.toast(t('Sipariş kaçtı, yenisi yolda', 'Order missed, a new one is coming'), 'danger'); } } else if (s.t <= 0) { s.left = 3; s.max = s.t = 21 - 3 * hard; g.sfx('achievement', 0.5, 1.2); g.toast(t('Acil sipariş: 3 dolu yük teslim et', 'Rush order: deliver 3 full loads'), 'win'); } else say(t('Yeni sipariş bekleniyor', 'Waiting for a new order'));
     },
     combo() { M.comboStep *= 3; M.comboTime *= 0.5; },
     gas() { while (gases.filter(q => q.life === Infinity).length < 2) addGas(); },
@@ -173,7 +173,7 @@ export function createEvents(g) {
       const s = S.meteor ||= { t: 3 }; s.t -= dt;
       if (s.t <= 0) { s.t = every(1.9, 2.8); const aim = rng() < 0.45, p = aim ? { x: scoop.x + scoop.vx * 0.3, z: scoop.z + scoop.vz * 0.3 } : spot(0.05); rock(p.x, p.z, 1.6, 1.45); const h = g.hitCount(); after(1.9, () => score('meteor', g.hitCount() === h ? 1 : 0)); }
     },
-    quake(dt) { const s = S.quake ||= { t: 9, rich: 0 }; s.t -= dt; if (s.rich > 0) { s.rich -= dt; M.hand *= 1.8; say(t('Sarsıntı zengin damarı açtı: 1,8 kat', 'The quake opened rich ore: 1.8 times'), s.rich / 7, 'good', 2); } if (s.t <= 0) { s.t = every(15, 19); startQuake(); } },
+    quake(dt) { const s = S.quake ||= { t: 9, rich: 0 }; s.t -= dt; if (s.rich > 0) { s.rich -= dt; M.hand *= 1.8; say(t('Deprem zengin maden çıkardı: yükler 1,8 kat', 'The quake exposed rich ore: loads pay 1.8x'), s.rich / 7, 'good', 2); } if (s.t <= 0) { s.t = every(15, 19); startQuake(); } },
   };
 
   // parts that a rule or a guardian may have started
@@ -184,8 +184,8 @@ export function createEvents(g) {
     if (tide.warn > 0) { tide.warn -= dt; say(t('Lav yükseliyor, kepçeyi kaldır', 'Lava is rising, lift the scoop'), 1 - tide.warn / 2.2, 'bad', 7); if (tide.warn <= 0) tide.t = 3.4; }
     else if (tide.t > 0) { tide.t -= dt; if (state.lowered && !g.frozen()) { tide.clean = false; M.heatAdd += 0.95; } say(t('Lav yüksek, yukarıda bekle', 'Lava is high, stay up'), tide.t / 3.4, 'bad', 7); if (tide.t <= 0) { if (tide.clean) score('tide'); tide.t = 0; } }
     tide.up = tide.t > 0 || (tide.warn > 0 && tide.warn < 1) ? 0.85 : 0;
-    if (quake.warn > 0) { quake.warn -= dt; say(t('Deprem geliyor: kaldır ve boşalt', 'Quake coming: lift and unload'), 1 - quake.warn / 1.7, 'bad', 7); if (quake.warn <= 0) { quake.t = 2.4; g.sfx('angry', 0.8, 0.6); } }
-    else if (quake.t > 0) { quake.t -= dt; g.shake(0.12); say(t('Yer sarsılıyor', 'The ground is shaking'), quake.t / 2.4, 'bad', 7); if (!g.frozen() && state.load > 0 && (quake.next -= dt) <= 0) { quake.next = 0.7; quake.clean = false; g.drop(0.4, t('Yük sallanıp döküldü', 'The load shook loose')); } if (quake.t <= 0) { quake.t = 0; if (quake.clean) score('quake'); if (S.quake) S.quake.rich = 7; } }
+    if (quake.warn > 0) { quake.warn -= dt; say(t('Deprem geliyor, kepçeyi boşalt', 'Quake coming, empty the scoop'), 1 - quake.warn / 1.7, 'bad', 7); if (quake.warn <= 0) { quake.t = 2.4; g.sfx('angry', 0.8, 0.6); } }
+    else if (quake.t > 0) { quake.t -= dt; g.shake(0.12); say(t('Yer sarsılıyor', 'The ground is shaking'), quake.t / 2.4, 'bad', 7); if (!g.frozen() && state.load > 0 && (quake.next -= dt) <= 0) { quake.next = 0.7; quake.clean = false; g.drop(0.4, t('Deprem yükü döktü', 'The load shook loose')); } if (quake.t <= 0) { quake.t = 0; if (quake.clean) score('quake'); if (S.quake) S.quake.rich = 7; } }
     for (let i = gases.length - 1; i >= 0; i--) {
       const c = gases[i]; if ((c.life -= dt) <= 0) { gases.splice(i, 1); continue; }
       c.a += dt * (0.22 + 0.12 * i); const tx = FLD.cx + Math.cos(c.a) * 3.8, tz = FLD.cz + Math.sin(c.a * 1.4 + i * 2) * 3.2; c.x += (tx - c.x) * dt * 0.5; c.z += (tz - c.z) * dt * 0.5; mark(c.x, c.z, c.r, '#b8ff3a', 0.8);

@@ -69,8 +69,8 @@ export const UPGRADES = [
 export const priceOf = (u, l) => Math.ceil(u.late && l > u.from ? u.cost * u.growth ** u.from * u.late ** (l - u.from) : u.cost * u.growth ** l);
 
 export const SKILLS = [
-  { id: 'frost', name: 'Frost Wave', key: 'Q', cooldown: 45, duration: 7, layer: 0, desc: 'Freezes the lava: no heat, no danger' },
-  { id: 'magnet', name: 'Magnet', key: 'W', cooldown: 40, duration: 6, layer: 1, desc: 'Minerals fly into the scoop on their own' },
+  { id: 'frost', name: 'Frost Wave', key: 'Q', cooldown: 45, duration: 7, layer: 0, desc: 'Freezes the lava. No heat, no hits' },
+  { id: 'magnet', name: 'Magnet', key: 'W', cooldown: 40, duration: 6, layer: 1, desc: 'Ore flies into the scoop by itself' },
   { id: 'dynamite', name: 'Dynamite', key: 'E', cooldown: 60, duration: 0, layer: 2, desc: 'Blasts the pile straight into the refinery' },
 ];
 
@@ -78,19 +78,19 @@ export const TREE = [
   { id: 'might', name: 'Magma Might', desc: 'All income +40% per level', max: 200, cost: 1, growth: 1.35 },
   { id: 'swift', name: 'Steel Cable', desc: 'Crane speed +8% per level', max: 8, cost: 2, growth: 1.5 },
   { id: 'cool', name: 'Cool Head', desc: 'Heating -7% per level', max: 6, cost: 2, growth: 1.6 },
-  { id: 'crew', name: 'Loyal Crew', desc: 'Start every run with +1 robot', max: 5, cost: 3, growth: 1.8 },
+  { id: 'crew', name: 'Loyal Crew', desc: 'Start every new volcano with +1 robot', max: 5, cost: 3, growth: 1.8 },
   { id: 'eye', name: 'Prospector’s Eye', desc: 'Glowing vein income +50%', max: 6, cost: 2, growth: 1.6 },
   { id: 'chain', name: 'Long Combo', desc: 'Combo time +1 s, combo cap +2', max: 5, cost: 3, growth: 1.7 },
-  { id: 'arcane', name: 'Quick Ritual', desc: 'Skill cooldowns -8%', max: 6, cost: 3, growth: 1.7 },
+  { id: 'arcane', name: 'Quick Hands', desc: 'Skill cooldowns -8%', max: 6, cost: 3, growth: 1.7 },
   { id: 'dream', name: 'Sleep Income', desc: 'Income while away +25%', max: 4, cost: 2, growth: 1.8 },
 ];
 
 export const MUTATORS = [
-  { id: 'rush', name: 'Gold Rush', good: 'Income x1.8', bad: 'Anger builds twice as fast' },
+  { id: 'rush', name: 'Gold Rush', good: 'Income x1.8', bad: 'The volcano gets angry twice as fast' },
   { id: 'giant', name: 'Giant Scoop', good: 'Capacity x1.7', bad: 'Crane 30% slower' },
   { id: 'ember', name: 'Red Hot', good: 'Vein income x4', bad: 'Scoop heats 40% faster' },
-  { id: 'swarm', name: 'Robot Party', good: 'Robots carry x2.5', bad: 'Manual income -35%' },
-  { id: 'glass', name: 'Glass Scoop', good: 'Perfect bonus x7', bad: 'A hit resets your combo and spills the load' },
+  { id: 'swarm', name: 'Robot Party', good: 'Robots carry x2.5', bad: 'Your own loads -35%' },
+  { id: 'glass', name: 'Glass Scoop', good: 'Perfect bonus x7', bad: 'One hit costs you the combo and the load' },
   { id: 'storm', name: 'Storm Chaser', good: 'Untouched eruption bonus x4', bad: '60% more lava bombs' },
 ];
 

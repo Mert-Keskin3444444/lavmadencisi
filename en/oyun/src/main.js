@@ -143,7 +143,7 @@ async function main() {
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault(); game.actions.pause(true); if (fault) return;
     fault = document.createElement('div'); fault.className = 'fault'; fault.setAttribute('role', 'alert');
-    const p = document.createElement('p'), b = document.createElement('button'); p.textContent = 'Your graphics card dropped the picture. Your progress is saved, just reopen the game.'; b.type = 'button'; b.textContent = 'Reopen'; b.onclick = () => location.reload();
+    const p = document.createElement('p'), b = document.createElement('button'); p.textContent = 'The graphics crashed. Your progress is saved, just reopen the game.'; b.type = 'button'; b.textContent = 'Reopen'; b.onclick = () => location.reload();
     fault.append(p, b); document.body.append(fault); b.focus();
   });
   canvas.addEventListener('webglcontextrestored', () => { fault?.remove(); fault = null; resize(); game.actions.pause(false); });
@@ -179,7 +179,7 @@ async function main() {
     if (document.hidden || state.phase === 'title') return;
     const m = state.layer + '/' + game.getSnapshot().bestWin; if (mark && m !== mark) rank.submit(true); mark = m;
     rank.tick();
-    if (!invited && !rank.state.name && state.phase === 'play' && state.layer > 0 && !state.erupting) { invited = true; ui.toast('Pick a name and join the leaderboard: tap the podium above', 'info'); }
+    if (!invited && !rank.state.name && state.phase === 'play' && state.layer > 0 && !state.erupting) { invited = true; ui.toast('Want to join the leaderboard? Press the podium above and pick a name', 'info'); }
   }, 5000);
   let calm = null;
   const step = (real, draw = true) => {

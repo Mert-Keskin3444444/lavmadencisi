@@ -79,7 +79,7 @@ export function createPanels(ctx, modals, open) {
       const qb = Q.map(([v, l]) => { const x = el('button', '', l); x.setAttribute('role', 'radio'); x.addEventListener('click', () => { ctx.click(); mark(v); set('quality', v); }); seg.append(x); return x; });
       const mark = (v) => qb.forEach((x, i) => { cls(x, 'on', Q[i][0] === v); x.setAttribute('aria-checked', Q[i][0] === v); });
       mark(S.quality || 'auto');
-      row('Graphics quality', seg, 'Lower it one step if the game stutters');
+      row('Graphics quality', seg, 'Go one step lower if the game lags');
       const slide = (k, label) => {
         const w = el('div', 'slide'), i = el('input'), o = el('output');
         i.type = 'range'; i.min = 0; i.max = 100; i.step = 5; i.value = Math.round((S[k] ?? 0.7) * 100); i.setAttribute('aria-label', label);
@@ -94,7 +94,7 @@ export function createPanels(ctx, modals, open) {
         const show = () => { cls(x, 'on', v); x.setAttribute('aria-checked', v); };
         x.addEventListener('click', () => { v = !v; show(); ctx.click(); set(k, v); }); show(); row(label, x, note);
       };
-      tog('shake', 'Camera shake', true); tog('reducedMotion', 'Reduced motion', false, 'Simplifies interface animations');
+      tog('shake', 'Camera shake', true); tog('reducedMotion', 'Reduce motion', false, 'Makes the animations calmer');
       if (getState().autoReady) tog('autoBuy', 'Autopilot buys upgrades', true, 'Spends your money on the best upgrade while the autopilot is on');
       const f = el('div', 'md-f left');
       f.append(btn('Move your save', 'ghost', saveCode), btn('Reset progress', 'ghost dangerish', () => confirm({ title: 'Delete everything?', text: 'Your money, upgrades, Magma Essence tree, museum and achievements will be erased. This cannot be undone.', yes: 'Yes, delete', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
@@ -105,11 +105,11 @@ export function createPanels(ctx, modals, open) {
   // ---- save code
   function saveCode() {
     modals.open({ id: 'code', title: 'Move your save', ic: 'move', cls: 'mid', build(b, m) {
-      b.append(el('p', 'lead', 'This code carries all of your progress. Paste it on this same screen in another browser or site.'));
+      b.append(el('p', 'lead', 'All your progress is in this code. Open this screen in another browser or on another site and paste it there.'));
       const area = (label, ro) => { const t = el('textarea', 'code'), l = el('label', 'code-l', label); t.id = l.htmlFor = 'code-' + (ro ? 'out' : 'in'); t.rows = 3; t.readOnly = !!ro; t.spellcheck = false; t.autocomplete = 'off'; b.append(l, t); return t; };
       const out = area('Your code', true); out.value = actions.exportCode?.() ?? ''; out.addEventListener('focus', () => out.select());
       const f1 = el('div', 'md-f'); f1.append(btn('Copy code', 'go', async (x) => { let ok = true; try { await navigator.clipboard.writeText(out.value); } catch { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } txt(x.firstChild, ok ? 'Copied' : 'Select and copy it by hand'); setTimeout(() => txt(x.firstChild, 'Copy code'), 2200); })); b.append(f1);
-      const inp = area('A code from somewhere else'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'alert'); inp.placeholder = 'LM1.';
+      const inp = area('Code you copied elsewhere'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'alert'); inp.placeholder = 'LM1.';
       const f2 = el('div', 'md-f'); f2.append(btn('Load code', 'ghost', () => {
         const s = decodeSave(inp.value); if (!s) { txt(msg, 'This code is incomplete or damaged. Make sure you copied all of it.'); return; }
         txt(msg, ''); const st = getState();
@@ -216,7 +216,7 @@ export function createPanels(ctx, modals, open) {
         nodes[d.id] = { n, d, l: n.querySelector('.nd-l'), c: n.querySelector('.nd-c b'), p: [...n.querySelectorAll('.pips i')], u: n.querySelector('.pips u') };
         t.append(n);
       });
-      b.append(h, el('p', 'note', 'These powers are permanent and stay with you through every eruption.'), t);
+      b.append(h, el('p', 'note', 'These powers are yours for good. Erupting the volcano does not take them away.'), t);
       upd(getState());
     }, update: upd });
     function upd(s) {
@@ -247,7 +247,7 @@ export function createPanels(ctx, modals, open) {
   function mutators(list, cb) {
     list = (list || []).map((m) => (typeof m === 'string' ? MUTATORS.find((x) => x.id === m) : m)).filter(Boolean);
     modals.open({ id: 'mut', title: 'New volcano, new rules', cls: 'wide mutm', closable: false, build(b, m) {
-      b.append(el('p', 'lead', 'Pick the trait that applies for this whole run.'));
+      b.append(el('p', 'lead', 'Pick one. It lasts for this whole volcano.'));
       const g = el('div', 'muts');
       list.forEach((d, i) => {
         const c = el('button', 'mcard mc-' + d.id, `<span class="mc-ic">${icon(d.id)}</span><b>${esc(d.name)}</b><span class="mc-g">${icon('plus')}<span>${esc(d.good)}</span></span><span class="mc-b">${icon('minus')}<span>${esc(d.bad)}</span></span><span class="mc-go">Choose</span>`);

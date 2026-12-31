@@ -5,7 +5,7 @@ import { el, txt, cls, attr } from './dom.js';
 import { createFlame, FIRE } from './flame.js';
 
 const t = (tr, en) => (EN ? en : tr), TAU = Math.PI * 2, OUT = '#14060f', NAME = t('Lav Hortumu', 'Lava Tornado');
-const HELP = t('Lav Hortumu henüz dolmadı. Kusursuz kepçe, parlayan damar ve dolu yükle dolar', 'The Lava Tornado is still charging. Perfect scoops, glowing veins and full loads fill it');
+const HELP = t('Lav Hortumu daha dolmadı. Kusursuz kepçe al, parlayan damar kaz, kepçeyi tam doldur', 'The Lava Tornado is not charged yet. Get perfect scoops, dig glowing veins, fill the scoop to the top');
 const BOLTS = 3, PTS = 7;
 
 export function createOrb(ctx, juice) {

@@ -13,16 +13,16 @@ const FB = 0.1; // income per form
 
 // at: the layer (counted from 1) that brings the form. colours: old shell and new light of the transformation
 export const FORMS = [
-  { at: 1, name: t('Çelik Kepçe', 'Steel Scoop'), desc: t('Her büyük hikâye bir kepçeyle başlar.', 'Every great story starts with a scoop.'), c: '#ff9a2e' },
-  { at: 2, name: t('Kor Kepçe', 'Ember Scoop'), desc: t('Çelik ateşi içine çekti, çatlaklarından kor sızıyor.', 'The steel drank the fire, and embers glow in its cracks.'), c: '#ff5a1a' },
-  { at: 3, name: t('Altın Kepçe', 'Golden Scoop'), desc: t('Som altın gövde, kenarında yakutlar.', 'A body of solid gold with rubies on the rim.'), c: '#ffd23a' },
-  { at: 5, name: t('Volkan Pençesi', 'Volcano Claw'), desc: t('Kara dişler, damarlarında lav.', 'Black fangs with lava in their veins.'), c: '#ff4a16' },
-  { at: 7, name: t('Zümrüt Ejder', 'Emerald Dragon'), desc: t('Kepçeyi bir ejder sardı. Artık birlikte kazıyorsunuz.', 'A dragon wrapped itself around the scoop. You dig together now.'), c: '#3fe08e' },
-  { at: 10, name: t('Çekirdek Motoru', 'Core Engine'), desc: t('Dünyanın çekirdeğinden güç alan dönen halkalar.', 'Spinning rings that run on the core of the Earth.'), c: '#5cc8ff' },
-  { at: 20, name: t('Buz Kraliçesi', 'Ice Queen'), desc: t('Lavın ortasında erimeyen bir taç.', 'A crown that never melts, right above the lava.'), c: '#a8ecff' },
-  { at: 40, name: t('Fırtına Tacı', 'Storm Crown'), desc: t('Şimşekler artık senin için çakıyor.', 'Lightning strikes for you now.'), c: '#8f9bff' },
-  { at: 70, name: t('Karadelik Kepçesi', 'Black Hole Scoop'), desc: t('Işık bile kaçamıyor, maden hiç kaçamaz.', 'Not even light escapes it, so ore has no chance.'), c: '#c06bff' },
-  { at: 100, name: t('Güneş Kalbi', 'Heart of the Sun'), desc: t('Altın bir kafeste küçük bir güneş.', 'A small sun in a golden cage.'), c: '#ffd84a' },
+  { at: 1, name: t('Çelik Kepçe', 'Steel Scoop'), desc: t('Her büyük madenci bununla başladı.', 'Every great miner started with this one.'), c: '#ff9a2e' },
+  { at: 2, name: t('Kor Kepçe', 'Ember Scoop'), desc: t('Çatlaklarının içinde lav parlıyor.', 'Lava glows in every crack.'), c: '#ff5a1a' },
+  { at: 3, name: t('Altın Kepçe', 'Golden Scoop'), desc: t('Saf altın, üstü mücevher. Biraz hava atmak hakkın.', 'Solid gold and gems. You earned the right to show off.'), c: '#ffd23a' },
+  { at: 5, name: t('Volkan Pençesi', 'Volcano Claw'), desc: t('Artık kepçe değil, pençe.', 'Not a scoop any more. A claw.'), c: '#ff4a16' },
+  { at: 7, name: t('Zümrüt Ejder', 'Emerald Dragon'), desc: t('Madeni kazmıyor, ısırıyor.', 'It doesn’t dig the ore. It bites.'), c: '#3fe08e' },
+  { at: 10, name: t('Çekirdek Motoru', 'Core Engine'), desc: t('Dünyanın çekirdeğiyle aynı ateşte çalışıyor.', 'Runs on the same fire as the core of the Earth.'), c: '#5cc8ff' },
+  { at: 20, name: t('Buz Kraliçesi', 'Ice Queen'), desc: t('Lavın ortasında buz gibi.', 'Ice cold in the middle of the lava.'), c: '#a8ecff' },
+  { at: 40, name: t('Fırtına Tacı', 'Storm Crown'), desc: t('Şimşekler artık senden yana.', 'The lightning is on your side now.'), c: '#8f9bff' },
+  { at: 70, name: t('Kara Delik Kepçesi', 'Black Hole Scoop'), desc: t('Işık bile kaçamıyor, maden nasıl kaçsın?', 'Not even light gets away. What chance does ore have?'), c: '#c06bff' },
+  { at: 100, name: t('Güneş Kalbi', 'Heart of the Sun'), desc: t('Volkana kendi güneşini getirdin.', 'You brought your own sun to the volcano.'), c: '#ffd84a' },
 ];
 export const formAt = best => { let i = 0; while (i < FORMS.length - 1 && best + 1 >= FORMS[i + 1].at) i++; return i; };
 const ROBOT = [4, 10, 18, 28, 42], PLANT = [6, 14, 26, 42]; // levels of Robot Motoru and Rafineri at which the crew and the plant change their look
@@ -31,8 +31,8 @@ const stepOf = (list, l) => { let n = 0; while (n < list.length && l >= list[n])
 export const POWER_ACH = [
   ['ult1', t('Hortumu Saldık', 'Release the Tornado'), t('İlk Lav Hortumunu kullan', 'Use your first Lava Tornado'), g => g.L.ults >= 1],
   ['ult25', t('Bugün Hava Hortumlu', 'Cloudy with a Chance of Lava'), t('Lav Hortumunu 25 kez kullan', 'Use the Lava Tornado 25 times'), g => g.L.ults >= 25],
-  ['form5', t('Ejderi Olan Vinç', 'My Crane Has a Dragon'), t('Zümrüt Ejder biçimine ulaş', 'Reach the Emerald Dragon form'), g => g.form >= 4],
-  ['form10', t('Güneşi Kafesledim', 'Sun in a Cage'), t('Güneş Kalbi biçimine ulaş', 'Reach the Heart of the Sun form'), g => g.form >= 9],
+  ['form5', t('Ejderi Olan Vinç', 'My Crane Has a Dragon'), t('Zümrüt Ejder formuna ulaş', 'Reach the Emerald Dragon form'), g => g.form >= 4],
+  ['form10', t('Güneşi Kafesledim', 'Sun in a Cage'), t('Güneş Kalbi formuna ulaş', 'Reach the Heart of the Sun form'), g => g.form >= 9],
   ['bird1', t('Kuş Değil Alev', 'Not a Bird, a Blaze'), t('İlk Ankayı yakala', 'Catch your first phoenix'), g => g.L.birds >= 1],
   ['bird25', t('Kuş Gözlemcisi', 'Bird Watcher'), t('25 Anka yakala', 'Catch 25 phoenixes'), g => g.L.birds >= 25],
 ];
@@ -86,7 +86,7 @@ export function createPower(g) {
     if (plain) { seen = true; state.form = earned(); showForms(); W.crane.setForm?.(state.form, true); end?.(); return; }
     if (seen || !W.cam?.play) { seen = true; evolve(end); return; }
     seen = true; audio.sfx('arrive');
-    if (old) g.UI().arrive?.({ title: t('Madenine hoş geldin', 'Welcome back to your mine'), sub: t('Sen yokken aşağıda çok şey değişti', 'A lot has changed down here') });
+    if (old) g.UI().arrive?.({ title: t('Madenine hoş geldin', 'Welcome back to your mine'), sub: t('Volkan hiç bu kadar öfkeli olmamıştı', 'The volcano has never been this angry') });
     play('arrive', null, calm ? 1.6 : 3.2, () => {
       if (old) { u.k = Math.max(u.k, 1); birdT = 5; }
       evolve(end);
@@ -106,7 +106,7 @@ export function createPower(g) {
     if (state.load > 0) g.deliver();
     u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = 0; shout = 0; L.ults++;
     g.calm(); audio.sfx('ult'); audio.setFever?.(1); W.fever?.(1); W.cam?.play?.('ult', g.scoopPos, 1); W.cam?.storm?.(true); slow(0.35, 0.3); g.shake(0.7); W.miner.awe?.(g.scoopPos, 3);
-    if (L.ults <= 3) g.UI().banner(t('LAV HORTUMU!', 'LAVA TORNADO!'), t('Yığının üstünde gezdir, hepsi huniye uçsun', 'Steer it over the pile and let it all fly to the hopper'), 'win', 2.2);
+    if (L.ults <= 3) g.UI().banner(t('LAV HORTUMU!', 'LAVA TORNADO!'), t('Hortumu yığının üstünde gezdir', 'Steer the tornado over the pile'), 'win', 2.2);
     return true;
   }
   function stepUlt(dt) {
@@ -142,7 +142,7 @@ export function createPower(g) {
       const wide = clamp(g.aspect(), 0.45, 2);
       bird = { t: 0, dir: rng() < 0.5 ? 1 : -1, w: 11 + 7.5 * wide, hits: 0, out: 0, wing: 0 }; mark.hits = 0; B.hurt = 0;
       audio.sfx('phoenix'); W.miner.awe?.(W.phoenix?.pos || B, 4);
-      if (!L.birds) g.UI().banner(t('ANKA GEÇİYOR!', 'A PHOENIX!'), t('Uçup gitmeden üstüne üç kez dokun', 'Tap it three times before it flies away'), 'win', 3);
+      if (!L.birds) g.UI().banner(t('ANKA GELDİ!', 'A PHOENIX!'), t('Üç kez vur, hazinesini düşürsün', 'Hit it three times and it drops its treasure'), 'win', 3);
     }
     const b = bird; b.t += dt; if (b.out > 0) b.out += dt; const s = b.t / BIRD.time * 2 - 1, f = 0.42 * s + 0.58 * s * s * s, df = 0.42 + 1.74 * s * s; // slow in the middle, so that it can be hit
     const px = B.x, py = B.y; B.x = 1 + b.dir * b.w * f; B.z = 1.8 + Math.sin(b.t * 0.7) * 0.5; B.y = 7.4 + 0.5 * Math.sin(b.t * 1.3) + 1.6 * s * s + (b.out > 0 ? b.out * b.out * 9 : 0);
@@ -159,7 +159,7 @@ export function createPower(g) {
     if (!last) { g.bonus(BIRD.tap, P.x, P.y, P.z, ''); return true; }
     bird.out = 0.001; L.birds++; state.bird = null; audio.sfx('treasure'); audio.sfx('ignite'); fx.nova?.(P.x, P.y - 1, P.z, '#ffb030', 0.6); W.flash?.('#ffcf70', 0.4); slow(0.3, 0.3); W.miner.cheer();
     g.bonus(BIRD.sec, P.x, P.y, P.z, ''); g.boost('fire'); audio.setFever?.(0.6); W.fever?.(0.5); charge(0.2);
-    g.UI().banner(t('ANKA ATEŞİ!', 'PHOENIX FIRE!'), t('20 saniye boyunca bütün kazancın 3 kat', 'All your income is tripled for 20 seconds'), 'win', 2.8); g.save();
+    g.UI().banner(t('ANKA ATEŞİ!', 'PHOENIX FIRE!'), t('20 saniye boyunca her şey 3 kat para eder', 'Everything pays triple for 20 seconds'), 'win', 2.8); g.save();
     return true;
   }
 

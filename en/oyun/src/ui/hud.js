@@ -48,7 +48,7 @@ export function createHud(ctx, parent, open, juice) {
   if (ctx.rank) mk('rank', 'Leaderboard', () => open.rank());
   const dl = mk('daily', 'Daily tasks', () => open.daily(), 'wide day'), dlN = el('b', 'dl-n'); dl.append(dlN);
   mk('trophy', 'Achievements', () => open.achievements(), 'wide');
-  const fmB = mk('evolve', 'Evolution of the machine', () => open.forms(), 'form');
+  const fmB = mk('evolve', 'Machine evolution', () => open.forms(), 'form');
   mk('pause', 'Pause', () => open.pause());
 
   // ---- bottom

@@ -46,24 +46,24 @@ const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math
 const ACH = [
   ['first', 'İlk Kepçe', 'İlk yükünü teslim et', g => g.L.deliveries >= 1],
   ['perfect1', 'Tam İsabet', 'İlk kusursuz kepçeni al', g => g.L.perfects >= 1],
-  ['perfect50', 'Terazi Gözlü', '50 kusursuz kepçe al', g => g.L.perfects >= 50],
+  ['perfect50', 'Göz Kararı', '50 kusursuz kepçe al', g => g.L.perfects >= 50],
   ['perfect500', 'Kuyumcu Eli', '500 kusursuz kepçe al', g => g.L.perfects >= 500],
   ['streak5', 'Saat Gibi', 'Arka arkaya 5 kusursuz kepçe al', g => g.L.bestStreak >= 5],
   ['streak12', 'Metronom', 'Arka arkaya 12 kusursuz kepçe al', g => g.L.bestStreak >= 12],
-  ['combo5', 'Isındık Ama İyi Anlamda', 'Komboyu 5 yap', g => g.L.bestCombo >= 5],
+  ['combo5', 'Elin Isındı', 'Komboyu 5 yap', g => g.L.bestCombo >= 5],
   ['combo10', 'Durdurulamaz Vinççi', 'Komboyu 10 yap', g => g.L.bestCombo >= 10],
   ['combo18', 'Vinç Senfonisi', 'Komboyu 18 yap', g => g.L.bestCombo >= 18],
   ['vein10', 'Işığı Takip Et', '10 parlayan damar kaz', g => g.L.veins >= 10],
   ['vein150', 'Damar Dedektifi', '150 parlayan damar kaz', g => g.L.veins >= 150],
   ['royal', 'Kraliyet Kaşığı', 'Bir kraliyet damarı kaz', g => g.L.royals >= 1],
   ['melt', 'Eyvah, Çorba Oldu', 'Kepçeyi ilk kez erit', g => g.L.overheats >= 1],
-  ['ouch', 'Kafama Taş Düştü', 'İlk kez isabet al', g => g.L.hits >= 1],
-  ['survive', 'Kılına Bile Dokunamadı', 'Bir patlamayı isabet almadan atlat', g => g.L.cleanEruptions >= 1],
-  ['survive20', 'Lav Dansçısı', '20 patlamayı isabet almadan atlat', g => g.L.cleanEruptions >= 20],
-  ['brave', 'Yağmurda Çalışan', 'Tek patlamada 3 teslimat yap', g => g.L.braveBest >= 3],
+  ['ouch', 'Kafama Taş Düştü', 'İlk kez vurul', g => g.L.hits >= 1],
+  ['survive', 'Kılına Bile Dokunamadı', 'Bir patlamayı hiç vurulmadan atlat', g => g.L.cleanEruptions >= 1],
+  ['survive20', 'Lav Dansçısı', '20 patlamayı hiç vurulmadan atlat', g => g.L.cleanEruptions >= 20],
+  ['brave', 'Bana Mısın Demedi', 'Tek patlamada 3 teslimat yap', g => g.L.braveBest >= 3],
   ['robot1', 'Merhaba Teneke', 'İlk robotunu al', g => g.L.robotsBought >= 1],
   ['fix10', 'Robot Doktoru', '10 robot tamir et', g => g.L.robotFixes >= 10],
-  ['boom', 'Bir Sanat Olarak Patlama', '10 dinamit patlat', g => g.L.dynamites >= 10],
+  ['boom', 'Gümbür Gümbür', '10 dinamit patlat', g => g.L.dynamites >= 10],
   ['ice', 'Yanardağda Buz Pateni', 'Buz Dalgasını 10 kez kullan', g => g.L.frosts >= 10],
   ['layer3', 'Elmas Göründü', 'Elmas Mağarasına in', g => g.bestLayer >= 2],
   ['heart', 'Kalbe Yolculuk', 'Volkanın Kalbine ulaş', g => g.bestLayer >= 4],
@@ -179,8 +179,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     scene: (name, at, sec, end) => pw.play(name, at, sec, end), cue: (sec, fn) => pw.cue(sec, fn), cam: on => world.cam?.boss?.(on), track: (on, k) => audio.setBoss?.(on, k),
     shot(b, big) { P2.x = b.x; P2.y = b.y || 3.6; P2.z = b.z; fx.stream(hopTop, P2, field.pickColor(), big ? 16 : 9, { spread: 0.6, arc: 3, time: 0.45 }); fx.burst(P2, big ? '#fff2b0' : '#ffb02e', big ? 30 : 16, big ? 1.6 : 1.1); sfx('bossHurt', big ? 1 : 0.7, 1, b.x); world.cam?.punch?.(big ? 0.8 : 0.45); },
     burst(x, y, z) { fx.nova?.(x, y, z + 1, '#ffd27a', 1); fx.confetti(); world.flash?.('#fff2d0', 0.6); shake(1); pw.slow(0.35, 0.4); world.miner.cheer(); P1.x = x; P1.y = y; P1.z = z + 1; fx.coinBurst(P1, 40); },
-    bossDown(name) { L.bosses++; UI.banner(`${name} yenildi!`, 'Yığının kalanı senin, hepsi huniye uçuyor', 'win', 3.4); },
-    relic(a, set) { fx.confetti(); sfx('achievement', 1, 1.1); world.miner.cheer(); UI.banner(`Hazine: ${a.relic}`, set ? 'Bölgenin on hazinesi tamam! Bütün kazanç kalıcı olarak +%15' : `Müzende artık ${ev.relics.size} hazine var. Bütün kazanç kalıcı olarak +%2`, 'win', set ? 4.4 : 3); state.relics = [...ev.relics]; refresh(); save(); },
+    bossDown(name) { L.bosses++; UI.banner(`${name} yere serildi!`, 'Yığının kalanı senin, hepsi huniye uçuyor', 'win', 3.4); },
+    relic(a, set) { fx.confetti(); sfx('achievement', 1, 1.1); world.miner.cheer(); UI.banner(`Hazine: ${a.relic}`, set ? 'Bölgenin on hazinesi de sende! Kazancın artık hep %15 fazla' : `Müzende ${ev.relics.size} hazine oldu. Kazancın artık hep %2 fazla`, 'win', set ? 4.4 : 3); state.relics = [...ev.relics]; refresh(); save(); },
   });
   const loop = (n, v) => { v = Math.round(v * 20) / 20; if (loops[n] !== v) { loops[n] = v; audio.setLoop(n, v); } };
   const pw = createPower({
@@ -243,13 +243,13 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     };
     const g = mut('giant') ? 1.7 : 1, pct = v => '%' + Math.round(v * 100);
     set('scoop', fmt(D.cap), fmt(T.cap0 * T.capGrow ** (up.scoop + 1) * g), 'taşıma', 'Her seferde daha çok maden');
-    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'gelir', 'Vinç en yüksek hızda, artık her seviye elle taşıdığın yükü daha değerli yapar');
+    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'gelir', 'Vinç son hızda. Artık her seviyede elle taşıdığın yük daha çok para eder');
     else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'hız', 'Daha hızlı taşır, daha hızlı kazar');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
     if (up.armor >= 40) set('armor', tenth(1 + T.armorCool * up.armor), tenth(1 + T.armorCool * (up.armor + 1)), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     else set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     state.model = model();
-    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'güç', 'Platform doldu, artık her alım bütün ekibi bir üst modele geçirir');
+    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'güç', 'Platform doldu. Artık her alımda bütün ekip bir üst modele geçer');
     else set('robots', String(D.robots), String(D.robots + 1), 'robot', 'Kendi kendine maden taşır');
     set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
     set('refinery', 'x' + fmt(T.refGrow ** up.refinery), 'x' + fmt(T.refGrow ** (up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
@@ -284,7 +284,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     setRoad(); const z = ROAD[road - 1], end = road === ROAD.length;
     if (!L.zeroBest || z > L.zeroBest) {
       L.zeroBest = z; fx.confetti(); sfx('survive', 1, end ? 0.9 : 1.1); world.miner.cheer();
-      UI.banner(end ? '100 SIFIR!' : `${z} SIFIR!`, end ? 'Bir googol kazandın. Bütün kazancın bir kez daha 2 katına çıktı' : `Toplam kazancın ${zeroName(z)} oldu. Bütün kazancın kalıcı olarak 2 katı`, 'win', end ? 6 : 3.6);
+      UI.banner(end ? '100 SIFIR!' : `${z} SIFIR!`, end ? 'Bir googol kazandın. Bütün kazancın bir kez daha 2 katına çıktı' : `Toplam kazancın ${zeroName(z)} oldu. Artık hep 2 kat kazanıyorsun`, 'win', end ? 6 : 3.6);
     }
     refresh();
   }
@@ -380,7 +380,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // Digs and unloads by itself while the player's hands are off; touching the game takes the scoop back at once.
   const auto = { x: 0, z: 0, down: false, idle: 0, on: false, dig: true, t: 0, fresh: 0, seen: 0, buyT: 0 };
   function stepPilot(dt) {
-    if (!state.autoReady && (L.robotsBought > 0 || bestLayer > 1)) { state.autoReady = true; if (!L.autoTime) UI.toast('Otopilot açıldı! Düğmesine dokun, elini çekince vinç kendi çalışır', 'win'); }
+    if (!state.autoReady && (L.robotsBought > 0 || bestLayer > 1)) { state.autoReady = true; if (!L.autoTime) UI.toast('Otopilot açıldı! Düğmesine bas, elini çekince vinç kendi kendine kazsın', 'win'); }
     if (pointer.down || pointer.moves !== auto.seen) { auto.idle = 0; auto.seen = pointer.moves; } else auto.idle += dt;
     const on = state.autoReady && state.settings.auto && auto.idle > TUNE.autoWait;
     if (on !== auto.on) { auto.on = on; auto.dig = state.load < D.cap * 0.5; auto.t = 0; auto.down = false; engaged = false; auto.x = scoop.x; auto.z = scoop.z; }
@@ -737,7 +737,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       payStream(P1, hopTop, '#ffd75a', 46, { spread: 2.2, arc: 2.4, time: 1.2 }, v, 'bonus');
       fx.coinBurst(P1, 30); fx.confetti(); sfx('survive'); world.miner.cheer();
       UI.banner('HİÇ VURULMADIN!', `Cesaret ödülü +${fmt(v)}`, 'win', 3);
-    } else UI.toast('Patlama bitti. Hiç vurulmazsan büyük ödül alırsın!', 'info');
+    } else UI.toast('Patlama bitti. Bir dahakine hiç vurulma, büyük ödülü kap!', 'info');
     if (tut === 6) tut = 7;
   }
 
@@ -916,7 +916,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       UI.showWin({ name: layer().name, reward, runTime: state.runTime, time: clock(state.runTime), best: clock(bestWin || state.runTime), earned: fmt(runEarned), essenceGain: state.essenceGain, canPrestige: state.canPrestige, runs: state.runs, perfects: L.perfects, bestCombo: L.bestCombo, layer: i }, nextLayer, toPlay);
       return;
     }
-    UI.showLayerDone({ layer: i, name: layer().name, next: next.name, armorNeed: needArmor() ? next.armor : null, armorHave: up.armor, canDescend: !needArmor(), reward, rewardText: fmt(reward), time: clock(layerTime), relic: state.goal.relic && (state.goal.done ? state.goal.relic : 'Duruyor, kazmaya devam edip alabilirsin'), essenceGain: state.essenceGain, canPrestige: state.canPrestige, bestCombo: L.bestCombo }, nextLayer, toPlay);
+    UI.showLayerDone({ layer: i, name: layer().name, next: next.name, armorNeed: needArmor() ? next.armor : null, armorHave: up.armor, canDescend: !needArmor(), reward, rewardText: fmt(reward), time: clock(layerTime), relic: state.goal.relic && (state.goal.done ? state.goal.relic : 'Seni bekliyor, kazmaya devam et'), essenceGain: state.essenceGain, canPrestige: state.canPrestige, bestCombo: L.bestCombo }, nextLayer, toPlay);
   }
   // back to digging on a refilled mound, so there is always income
   function toPlay() {
@@ -1102,7 +1102,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const s = state.stats;
     s['Toplam kazanç'] = fmt(L.earned); s['Bu turdaki kazanç'] = fmt(runEarned); s['Oynama süresi'] = clock(L.playTime); s['Teslimat'] = fmt(L.deliveries);
     s['Kusursuz kepçe'] = fmt(L.perfects); s['En uzun kusursuz seri'] = fmt(L.bestStreak); s['En yüksek kombo'] = fmt(L.bestCombo); s['En büyük teslimat'] = fmt(L.bestDelivery);
-    s['Kazılan damar'] = fmt(L.veins); s['Temiz atlatılan patlama'] = `${fmt(L.cleanEruptions)} / ${fmt(L.eruptions)}`; s['Tamir edilen robot'] = fmt(L.robotFixes); s['Alınan isabet'] = fmt(L.hits); s['Eriyen kepçe'] = fmt(L.overheats);
+    s['Kazılan damar'] = fmt(L.veins); s['Temiz atlatılan patlama'] = `${fmt(L.cleanEruptions)} / ${fmt(L.eruptions)}`; s['Tamir edilen robot'] = fmt(L.robotFixes); s['Vurulma sayısı'] = fmt(L.hits); s['Eriyen kepçe'] = fmt(L.overheats);
     s['Volkan patlatma'] = fmt(state.runs); s['En hızlı bitiriş'] = bestWin ? clock(bestWin) : 'henüz yok'; s['Başarım bonusu'] = `+%${achCount()} kazanç`;
     s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest); s['Bulunan hazine'] = `${ev.relics.size} / ${COUNT}`; s['Yenilen bekçi'] = fmt(L.bosses);
   }

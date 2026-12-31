@@ -65,7 +65,7 @@ export function createHud(ctx, parent, open, juice) {
     const s = ctx.getState().skills?.[id];
     if (!s) return;
     if (!s.unlocked || s.cd > 0) shake(sk[id].b); else pop(sk[id].b);
-    if (!s.unlocked) ctx.toast(`${sk[id].d.name}: Katman ${sk[id].d.layer + 1} ile açılır`, 'info');
+    if (!s.unlocked) ctx.toast(`${sk[id].d.name}: ${sk[id].d.layer + 1}. katmanda açılır`, 'info');
     actions.skill?.(id);
   }
 
@@ -235,7 +235,7 @@ export function createHud(ctx, parent, open, juice) {
       cls(c.b, 'max', max);
       const need = id === 'armor' && s.armorNeed && st.level < s.armorNeed;
       cls(c.b, 'needed', need); cls(c.b, 'urgent', need && s.progress >= 1); if (need) txt(c.need, `Sv. ${s.armorNeed} gerek`);
-      attr(c.b, 'aria-label', `${c.u.name}, seviye ${st.level}, ${max ? 'en üst seviye' : 'bedel ' + fmt(p.cost)}`);
+      attr(c.b, 'aria-label', `${c.u.name}, seviye ${st.level}, ${max ? 'en üst seviye' : 'fiyatı ' + fmt(p.cost)}`);
       attr(c.b, 'title', st.note || null);
       attr(c.b, 'aria-disabled', can ? null : 'true');
     }
@@ -251,7 +251,7 @@ export function createHud(ctx, parent, open, juice) {
       cls(k.b, 'locked', !st.unlocked);
       txt(k.nm, st.unlocked ? k.d.name : `Katman ${k.d.layer + 1}`);
       txt(k.cd, st.unlocked && st.cd > 0 && !(st.active > 0) ? String(Math.ceil(st.cd)) : '');
-      attr(k.b, 'aria-label', `${k.d.name}: ${!st.unlocked ? `Katman ${k.d.layer + 1} ile açılır` : st.cd > 0 ? `${Math.ceil(st.cd)} saniye sonra hazır` : 'hazır'}`);
+      attr(k.b, 'aria-label', `${k.d.name}: ${!st.unlocked ? `${k.d.layer + 1}. katmanda açılır` : st.cd > 0 ? `${Math.ceil(st.cd)} saniye sonra hazır` : 'hazır'}`);
     }
   }
 

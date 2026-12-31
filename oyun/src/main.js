@@ -143,7 +143,7 @@ async function main() {
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault(); game.actions.pause(true); if (fault) return;
     fault = document.createElement('div'); fault.className = 'fault'; fault.setAttribute('role', 'alert');
-    const p = document.createElement('p'), b = document.createElement('button'); p.textContent = 'Ekran kartı görüntüyü bıraktı. İlerlemen kayıtlı, oyunu yeniden açman yeterli.'; b.type = 'button'; b.textContent = 'Yeniden aç'; b.onclick = () => location.reload();
+    const p = document.createElement('p'), b = document.createElement('button'); p.textContent = 'Ekran kartı takıldı, görüntü gitti. İlerlemen kayıtlı, oyunu yeniden aç, devam et.'; b.type = 'button'; b.textContent = 'Yeniden aç'; b.onclick = () => location.reload();
     fault.append(p, b); document.body.append(fault); b.focus();
   });
   canvas.addEventListener('webglcontextrestored', () => { fault?.remove(); fault = null; resize(); game.actions.pause(false); });
@@ -179,7 +179,7 @@ async function main() {
     if (document.hidden || state.phase === 'title') return;
     const m = state.layer + '/' + game.getSnapshot().bestWin; if (mark && m !== mark) rank.submit(true); mark = m;
     rank.tick();
-    if (!invited && !rank.state.name && state.phase === 'play' && state.layer > 0 && !state.erupting) { invited = true; ui.toast('İsmini seç, sıralamaya gir: üstteki kürsüye dokun', 'info'); }
+    if (!invited && !rank.state.name && state.phase === 'play' && state.layer > 0 && !state.erupting) { invited = true; ui.toast('Sıralamaya girmek ister misin? Üstteki kürsüye bas, ismini yaz', 'info'); }
   }, 5000);
   let calm = null;
   const step = (real, draw = true) => {
