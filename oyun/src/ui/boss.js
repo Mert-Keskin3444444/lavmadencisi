@@ -14,7 +14,7 @@ export function createBossBar(ctx, tc, juice) {
   const box = el('div', 'panel bossb', `<span class="bb-r"></span><div class="bb-f">${MASK}</div><div class="bb-c"><div class="bb-h"><b class="bb-n"></b><span class="bb-rg">${t('ÖFKELİ', 'ENRAGED')}</span><span class="bb-p"></span></div><div class="bb-t"><div class="bb-lag"></div><div class="bb-fill"></div><span class="bb-w"></span><i></i><i></i><i></i></div><div class="bb-s"><span></span><b></b></div></div><span class="bb-d"></span>`);
   tc.prepend(box);
   const q = (c) => box.querySelector(c), name = q('.bb-n'), pc = q('.bb-p'), fill = q('.bb-fill'), lag = q('.bb-lag'), white = q('.bb-w'), face = q('.bb-f'), dmg = q('.bb-d'), foot = q('.bb-s span'), left = q('.bb-s b');
-  box.setAttribute('role', 'status');
+  box.setAttribute('role', 'meter'); box.setAttribute('aria-valuemin', 0); box.setAttribute('aria-valuemax', 100);
   let on = false, hp = 1, show = 0, trail = 1, wait = 0, sum = 0, sumT = 0, dying = 0;
   const pctOf = (f) => (EN ? `${Math.ceil(f * 100 - 1e-6)}%` : `%${Math.ceil(f * 100 - 1e-6)}`);
   function hit(d) {
@@ -28,14 +28,14 @@ export function createBossBar(ctx, tc, juice) {
     update(s, dt) {
       const b = s.phase === 'play' || s.phase === 'done' ? s.boss : null, was = on;
       if (b) {
-        const f = Math.max(0, Math.min(1, b.max > 0 ? b.hp / b.max : b.hp));
+        const f = Math.max(0, Math.min(1, (b.max > 0 ? b.hp / b.max : b.hp) || 0));
         if (!on) { on = true; dying = 0; hp = f; show = 0; trail = 0; cls(box, 'dead', false); cls(box, 'on', true); if (!ctx.reduced) box.animate?.([{ transform: 'translateY(-130%) scale(1.15)' }, { transform: 'translateY(6%) scale(1)', offset: 0.6 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
         if (f < hp - 1e-5) { hit(hp - f); wait = 0.42; } hp = f;
-        txt(name, b.name); cls(box, 'rage', b.rage ?? f < 0.35);
+        txt(name, b.name || ''); cls(box, 'rage', b.rage ?? f < 0.35);
         // the bar fills up when the guardian appears, afterwards it follows at once and the trail comes later
         if (show < hp) { show = Math.min(hp, show + dt * 1.3); trail = Math.max(trail, show); } else show = hp;
         if (wait > 0) wait -= dt; else if (trail > show) trail = Math.max(show, trail - dt * Math.max(0.18, (trail - show) * 3.2));
-        txt(pc, pctOf(show)); attr(box, 'aria-label', `${b.name}: ${pctOf(f)}`);
+        txt(pc, pctOf(show)); attr(box, 'aria-label', b.name || ''); attr(box, 'aria-valuenow', Math.ceil(f * 100 - 1e-6));
         txt(foot, t(`Katman ${s.layer + 1}`, `Layer ${s.layer + 1}`)); txt(left, t('Boşalttığın her yük ona çarpar', 'Every load you unload hits it'));
       } else if (on) {
         on = false; show = 0;

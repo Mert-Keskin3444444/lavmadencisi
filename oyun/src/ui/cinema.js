@@ -19,7 +19,8 @@ export function createCinema(ctx, layer, birdL, juice) {
   const letters = (s) => [...s].map((c) => `<span>${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('');
 
   // ---------- the machine changes form: the name lands letter by letter under the picture, the machine itself stays free
-  function evolve({ form = 0, name = '', desc = '', bonus = '', next = null } = {}) {
+  function evolve(o) {
+    const { desc, bonus, next } = o || {}, form = Math.max(0, o?.form | 0), name = String(o?.name ?? '');
     const [a, b] = FORM_COLORS[form % 10] || FORM_COLORS[0], c = el('div', 'evo'); c.style.setProperty('--a', a); c.style.setProperty('--b', b); c.setAttribute('role', 'status');
     const nx = next == null || next === '' ? '' : typeof next === 'number' ? t(`Sıradaki evrim: Katman ${next}`, `Next evolution: Layer ${next}`) : typeof next === 'object' ? t(`Sıradaki evrim: Katman ${next.at}`, `Next evolution: Layer ${next.at}`) : String(next);
     const long = [...name].length > 13;
@@ -32,7 +33,8 @@ export function createCinema(ctx, layer, birdL, juice) {
   }
 
   // ---------- 2.0 arrives: the numerals fall into the picture and burst away towards the player
-  function arrive({ title = 'LAV MADENCİSİ', sub = '' } = {}) {
+  function arrive(o) {
+    const title = o?.title || t('Lav Madencisi', 'Lava Miner'), sub = o?.sub || '';
     const c = el('div', 'arr'); c.setAttribute('role', 'status');
     c.innerHTML = `<div class="ar-sh"></div><div class="ar-in"><div class="ar-ray"></div><div class="ar-glow"></div><div class="ar-t">${letters(up(title))}</div><div class="ar-n">${twoSVG('n2b')}<div class="ar-hot"></div></div><div class="ar-s">${esc(sub)}</div></div>`;
     show(c, 3.1); const q = (s) => c.querySelector(s), cx = ctx.w / 2, cy = ctx.h / 2;
@@ -57,7 +59,7 @@ export function createCinema(ctx, layer, birdL, juice) {
     const x = Math.round(b.x), y = Math.round(b.y), r = Math.round(Math.max(ctx.big ? 38 : 30, Math.min(ctx.h * 0.2, b.r || 60)));
     if (x !== bx || y !== by) { bx = x; by = y; bird.style.transform = `translate3d(${x}px,${y}px,0)`; }
     if (r !== br) { br = r; scale.style.transform = `scale(${(r / 47).toFixed(3)})`; pips.style.transform = `translate(-50%,${r + 10}px)`; label.style.transform = `translate(-50%,${-r - 12}px) translateY(-100%)`; }
-    if (need !== b.need) { need = b.need || 3; pips.innerHTML = '<i></i>'.repeat(need); hits = -1; }
+    if (need !== (b.need || 3)) { need = b.need || 3; pips.innerHTML = '<i></i>'.repeat(need); hits = -1; }
     if (b.hits !== hits) {
       if (hits >= 0 && b.hits > hits) { juice.burst(x, y, 16, 2.2, 'fire'); juice.ring(x, y, r * 4.4, '#fff3b0'); if (!ctx.reduced) frame.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(.72) rotate(8deg)' }, { transform: 'scale(1.18) rotate(-3deg)' }, { transform: 'scale(1)' }], { duration: 340, easing: 'ease-out' }); }
       hits = b.hits | 0; [...pips.children].forEach((p, i) => cls(p, 'on', i < hits));

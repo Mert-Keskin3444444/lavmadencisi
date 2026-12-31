@@ -103,10 +103,10 @@ export function createOrb(ctx, juice) {
         if (n > 0 && !ctx.reduced) num.animate?.([{ transform: 'scale(1.55) rotate(-7deg)' }, { transform: 'scale(.92) rotate(2deg)', offset: 0.55 }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' });
       }
       txt(nm, u.ready && !u.on ? t('HAZIR!', 'READY!') : NAME);
-      attr(b, 'aria-label', `${NAME}: ${u.on ? t('açık', 'on') : u.ready ? t('hazır, tuş R', 'ready, key R') : t(`yüzde ${Math.round(u.k * 20) * 5} dolu`, `${Math.round(u.k * 20) * 5} percent charged`)}`);
+      attr(b, 'aria-label', `${NAME}: ${u.on ? t('açık', 'on') : u.ready ? t('hazır, tuş R', 'ready, key R') : t(`yüzde ${Math.round((u.k || 0) * 20) * 5} dolu`, `${Math.round((u.k || 0) * 20) * 5} percent charged`)}`);
       if (s.phase !== 'play' || s.bars) return;
       // the lava follows the charge softly; while on it drains with the time left
-      const goal = u.on ? u.left : u.ready ? 0.92 : u.k; time += dt; acc += dt;
+      const goal = (u.on ? u.left : u.ready ? 0.92 : u.k) || 0; time += dt; acc += dt;
       if (Math.abs(goal - k) > 0.001) k += (goal - k) * Math.min(1, dt * (u.on ? 12 : 5)); else k = goal;
       if (ctx.reduced) { const key = Math.round(k * 200) + mode.length * 1000; if (key !== drawn) { drawn = key; draw(u); } return; }
       if (acc < (mode ? (ctx.touch ? 0.03 : 0.012) : 0.05)) return;

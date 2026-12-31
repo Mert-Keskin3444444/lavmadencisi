@@ -28,7 +28,7 @@ function line(word, x, y, k, gap, bend) {
 
 const first = () => line('LAV', 400, 62, 1.92, 5, 3.2);
 // the lava word alone, white hot: laid over the logo and faded in and out
-export const logoHeat = () => `<svg class="ti-heat" viewBox="0 0 800 440" aria-hidden="true"><g fill="#fff8c4">${first().map((l) => `<g transform="${l.t}"><use href="#lg-${l.g}"/></g>`).join('')}</g></svg>`;
+export const logoHeat = () => `<svg class="ti-heat" viewBox="0 0 800 440" aria-hidden="true"><g fill="#ffd84a">${first().map((l) => `<g transform="${l.t}"><use href="#lg-${l.g}"/></g>`).join('')}</g></svg>`;
 export function logoSVG() {
   const top = first(), low = line('MADENCİSİ', 400, 296, 0.97, 14, 3.2);
   const use = (ls, extra = '') => ls.map((l) => `<g transform="${l.t}"><use href="#lg-${l.g}"/>${l.dot ? `<path d="${GEM}"/>` : ''}${extra}</g>`).join('');
