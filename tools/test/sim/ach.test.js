@@ -48,7 +48,7 @@ test('an old save keeps every achievement and gets its stars quietly', () => {
 
 test('a very advanced save: huge counters, finite numbers, still a next goal', () => {
   const life = Object.fromEntries(['deliveries', 'perfects', 'veins', 'royals', 'chests', 'cleanEruptions', 'ults', 'birds', 'bosses', 'purchases', 'playTime', 'autoTime', 'dailies', 'dailyBest', 'wins', 'robotFixes', 'dynamites', 'frosts', 'magnets', 'bestStreak'].map(k => [k, 4e9])); life.earned = 1e299; life.essenceTotal = 1e200;
-  const t = Date.now(), g = make({ life, layer: 99, bestLayer: 99, runs: 5e5, tut: 8, up: { ...blankSave().up, scoop: 400, refinery: 400, armor: 900 } }); g.run(2);
+  const t = Date.now(), g = make({ life, layer: 99, bestLayer: 99, runs: 5e5, tut: 8, up: { ...blankSave().up, scoop: 400, refinery: 400, armor: 900 }, nova: { ...blankSave().nova, n: 40, u: 40, dust: 300, from: 99, best: 99, laws: ['slowmo', 'windy'] } }); g.run(2);
   for (const r of g.stars.rows) { assert.ok(Number.isFinite(r.goal) && r.goal > r.have, r.id); assert.ok(r.star > 1 || ['relics', 'forms'].includes(r.id), r.id); } assert.ok(Number.isFinite(g.stars.percent) && Number.isFinite(g.D.value)); assert.ok(Date.now() - t < 4000);
 });
 
