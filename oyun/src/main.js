@@ -50,6 +50,7 @@ async function main() {
   const audio = createAudio();
   const game = createGame({ world, fx, field, audio });
   const state = game.state;
+  world.actors.attach(game.debug.ev.view, (x, z) => Math.max(0, field.heightAt(x, z)));
   game.loadView = field.createLoad(world.crane.bucket);
   world.attachField?.(field);
   fx.setHeightFn((x, z) => Math.max(field.heightAt(x, z), world.heightAt(x, z)));
@@ -177,7 +178,7 @@ async function main() {
   };
   if (/[?&]test\b/.test(location.search)) window.__lm = { rank, game, world, field, fx, ui, audio, step, setTier, renderer, camera, manual: false, get adapter() { return adapter; }, get tier() { return [tier, scale]; }, pick(x, y) { const a = mx, b = my, l = lift, py = planeY, P = { ...game.pointer }; mx = x; my = y; lift = 0; planeY = null; const R = restX; restX = -99; aim(); restX = R; const r = { x: game.pointer.x, z: game.pointer.z }; mx = a; my = b; lift = l; planeY = py; Object.assign(game.pointer, P); return r; }, liftAt(x, y) { const a = mx, b = my; mx = x; my = y; const l = fingerLift(); mx = a; my = b; return l; } };
   const old = !!saved && (saved.runs > 0 || saved.runTime > 5);
-  if (playing) game.start(); else ui.start(() => { audio.unlock(); game.start(); if (old && newsUnseen()) ui.toast('Oyun güncellendi: sayılar 100 sıfıra çıkıyor, otopilot geldi', 'win'); newsSeen(); });
+  if (playing) game.start(); else ui.start(() => { audio.unlock(); game.start(); if (old && newsUnseen()) ui.toast('Oyun güncellendi: 100 farklı katman, bekçiler ve müze geldi', 'win'); newsSeen(); });
   if (!/[?&]manual\b/.test(location.search)) requestAnimationFrame(loop);
   // the shaders of the lowest tier are compiled in the background, so a later drop never hitches
   if (auto && tier !== 'low') setTimeout(() => world.prepare('low'), 2500);

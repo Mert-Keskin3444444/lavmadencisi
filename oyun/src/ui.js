@@ -4,6 +4,7 @@ import { createRing } from './ui/ring.js';
 import { createFloats, createToasts, createBanner } from './ui/feedback.js';
 import { createModals, createPanels } from './ui/panels.js';
 import { createRankPanel } from './ui/rankpanel.js';
+import { createLayerView, openAtlas } from './ui/atlas.js';
 import { createTitle } from './ui/title.js';
 import { createTutorial } from './ui/tutorial.js';
 
@@ -21,18 +22,19 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     afterReset() { title.refresh(); },
   };
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
-  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), ringL = lay('ring-l'), floatL = lay('float-l');
-  const open = { road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
+  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), floatL = lay('float-l');
+  const open = { atlas: () => openAtlas(ctx, modals), road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
   const ring = createRing(ctx, ringL);
   const float = createFloats(ctx, floatL);
   const hud = createHud(ctx, root, open);
   const tutL = lay('tut-l');
   const tut = createTutorial(ctx, tutL, hud);
   const noteL = lay('note-l');
+  const view = createLayerView(ctx, noteL, shade, hud.tc);
   const banner = createBanner(ctx, noteL), toasts = createToasts(ctx, noteL);
   const titleL = lay('title-l'), modalL = lay('modal-l');
   const modals = createModals(ctx, modalL, sync);
-  const panels = createPanels(ctx, modals);
+  const panels = createPanels(ctx, modals, open);
   const title = createTitle(ctx, titleL, open);
   let reducedSet = null, titled = false;
 
@@ -71,14 +73,14 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
       if (s.settings && !!s.settings.reducedMotion !== !!reducedSet) setReduced(!!s.settings.reducedMotion);
       const cine = s.phase === 'cinematic' || (s.phase === 'title' && !title.on && !titled);
       cls(root, 'cine', cine);
-      ring.update(s, dt); hud.update(s, dt); tut.update(s); toasts.update(dt); banner.update(dt); modals.update(s);
+      ring.update(s, dt); hud.update(s, dt); tut.update(s); if (ctx.big || !view.shown()) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s);
       const lv = s.erupting ? 3 : s.anger > 0.9 ? 2 : s.anger > 0.75 ? 1 : 0;
       if (danger._l !== lv) { danger._l = lv; danger.dataset.l = lv; }
       cls(frost, 'on', s.frost > 0.15);
     },
-    float, toast: toasts.toast, banner: banner.show,
+    float, toast: toasts.toast, banner(...a) { view.clear(); banner.show(...a); }, intro(o) { banner.clear(); view.intro(o); },
     showMutatorChoice: panels.mutators, showLayerDone: panels.layerDone, showOffline: panels.offline, showWin: panels.win,
-    hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); tut.show(null); },
+    hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); view.clear(); tut.show(null); },
     start(cb) { titled = true; title.start(cb); },
     tutorial: tut.show,
     isBlocking: () => modals.stack.length > 0,

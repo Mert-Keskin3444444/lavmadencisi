@@ -57,7 +57,7 @@ export function createModals(ctx, parent, onChange) {
   };
 }
 
-export function createPanels(ctx, modals) {
+export function createPanels(ctx, modals, open) {
   const { actions, getState } = ctx;
   const btn = (label, c, fn, focus) => { const b = el('button', 'btn ' + c, `<span>${label}</span>`); if (focus) b.dataset.focus = ''; b.addEventListener('click', () => { ctx.click(); fn(b); }); return b; };
   const rows = (list) => `<dl class="rows">${list.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
@@ -97,7 +97,7 @@ export function createPanels(ctx, modals) {
       tog('shake', 'Kamera sarsıntısı', true); tog('reducedMotion', 'Azaltılmış hareket', false, 'Arayüz animasyonlarını sadeleştirir');
       if (getState().autoReady) tog('autoBuy', 'Otopilot yükseltme alsın', true, 'Otopilot açıkken paranı en uygun yükseltmeye harcar');
       const f = el('div', 'md-f left');
-      f.append(btn('Kaydı taşı', 'ghost', saveCode), btn('İlerlemeyi sıfırla', 'ghost dangerish', () => confirm({ title: 'Her şey silinsin mi?', text: 'Paran, yükseltmelerin, Magma Özü ağacın ve başarımların tamamen silinir. Bunu geri alamazsın.', yes: 'Evet, sil', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
+      f.append(btn('Kaydı taşı', 'ghost', saveCode), btn('İlerlemeyi sıfırla', 'ghost dangerish', () => confirm({ title: 'Her şey silinsin mi?', text: 'Paran, yükseltmelerin, Magma Özü ağacın, müzen ve başarımların tamamen silinir. Bunu geri alamazsın.', yes: 'Evet, sil', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
       b.append(f);
     } });
   }
@@ -197,7 +197,7 @@ export function createPanels(ctx, modals) {
       const c = el('div', 'menu');
       c.append(btn('Devam et', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
-      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
+      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['map', 'Müze', () => open.atlas()], ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
       c.append(g); b.append(c);
     } });
   }
@@ -238,7 +238,7 @@ export function createPanels(ctx, modals) {
     if (!s.canPrestige) return tree();
     modals.open({ id: 'prestige', title: 'Volkanı patlatalım mı?', ic: 'volcano', cls: 'mid erup', build(b, m) {
       b.append(el('div', 'bigwin', `${icon('essence')}<b>+${fmt(s.essenceGain || 0)}</b><span>Magma Özü</span>`));
-      b.append(el('div', 'two', `<div class="lose"><h3>${icon('minus')}Lavda kalır</h3><p>Paran, yükseltmelerin ve bulunduğun katman</p></div><div class="keep"><h3>${icon('plus')}Seninle gelir</h3><p>Magma Özü ağacın, başarımların ve istatistiklerin</p></div>`));
+      b.append(el('div', 'two', `<div class="lose"><h3>${icon('minus')}Lavda kalır</h3><p>Paran, yükseltmelerin ve bulunduğun katman</p></div><div class="keep"><h3>${icon('plus')}Seninle gelir</h3><p>Magma Özü ağacın, müzen, başarımların ve istatistiklerin</p></div>`));
       b.append(el('p', 'note', 'Ardından yeni volkanın için üç özellikten birini seçersin.'));
       const f = el('div', 'md-f'); f.append(btn('Biraz daha kazayım', 'ghost', () => m.close()), btn('Volkanı patlat!', 'go big', () => { modals.closeAll(); actions.prestige?.(); }, true)); b.append(f);
     } });
@@ -265,6 +265,7 @@ export function createPanels(ctx, modals) {
     if (has(info.reward)) r.push(['Temizlik ödülü', '+' + v(info.rewardText ?? info.reward)]);
     if (has(info.earned)) r.push(['Bu turdaki kazanç', v(info.earned)]);
     if (has(info.time)) r.push(['Süre', typeof info.time === 'number' ? clock(info.time) : info.time]);
+    if (has(info.relic)) r.push(['Hazine', info.relic]);
     if (has(info.best)) r.push(['En hızlı bitirişin', typeof info.best === 'number' ? clock(info.best) : info.best]);
     if (has(info.perfects)) r.push(['Kusursuz kepçe', v(info.perfects)]);
     if (has(info.bestCombo)) r.push(['En yüksek kombo', 'x' + info.bestCombo]);

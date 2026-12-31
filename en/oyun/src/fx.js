@@ -198,6 +198,21 @@ export function createFX({ scene, camera, quality = 'high' }) {
       glow.add(x, y + 1, z, now, 0, 4, 0, 0.3, lv[3].x * 1.1, lv[3].y, lv[3].z, 0.9, 1.6, 3, 0, 2, R(), 0, 0, GLOW.FLASH);
     },
 
+    // ---------- weather of the layer rules ----------
+    bolt(x, y, z) {
+      let px = x + rnd(-2, 2), py = y + 15, pz = z + rnd(-2, 2); const m = 11;
+      for (let i = 1; i <= m; i++) { const q = i / m, nx = i === m ? x : px + (x - px) * .3 + rnd(-.9, .9), ny = y + 15 * (1 - q), nz = i === m ? z : pz + (z - pz) * .3 + rnd(-.6, .6); for (let j = 0; j < 4; j++) { const e = j / 4; glow.add(px + (nx - px) * e, py + (ny - py) * e, pz + (nz - pz) * e, now, 0, 0, 0, rnd(.16, .3), 1.5, 1.7, 2.6, 1, .62, .2, 0, 0, R(), 0, 0, GLOW.SOFT, true); } px = nx; py = ny; pz = nz; }
+      glow.add(x, y + .7, z, now, 0, 0, 0, .22, 1.3, 1.6, 2.6, 1, 2.4, 4.2, 0, 0, R(), 0, 0, GLOW.FLASH); rings.add(now, x, y + .15, z, 0, 1, 0, .3, 3, .45, RING.BLAST, .9, 1.2, 2.2, 1); sparks(x, y + .3, z, num(22), 12, 1.2, 1.5, 2.4, .5, .15, 12);
+    },
+    gust(dx, dz, dt) {
+      if (R() > dt * 34 * Math.max(.35, k)) return; const a = rnd(-8, 8), q = rnd(4, 9);
+      glow.add(-2.2 - dx * q - dz * a, rnd(1.2, 5.5), .6 - dz * q + dx * a, now, dx * 15, rnd(-.4, .6), dz * 15, rnd(.6, .95), .5, .62, .75, .7, rnd(.16, .3), .08, 0, .1, R(), 0, 0, GLOW.STREAK, true);
+    },
+    cloud(x, y, z, r) {
+      const a = R() * TAU, q = Math.sqrt(R()) * r; puff.add(x + Math.cos(a) * q, y + rnd(.2, .8), z + Math.sin(a) * q, now, rnd(-.3, .3), rnd(.3, .9), rnd(-.3, .3), rnd(1.1, 1.8), .3, .52, .07, .12, .35, rnd(.75, 1.2), -.3, 1, R(), 0, 0, .05, true);
+      if (R() < .4) glow.add(x + Math.cos(a) * q, y + rnd(.4, 1.6), z + Math.sin(a) * q, now, 0, .8, 0, 1, .5, .95, .1, .5, .7, 1.4, 0, 1, R(), 0, 0, GLOW.MIST, true);
+    },
+
     vein: {
       set(o) {
         const jump = Math.abs(o.x - vein.x) + Math.abs(o.z - vein.z) > 0.6;

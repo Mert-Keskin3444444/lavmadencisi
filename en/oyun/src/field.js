@@ -1,7 +1,7 @@
 // Mineral mound: CPU sand heightfield (field/sim.js) drawn by instanced grains that read the surface from a small texture.
 import * as THREE from 'three';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
-import { layerAt, lookOf, NAMED, POS } from './config.js';
+import { layerAt, lookOf, hillOf, HILLS, NAMED, POS } from './config.js';
 import { createSim, makeRng, N, CELL, OX, OZ, SINK, RX, RZ } from './field/sim.js';
 import { VERT_PARS, GRAIN_MAIN, LOAD_MAIN, BASE_MAIN, FRAG_PARS, FRAG } from './field/shaders.js';
 
@@ -220,7 +220,7 @@ export function createField({ scene, quality = 'high', litMaterial = null, seed 
 
   let molding = true;
   function setLayer(i, remaining = 1) {
-    layer = Math.max(0, i | 0); sim.rebuild(lookOf(layer), remaining); setPalette(U, layer); sim.update(0); writeTextures(true);
+    layer = Math.max(0, i | 0); sim.rebuild(hillOf(layer), remaining); setPalette(U, layer); sim.update(0); writeTextures(true);
   }
 
   applyTier(); setPalette(U, 0);
@@ -228,7 +228,7 @@ export function createField({ scene, quality = 'high', litMaterial = null, seed 
     setLayer, dig: sim.dig, suck: sim.suck, blast: sim.blast, takeAnywhere: sim.takeAnywhere, heightAt: sim.heightAt,
     topPoint: sim.topPoint, randomPoint: sim.randomPoint, edgePoint: sim.edgePoint, createLoad,
     get remaining() { return sim.remaining; },
-    update(dt) { if (molding && time > 2 && dt < .04) molding = sim.prebuild(NAMED, .8); time = (time + dt) % 3600; U.uT.value = time; if (sim.update(dt) || pending) writeTextures(); for (let i = 0; i < loads.length; i++) loads[i].tick(dt); },
+    update(dt) { if (molding && time > 2 && dt < .04) molding = sim.prebuild(HILLS, .8); time = (time + dt) % 3600; U.uT.value = time; if (sim.update(dt) || pending) writeTextures(); for (let i = 0; i < loads.length; i++) loads[i].tick(dt); },
     setQuality(q) { if (TIERS[q]) { tier = TIERS[q]; applyTier(); } },
     pickColor() { const L = layerAt(layer), r = Math.random(); return r < .56 ? L.colors[0] : r < .76 ? L.colors[1] : r < .92 ? L.colors[2] : L.gem; },
     // optional extra: floating crumbs follow a raised lava surface

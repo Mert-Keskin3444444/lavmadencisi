@@ -20,13 +20,16 @@ const D = [
 
 // Endless layers: rock and light lean toward the ore colour, the lava takes one of six colours that still read as lava.
 const LAVAS = [['#ffc34a', '#ff4a0a', '#2a0705'], ['#eaff70', '#3ccc0c', '#04140a'], ['#ffc070', '#ff1c78', '#30022c'], ['#d8f4ff', '#2a8cff', '#04102a'], ['#ffe4ff', '#a84aff', '#12042a'], ['#fff0a0', '#ff8a10', '#3a0a02']];
-const hot = (i) => LAVAS[(i * 5 + 2) % 6];
+// each stretch of ten layers has its own mood: which lavas it may use, how colourful and how bright the rock is, how strong the daylight is, and the hue of the rock (none: it answers the ore)
+const MOOD = [[[0, 5], .26, .33, 3.4], [[3, 3, 4], .5, .46, 3.7, .57], [[0, 5], .09, .34, 3.2, .62], [[1, 1, 5], .42, .27, 3.1, .38], [[0, 5, 0], .52, .46, 3.9, .08], [[3, 1, 3], .56, .26, 2.9, .5], [[4, 2, 3], .5, .42, 3.5, .78], [[0, 2, 0], .4, .22, 2.9, .99], [[4, 3, 2], .55, .17, 2.6, .69], [[1, 2, 4, 5], .2, .24, 3.2]];
+const mood = (i) => MOOD[Math.floor(i / 10) % 10];
+const hot = (i) => { const l = mood(i)[0]; return LAVAS[l[i % l.length]]; };
 export const lavaOf = (i) => (i < D.length ? '#' + D[i].uLavaB.getHexString() : hot(i)[1]);
 const deep = new Map();
 function themeAt(i) {
   if (D[i]) return D[i]; let o = deep.get(i); if (o) return o;
-  const h = layerAt(i).hue, H = (d, s, l) => new T.Color().setHSL((((h + d) % 1) + 1) % 1, s, l), [a, b, c] = hot(i).map((x) => new T.Color(x));
-  o = { uRockA: H(.52, .26, .33), uRockB: H(.56, .42, .17), uRockC: H(.46, .42, .5), uRockD: H(.54, .4, .05), uCryA: H(0, 1, .6), uCryB: H(.45, 1, .62), uCryC: H(.12, 1, .58), uFogA: H(.54, .5, .27), uFogB: b.clone().lerp(H(.1, .8, .3), .5).multiplyScalar(.7), uLavaA: a, uLavaB: b, uLavaC: c, uLavaLight: b.clone().lerp(a, .15), uShaft: H(.04, 1, .84), uOre: H(0, .9, .58), uSheen: H(.5, .4, .22), sun: H(.06, 1, .9), sky: H(.5, .7, .7), ground: b.clone().multiplyScalar(.45).lerp(H(.5, .5, .3), .4), shadow: H(.55, .7, .1), high: new T.Color('#fff6e4'), sunI: 3.4, hemiI: 1.14, sat: 1.08, expo: 1 };
+  const h = layerAt(i).hue, H = (d, s, l) => new T.Color().setHSL((((h + d) % 1) + 1) % 1, s, l), [a, b, c] = hot(i).map((x) => new T.Color(x)), [, rs, rl, sunI, hue] = mood(i), side = (hue === undefined ? (i % 2 ? .52 : .08) : hue - h) + (i % 5 - 2) * .022;
+  o = { uRockA: H(side, rs, rl), uRockB: H(side + .04, Math.min(1, rs * 1.5), rl * .5), uRockC: H(side - .06, Math.min(1, rs * 1.5), Math.min(.72, rl * 1.5)), uRockD: H(side + .02, .4, .05), uCryA: H(0, 1, .6), uCryB: H(.45, 1, .62), uCryC: H(.12, 1, .58), uFogA: H(.54, .5, .27), uFogB: b.clone().lerp(H(.1, .8, .3), .5).multiplyScalar(.7), uLavaA: a, uLavaB: b, uLavaC: c, uLavaLight: b.clone().lerp(a, .15), uShaft: H(.04, 1, .84), uOre: H(0, .9, .58), uSheen: H(.5, .4, .22), sun: H(.06, 1, .9), sky: H(.5, .7, .7), ground: b.clone().multiplyScalar(.45).lerp(H(.5, .5, .3), .4), shadow: H(.55, .7, .1), high: new T.Color('#fff6e4'), sunI, hemiI: 1.14, sat: 1.08, expo: 1 };
   if (deep.size > 40) deep.clear(); deep.set(i, o); return o;
 }
 

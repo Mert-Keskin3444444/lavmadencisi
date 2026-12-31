@@ -211,7 +211,16 @@ export function createSim(seed = 1) {
   }
 
   // Fresh hills are finished ahead of time in small slices (prebuild), so entering a layer only copies one.
-  const hills = new Map();
+  const hills = new Map(), bell = (v, w) => Math.exp(-v * v / (w * w));
+  function shape(kind, d, u, v, turn) {
+    const a = Math.atan2(v, u), c = Math.cos(turn * .5), q = Math.sin(turn * .5), along = u * c + v * q, across = v * c - u * q;
+    if (kind === 10) return .5 + 3.3 * bell(d - .58, .24);
+    if (kind === 11) return .35 + 3.4 * bell(across, .27) * (1 - .35 * along * along);
+    if (kind === 12) return .4 + 3.5 * bell(Math.hypot(along - .45, across), .33) + 2.9 * bell(Math.hypot(along + .45, across), .3);
+    if (kind === 13) { const n = (1 - d) * 4.2; return .3 + .95 * (Math.floor(n) + Math.min(1, (n % 1) * 5)) * .95; }
+    if (kind === 14) { let h = .25; for (let k = 0; k < 5; k++) { const b = turn + k * 1.257; h += 3.1 * bell(Math.hypot(u - Math.cos(b) * .56, v - Math.sin(b) * .56), .25); } return h + 1.6 * bell(d, .22); }
+    return .4 + 2.9 * (.5 + .5 * Math.sin(a * 2 + d * 9 + turn)) * (1 - d * .55);
+  }
   let mold = null, moldR = null, moldLayer = -1, moldLeft = 0;
   function raise(layer) {
     const R = makeRng(seed * 31 + layer * 101 + 7), n = makeNoise(R), n2 = makeNoise(R), bumps = [];
@@ -225,7 +234,8 @@ export function createSim(seed = 1) {
       if (d >= 1) continue;
       let h = 3.45 * Math.pow(1 - d, .8) + .1;
       const e = Math.min(1, (1 - d) * 3.2);
-      for (let b = 0; b < bumps.length; b += 4) { const q = ((x - bumps[b]) ** 2 + (z - bumps[b + 1]) ** 2) / (bumps[b + 3] ** 2); h += bumps[b + 2] * Math.exp(-q) * e; }
+      if (layer >= 10) h = shape(layer, d, (x - cx) / RX, (z - cz) / RZ, turn) * e + .1; // shapes of their own: crater, ridge, twin peaks, terraces, islands, spiral
+      else for (let b = 0; b < bumps.length; b += 4) { const q = ((x - bumps[b]) ** 2 + (z - bumps[b + 1]) ** 2) / (bumps[b + 3] ** 2); h += bumps[b + 2] * Math.exp(-q) * e; }
       h += n(x * .75, z * .75) * 1.0 * e; s[k] = Math.max(0, h); if (s[k] > top) top = s[k];
     }
     for (let k = 0; k < LEN; k++) s[k] *= Math.min(1, 3.8 / top);

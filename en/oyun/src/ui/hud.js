@@ -28,8 +28,9 @@ export function createHud(ctx, parent, open) {
   const tc = el('div', 'tc');
   const boost = el('div', 'boost', '<span class="bo-ic"></span><span class="bo-t"></span><div class="track"><div class="fillb"></div></div>');
   const boI = boost.querySelector('.bo-ic'), boT = boost.querySelector('.bo-t'), boB = boost.querySelector('.fillb');
-  const layer = el('div', 'panel layer', `<div class="ly-h"><span class="ly-n"></span><span class="ly-p"></span></div><div class="track big"><div class="fillb"></div></div><div class="ly-d">${'<i></i>'.repeat(5)}</div>`);
-  const lyN = layer.querySelector('.ly-n'), lyP = layer.querySelector('.ly-p'), lyB = layer.querySelector('.fillb'), lyD = [...layer.querySelectorAll('.ly-d i')];
+  const layer = el('button', 'panel layer', `<div class="ly-h"><span class="ly-n"></span><span class="ly-p"></span></div><div class="track big"><div class="fillb"></div></div><div class="ly-g"><span class="ly-gi">${icon('trophy')}</span><span class="ly-gt"></span><b></b></div>`);
+  layer.setAttribute('aria-label', 'Layers and museum'); layer.addEventListener('click', () => { ctx.click(); open.atlas(); });
+  const lyN = layer.querySelector('.ly-n'), lyP = layer.querySelector('.ly-p'), lyB = layer.querySelector('.fillb'), lyG = layer.querySelector('.ly-g'), lyT = layer.querySelector('.ly-gt'), lyC = layer.querySelector('.ly-g b');
   const anger = el('div', 'anger', `<div class="an-face">${VOLCANO_FACE}</div><div class="an-b"><div class="an-h"><span class="an-t"></span><span class="an-p"></span></div><div class="track"><div class="fillb"></div><i class="an-notch"></i></div></div><div class="an-c"></div>`);
   const anT = anger.querySelector('.an-t'), anP = anger.querySelector('.an-p'), anB = anger.querySelector('.fillb'), anC = anger.querySelector('.an-c');
   const descend = el('button', 'btn go descend', '');
@@ -155,7 +156,7 @@ export function createHud(ctx, parent, open) {
     const L = layerAt(s.layer);
     txt(lyN, `Layer ${(s.layer || 0) + 1}: ${L.name}`);
     txt(lyP, s.progress >= 1 ? 'Cleared!' : `${pct(s.progress || 0)} cleared`);
-    lyD.forEach((d, i) => { const k = s.layer % 5; cls(d, 'done', i < k || (i === k && s.phase === 'done')); cls(d, 'cur', i === k); }); // five dots, one set for every five layers
+    const G = s.goal; cls(lyG, 'done', G.done); txt(lyT, G.done ? G.relic || G.text : G.text); txt(lyC, G.done ? '✓' : `${G.have}/${G.n}`);
     const done = s.cleared && s.phase === 'play';
     cls(descend, 'show', done);
     cls(descend, 'locked', !!s.armorNeed); cls(ctx.root, 'dsc', done);
@@ -223,6 +224,8 @@ export function createHud(ctx, parent, open) {
 
   function updAnger(s) {
     const er = !!s.erupting, a = s.anger || 0;
+    if (s.boss && !er) { cls(anger, 'erupt', false); cls(anger, 'gd', true); if (mood !== 2) { mood = 2; anger.dataset.m = 2; } bar(anB, s.boss.hp, 200); txt(anT, s.boss.name); txt(anP, pct(s.boss.hp)); txt(anC, ''); return; }
+    cls(anger, 'gd', false);
     if (er && !anger._c_erupt) eruptMax = Math.max(1, s.eruptLeft || 14);
     cls(anger, 'erupt', er);
     const m = er ? 3 : a > 0.88 ? 3 : a > 0.66 ? 2 : a > 0.36 ? 1 : 0;
@@ -256,7 +259,7 @@ export function createHud(ctx, parent, open) {
 
   setMode(0);
   return {
-    hud, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres,
+    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres,
     stopHold() { hold = null; },
     key(e) {
       // the letter comes first, then the place of the key, so Cyrillic, Arabic and French keyboards work too

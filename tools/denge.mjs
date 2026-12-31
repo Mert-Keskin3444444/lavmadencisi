@@ -7,7 +7,7 @@ let sd = 5; const rng = () => { sd = (sd * 16807) % 2147483647; return sd / 2147
 const nop = () => {}, N = () => new Proxy({}, { get: (t, k) => t[k] ?? (t[k] = nop) });
 const world = { crane: N(), refinery: N(), belt: N(), hopper: N(), robots: N(), miner: N(), chest: N(), setTheme: nop, setAnger: nop, setFrost: nop, setLavaLevel: nop, shake: nop, descend: cb => cb(), eruptFinale: cb => cb() };
 const fx = new Proxy({ stream: (a, b, c, n, o) => { for (let i = 0; i < n; i++) o.onEach?.(); return 0; }, vein: N(), chest: N(), magnet: N() }, { get: (t, k) => t[k] ?? nop });
-const s = createSim(7), field = { setLayer: (i, r = 1) => s.rebuild(C.lookOf(i), r), dig: s.dig, suck: s.suck, blast: s.blast, takeAnywhere: s.takeAnywhere, heightAt: s.heightAt, topPoint: s.topPoint, randomPoint: s.randomPoint, edgePoint: s.edgePoint, get remaining() { return s.remaining; }, pickColor: () => '#fff' };
+const s = createSim(7), field = { setLayer: (i, r = 1) => s.rebuild((C.hillOf || C.lookOf)(i), r), dig: s.dig, suck: s.suck, blast: s.blast, takeAnywhere: s.takeAnywhere, heightAt: s.heightAt, topPoint: s.topPoint, randomPoint: s.randomPoint, edgePoint: s.edgePoint, get remaining() { return s.remaining; }, pickColor: () => '#fff' };
 const audio = new Proxy({}, { get: () => nop });
 let T = Date.now();
 const g = createGame({ world, fx, field, audio, rng, headless: true, now: () => T }); g.start(); const st = g.state, dt = 1 / 20, F = C.POS.field;

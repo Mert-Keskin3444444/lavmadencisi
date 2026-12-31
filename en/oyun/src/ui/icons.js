@@ -30,6 +30,7 @@ const RAW = {
   pause: `<rect x="11" y="8" width="10" height="32" rx="3.5" fill="#fff1dc"/><rect x="27" y="8" width="10" height="32" rx="3.5" fill="#fff1dc"/>`,
   play: `<path d="M14 8.5c0-2 2-3 3.8-2L39 21.5c2 1.2 2 3.8 0 5L17.8 41.5c-1.8 1-3.8 0-3.8-2z" fill="#fff6dc"/>`,
   close: `<path d="M13 13l22 22M35 13L13 35" fill="none" stroke-width="10"/><path d="M13 13l22 22M35 13L13 35" fill="none" stroke="#fff1dc" stroke-width="5.4"/>`,
+  map: `<path d="M6 40V18L24 7l18 11v22z" fill="#d9a45a"/><path d="M4 19 24 6l20 13v4H4z" fill="#f3d38a"/><path d="M11 23h5v14h-5zM21.500 23h5v14h-5zM32 23h5v14h-5z" fill="#fff3d6"/><path d="M4 37h40v6H4z" fill="#b9793a"/>`,
   lock: `<path d="M15 23v-6a9 9 0 0 1 18 0v6" fill="none" stroke-width="8.5"/><path d="M15 23v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#cbbfdc" stroke-width="4"/><rect x="9" y="21" width="30" height="22" rx="6" fill="#ffb52e"/><path d="M24 29v6" fill="none" stroke-width="5"/>`,
   flame: `<path d="M25 3c1 9 14 13 14 27a15 15 0 0 1-30 0c0-7 4-10 6-15 1 4 3 5 4 6 0-7 2-13 6-18z" fill="#ff6a24"/><path d="M24 21c1 5 8 7 8 14a8 8 0 0 1-16 0c0-6 6-8 8-14z" fill="#ffd95a" ${n}/>`,
   check: `<path d="M9 25l10 10 20-22" fill="none" stroke-width="11"/><path d="M9 25l10 10 20-22" fill="none" stroke="#6df0ad" stroke-width="6"/>`,

@@ -57,7 +57,7 @@ export function createModals(ctx, parent, onChange) {
   };
 }
 
-export function createPanels(ctx, modals) {
+export function createPanels(ctx, modals, open) {
   const { actions, getState } = ctx;
   const btn = (label, c, fn, focus) => { const b = el('button', 'btn ' + c, `<span>${label}</span>`); if (focus) b.dataset.focus = ''; b.addEventListener('click', () => { ctx.click(); fn(b); }); return b; };
   const rows = (list) => `<dl class="rows">${list.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
@@ -97,7 +97,7 @@ export function createPanels(ctx, modals) {
       tog('shake', 'Camera shake', true); tog('reducedMotion', 'Reduced motion', false, 'Simplifies interface animations');
       if (getState().autoReady) tog('autoBuy', 'Autopilot buys upgrades', true, 'Spends your money on the best upgrade while the autopilot is on');
       const f = el('div', 'md-f left');
-      f.append(btn('Move your save', 'ghost', saveCode), btn('Reset progress', 'ghost dangerish', () => confirm({ title: 'Delete everything?', text: 'Your money, upgrades, Magma Essence tree and achievements will be erased. This cannot be undone.', yes: 'Yes, delete', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
+      f.append(btn('Move your save', 'ghost', saveCode), btn('Reset progress', 'ghost dangerish', () => confirm({ title: 'Delete everything?', text: 'Your money, upgrades, Magma Essence tree, museum and achievements will be erased. This cannot be undone.', yes: 'Yes, delete', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
       b.append(f);
     } });
   }
@@ -197,7 +197,7 @@ export function createPanels(ctx, modals) {
       const c = el('div', 'menu');
       c.append(btn('Continue', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
-      for (const [ic, l, fn] of [['gear', 'Settings', settings], ['daily', 'Tasks', daily], ['trophy', 'Achievements', achievements], ['stats', 'Statistics', stats], ['essence', 'Magma Essence', tree], ['news', 'What’s new', news], ...(canWrite() ? [['chat', 'Send feedback', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
+      for (const [ic, l, fn] of [['gear', 'Settings', settings], ['map', 'Museum', () => open.atlas()], ['daily', 'Tasks', daily], ['trophy', 'Achievements', achievements], ['stats', 'Statistics', stats], ['essence', 'Magma Essence', tree], ['news', 'What’s new', news], ...(canWrite() ? [['chat', 'Send feedback', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
       c.append(g); b.append(c);
     } });
   }
@@ -238,7 +238,7 @@ export function createPanels(ctx, modals) {
     if (!s.canPrestige) return tree();
     modals.open({ id: 'prestige', title: 'Erupt the volcano?', ic: 'volcano', cls: 'mid erup', build(b, m) {
       b.append(el('div', 'bigwin', `${icon('essence')}<b>+${fmt(s.essenceGain || 0)}</b><span>Magma Essence</span>`));
-      b.append(el('div', 'two', `<div class="lose"><h3>${icon('minus')}Lost to the lava</h3><p>Your money, upgrades and current layer</p></div><div class="keep"><h3>${icon('plus')}Comes with you</h3><p>Your Magma Essence tree, achievements and statistics</p></div>`));
+      b.append(el('div', 'two', `<div class="lose"><h3>${icon('minus')}Lost to the lava</h3><p>Your money, upgrades and current layer</p></div><div class="keep"><h3>${icon('plus')}Comes with you</h3><p>Your Magma Essence tree, museum, achievements and statistics</p></div>`));
       b.append(el('p', 'note', 'Then you pick one of three traits for your new volcano.'));
       const f = el('div', 'md-f'); f.append(btn('Dig a bit more', 'ghost', () => m.close()), btn('Erupt the volcano!', 'go big', () => { modals.closeAll(); actions.prestige?.(); }, true)); b.append(f);
     } });
@@ -265,6 +265,7 @@ export function createPanels(ctx, modals) {
     if (has(info.reward)) r.push(['Clear bonus', '+' + v(info.rewardText ?? info.reward)]);
     if (has(info.earned)) r.push(['Earned this run', v(info.earned)]);
     if (has(info.time)) r.push(['Time', typeof info.time === 'number' ? clock(info.time) : info.time]);
+    if (has(info.relic)) r.push(['Relic', info.relic]);
     if (has(info.best)) r.push(['Your fastest finish', typeof info.best === 'number' ? clock(info.best) : info.best]);
     if (has(info.perfects)) r.push(['Perfect scoops', v(info.perfects)]);
     if (has(info.bestCombo)) r.push(['Highest combo', 'x' + info.bestCombo]);

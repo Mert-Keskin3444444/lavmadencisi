@@ -1,5 +1,6 @@
 import { MAX_LAYER, UPGRADES, TREE, MUTATORS, SKILLS } from './config.js';
 
+import { COUNT } from './atlas.js';
 import { DAILY_IDS } from './daily.js';
 
 export const SAVE_VERSION = 1;
@@ -15,7 +16,7 @@ export function blankSave() {
     tree: Object.fromEntries(TREE.map(u => [u.id, 0])),
     cd: Object.fromEntries(SKILLS.map(s => [s.id, 0])),
     mutator: null, pendingMut: null, runEarned: 0, runTime: 0, anger: 0, bestLayer: 0, bestWin: 0,
-    ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '' },
+    ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '' }, relics: [],
   };
 }
 
@@ -51,6 +52,7 @@ export function sanitize(raw) {
   s.bestLayer = Math.max(s.layer, int(raw.bestLayer, 0, 0, MAX_LAYER));
   s.bestWin = num(raw.bestWin, 0);
   if (Array.isArray(raw.ach)) s.ach = [...new Set(raw.ach.filter(a => typeof a === 'string'))].slice(0, 64);
+  if (Array.isArray(raw.relics)) s.relics = [...new Set(raw.relics.filter(i => Number.isInteger(i) && i >= 0 && i < COUNT))].sort((a, b) => a - b);
   for (const k of Object.keys(life).slice(0, 64)) s.life[k] = num(life[k], 0);
   if (QUALITIES.includes(set.quality)) s.settings.quality = set.quality;
   s.settings.music = num(set.music, s.settings.music, 0, 1);
