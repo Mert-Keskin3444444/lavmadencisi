@@ -11,10 +11,11 @@ const MASK = `<svg class="bb-m" viewBox="0 0 100 96" aria-hidden="true"><g strok
 <path d="M38 72H62L58 84H42Z" fill="${O}" stroke-width="3"/><path d="M40 72L44 79 48 72 52 79 56 72 60 79 61 72Z" fill="#fff6e0" stroke="none"/></g></svg>`;
 
 export function createBossBar(ctx, tc, juice) {
-  const box = el('div', 'panel bossb', `<span class="bb-r"></span><div class="bb-f">${MASK}</div><div class="bb-c"><div class="bb-h"><b class="bb-n"></b><span class="bb-rg">${t('ÖFKELİ', 'ENRAGED')}</span><span class="bb-p"></span></div><div class="bb-t"><div class="bb-lag"></div><div class="bb-fill"></div><span class="bb-w"></span><i></i><i></i><i></i></div><div class="bb-s"><span></span><b></b></div></div><span class="bb-d"></span>`);
+  const box = el('div', 'panel bossb', `<span class="bb-r"></span><div class="bb-f">${MASK}</div><div class="bb-c"><div class="bb-h"><b class="bb-n"></b><i class="bb-k"></i><span class="bb-rg">${t('ÖFKELİ', 'ENRAGED')}</span><span class="bb-p"></span></div><div class="bb-t"><div class="bb-lag"></div><div class="bb-fill"></div><span class="bb-w"></span><i></i><i></i><i></i></div><div class="bb-s"><span></span><i class="bb-k"></i><b></b></div></div><span class="bb-d"></span>`);
   tc.prepend(box);
-  const q = (c) => box.querySelector(c), name = q('.bb-n'), pc = q('.bb-p'), fill = q('.bb-fill'), lag = q('.bb-lag'), white = q('.bb-w'), face = q('.bb-f'), dmg = q('.bb-d'), foot = q('.bb-s span'), left = q('.bb-s b');
+  const q = (c) => box.querySelector(c), name = q('.bb-n'), rank = q('.bb-k'), rank2 = q('.bb-s i'), pc = q('.bb-p'), fill = q('.bb-fill'), lag = q('.bb-lag'), white = q('.bb-w'), face = q('.bb-f'), dmg = q('.bb-d'), foot = q('.bb-s span'), left = q('.bb-s b');
   box.setAttribute('role', 'meter'); box.setAttribute('aria-valuemin', 0); box.setAttribute('aria-valuemax', 100);
+  const starsOf = n => (n > 5 ? `★ ${n}` : '★'.repeat(n || 0)); // one for every hundred layers it has survived
   let on = false, hp = 1, show = 0, trail = 1, wait = 0, sum = 0, sumT = 0, dying = 0;
   const pctOf = (f) => (EN ? `${Math.ceil(f * 100 - 1e-6)}%` : `%${Math.ceil(f * 100 - 1e-6)}`);
   function hit(d) {
@@ -36,7 +37,7 @@ export function createBossBar(ctx, tc, juice) {
         if (show < hp) { show = Math.min(hp, show + dt * 1.3); trail = Math.max(trail, show); } else show = hp;
         if (wait > 0) wait -= dt; else if (trail > show) trail = Math.max(show, trail - dt * Math.max(0.18, (trail - show) * 3.2));
         txt(pc, pctOf(show)); attr(box, 'aria-label', b.name || ''); attr(box, 'aria-valuenow', Math.ceil(f * 100 - 1e-6));
-        txt(foot, t(`Katman ${s.layer + 1}`, `Layer ${s.layer + 1}`)); txt(left, t('Boşalttığın her yük onu vurur', 'Every load you unload hits it'));
+        txt(rank, starsOf(b.star)); txt(rank2, starsOf(b.star)); txt(foot, t(`Katman ${s.layer + 1}`, `Layer ${s.layer + 1}`)); txt(left, t('Boşalttığın her yük onu vurur', 'Every load you unload hits it'));
       } else if (on) {
         on = false; show = 0;
         if (hp < 0.12 && s.phase === 'play' || hp <= 0) { dying = 1.1; txt(pc, pctOf(0)); cls(box, 'dead', true); const r = ctx.boxOf(box); juice.burst(r.x, r.y, 26, 3.4, 'fire'); if (!ctx.reduced) box.animate?.([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.06) rotate(-1.2deg)', opacity: 1, offset: 0.12 }, { transform: 'scale(1.02) rotate(.8deg)', opacity: 1, offset: 0.6 }, { transform: 'translateY(40%) rotate(4deg) scale(.86)', opacity: 0 }], { duration: 1100, easing: 'ease-in' }); }

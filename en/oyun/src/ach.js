@@ -1,7 +1,7 @@
 // Achievements that never end. Every lifetime counter is a family with a row of stars: first the goals that have always been achievements,
 // then goals made from the star number (500, 1000, 2000, 5000, ...). Nothing is saved for them, the stars follow from the counters.
 // Texts stay in both languages side by side, so this file is copied to en/ as it is.
-import { EN, COUNT } from './atlas.js';
+import { EN } from './atlas.js';
 import { MAX_LAYER } from './config.js';
 import { fmt, fmtLg } from './numbers.js';
 
@@ -24,7 +24,7 @@ export const FAMILIES = [
   F('deep', 'crane', g => g.bestLayer + 1, [[3, 'layer3'], [5, 'heart'], [6, 'deep6'], [10, 'deep10'], [15, 'deep15'], [25, 'deep25'], [50, 'deep50'], 75, [100, 'deep100']], n => t(`Katman ${n} derinliğine in`, `Reach Layer ${n}`), slow, () => MAX_LAYER + 1),
   F('zeros', 'refinery', g => g.zeros, [[20, 'zero20'], [50, 'zero50'], [100, 'zero100']], n => t(`Toplam ${n} sıfırlı para kazan`, `Earn a total with ${n} zeros`), slow),
   F('forms', 'evolve', g => g.form + 1, [[5, 'form5'], [10, 'form10']], n => t(`${n}. evrime ulaş`, `Reach evolution ${n}`), slow, g => g.formTop),
-  F('relics', 'map', g => g.relics, [[1, 'relic1'], [10, 'relic10'], 25, [50, 'relic50'], [100, 'relic100']], (n, s) => t(`${n} hazine bul`, `Find ${n} relic${s}`), slow, () => COUNT),
+  F('relics', 'map', g => g.relics, [[1, 'relic1'], [10, 'relic10'], 25, [50, 'relic50'], [100, 'relic100']], (n, s) => t(`${n} hazine bul`, `Find ${n} relic${s}`), slow),
   F('runs', 'volcano', g => g.runs, [[1, 'prestige'], 4, [10, 'prestige10'], 25], (n, s) => t(`Volkanı ${n} kez patlat`, `Erupt the volcano ${n} time${s}`)),
   F('wins', 'flame', g => g.L.wins, [[1, 'win'], 5, 15], (n, s) => t(`Volkanın Kalbini ${n} kez temizle`, `Clear the Heart of the Volcano ${n} time${s}`)),
   F('fixes', 'robots', g => g.L.robotFixes, [[10, 'fix10'], 30], n => t(`${n} robot tamir et`, `Fix ${n} robots`)),

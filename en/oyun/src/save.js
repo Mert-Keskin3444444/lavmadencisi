@@ -2,6 +2,7 @@ import { UPGRADES, TREE, MUTATORS, SKILLS } from './config.js';
 import { nodeOf } from './magma.js';
 
 import { COUNT } from './atlas.js';
+import { packDeep, readDeep } from './deep.js';
 import { DAILY_IDS } from './daily.js';
 
 export const SAVE_VERSION = 1;
@@ -18,6 +19,7 @@ export function blankSave() {
     cd: Object.fromEntries(SKILLS.map(s => [s.id, 0])),
     mutator: null, pendingMut: null, runEarned: 0, runTime: 0, anger: 0, bestLayer: 0, vent: 0, bestWin: 0,
     ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '', n: 0 }, relics: [],
+    deep: '', // the museum below layer 100, see packDeep in deep.js
     big: null, // amounts past 1e250: { u, m, r } money and earnings of the run in units of 10^u, { e, s } essence in units of 10^e. The plain fields then hold the closest number a double can, for older copies of the game
     ult: 0, form: -1, seen: false, // 2.0: charge of the Lava Tornado, the form of the machine last shown (-1: none yet), whether the opening scene has played
   };
@@ -61,6 +63,7 @@ export function sanitize(raw) {
   s.bestWin = num(raw.bestWin, 0);
   if (Array.isArray(raw.ach)) s.ach = [...new Set(raw.ach.filter(a => typeof a === 'string'))].slice(0, 1024);
   if (Array.isArray(raw.relics)) s.relics = [...new Set(raw.relics.filter(i => Number.isInteger(i) && i >= 0 && i < COUNT))].sort((a, b) => a - b);
+  if (typeof raw.deep === 'string') s.deep = packDeep(readDeep(raw.deep.slice(0, 1e6), s.bestLayer));
   for (const k of Object.keys(life).slice(0, 256)) s.life[k] = num(life[k], 0);
   if (QUALITIES.includes(set.quality)) s.settings.quality = set.quality;
   s.settings.music = num(set.music, s.settings.music, 0, 1);
