@@ -133,7 +133,7 @@ export function createPower(g) {
     return true;
   }
   // every form makes the storm stronger, and it always takes a bite out of the hill that can be seen, as long as the scoop is not hopelessly small for the layer
-  const loads = () => { const b = ULT.loads + ULT.form * state.form; return clamp(ULT.bite * g.D.mass / g.D.lift / g.D.cap, b, b * ULT.most); };
+  const loads = () => { const b = ULT.loads + ULT.form * state.form; return clamp(ULT.bite * g.D.hill / g.D.cap, b, b * ULT.most); };
   function stepUlt(dt) {
     u.ready = !u.on && u.k >= 1;
     if (!u.on || scene) return; // a scene in the middle of it (a guardian falls) holds the storm
@@ -182,9 +182,9 @@ export function createPower(g) {
     const b = state.bird; if (!b || !bird || bird.out > 0 || Math.hypot(sx - b.x, sy - b.y) > b.r * (touch ? 1.35 : 1.15)) return false;
     bird.hits++; mark.hits = bird.hits; B.hurt = 1; const P = W.phoenix?.pos || B, last = bird.hits >= BIRD.need;
     audio.sfx('phoenixHit', { pitch: 1 + 0.18 * bird.hits }); fx.feathers?.(P.x, P.y, P.z, last ? 34 : 14); W.cam?.punch?.(last ? 0.9 : 0.4); g.shake(last ? 0.5 : 0.15);
-    if (!last) { g.bonus(BIRD.tap * g.D.bird, P.x, P.y, P.z, ''); return true; }
+    if (!last) { g.bonus(BIRD.tap, P.x, P.y, P.z, g.D.lgBird); return true; }
     bird.out = 0.001; L.birds++; state.bird = null; audio.sfx('treasure'); audio.sfx('ignite'); fx.nova?.(P.x, P.y - 1, P.z, '#ffb030', 0.6); W.flash?.('#ffcf70', 0.4); slow(0.3, 0.3); W.miner.cheer();
-    g.bonus(BIRD.sec * g.D.bird, P.x, P.y, P.z, ''); g.boost('fire'); audio.setFever?.(0.6); W.fever?.(0.5); charge(0.2);
+    g.bonus(BIRD.sec, P.x, P.y, P.z, g.D.lgBird); g.boost('fire'); audio.setFever?.(0.6); W.fever?.(0.5); charge(0.2);
     g.UI().banner(t('ANKA ATEŞİ!', 'PHOENIX FIRE!'), t('20 saniye boyunca her şey 3 kat para eder', 'Everything pays triple for 20 seconds'), 'win', 2.8); g.save();
     return true;
   }
@@ -216,6 +216,7 @@ export function createPower(g) {
     boostEnd() { if (!u.on) { audio.setFever?.(0); W.fever?.(0); } },
     onPerfect(streak) { charge(ULT.perfect + ULT.streak * Math.min(6, streak)); if (streak > 1) W.cam?.punch?.(0.12 + 0.03 * Math.min(6, streak)); },
     onDeliver(full) { if (full) charge(ULT.full); if (!waiting) sooner(); }, onVein(royal) { charge(royal ? ULT.royal : ULT.vein); }, onChest() { charge(ULT.chest); }, onBrave() { charge(ULT.brave); },
+    rescale(k) { pot *= k; shout *= k; }, // the money of the game changed its unit, see fit() in game.js
     quit() { if (u.on) { u.on = false; u.left = 0; W.cam?.storm?.(false); audio.setFever?.(0); W.fever?.(0); } if (bird) { bird = null; B.on = false; B.k = 0; state.bird = null; } pot = 0; },
     save: () => ({ ult: u.k, form: state.form, seen }),
     load(s) {
