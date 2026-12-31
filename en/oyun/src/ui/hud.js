@@ -99,7 +99,7 @@ export function createHud(ctx, parent, open, juice) {
   // newcomer has earned in total, and -1 for everyone who has been below the first layer: they see it all.
   const OPEN = { scoop: 1, crane: 30, armor: 75, robots: 110, refinery: 170 }, parts = [];
   const part = (e, when) => parts.push({ e, when, on: null });
-  for (const id in cd) part(cd[id].b, (s, f) => { const u = s.upgrades?.[id]; return u?.level > 0 || (u?.open != null ? u.open : id === 'belt' ? s.upgrades?.robots?.level > 0 || f > 2500 : f >= (OPEN[id] ?? 0)); });
+  for (const id in cd) part(cd[id].b, (s, f) => { const u = s.upgrades?.[id]; return u?.level > 0 || (cd[id].u.opens ? !!u?.open : id === 'belt' ? s.upgrades?.robots?.level > 0 || f > 2500 : f >= (OPEN[id] ?? 0)); });
   for (const id in sk) part(sk[id].b, (s, f) => (id === 'frost' ? f >= 200 || s.erupting : f === Infinity));
   part(pres, (s, f) => f === Infinity);
   part(modes, (s, f) => f >= 1200);
