@@ -153,7 +153,7 @@ export function createHud(ctx, parent, open, juice) {
     cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
     if (formI !== (s.form ?? -1) || formR !== (s.rank | 0) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; formR = s.rank | 0; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); cls(ctx.root, 'has-form', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI, formR); pop(fmB, 1.25); } }
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
-    txt(essB, essence(s.essence || 0));
+    let eT = essence(s.essence || 0); if (!ctx.big && eT.length > 7) eT = eT.replace(/[.,]\d+/, ''); txt(essB, eT); cls(ess, 'long', eT.length > 3); cls(ess, 'xlong', eT.length > 6);
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
     if (mut._m !== s.mutator) {
       mut._m = s.mutator; const m = MUTATORS.find((x) => x.id === s.mutator);
@@ -170,7 +170,7 @@ export function createHud(ctx, parent, open, juice) {
 
     cards.update(s);
     cls(pres, 'ready', s.canPrestige);
-    txt(prL, s.canPrestige ? `+${essence(s.essenceGain || 0)} Magma Essence` : 'Unlocks at Layer 3');
+    const gT = essence(s.essenceGain || 0); txt(prL, s.canPrestige ? `+${gT}${gT.length > 4 ? ' Essence' : ' Magma Essence'}` : 'Unlocks at Layer 3');
     txt(prV, s.canPrestige ? 'Restart stronger' : 'Go deeper, get stronger');
     txt(prC, s.canPrestige ? 'ERUPT' : 'LOCKED');
     attr(pres, 'aria-label', s.canPrestige ? `Erupt the volcano, gain ${essence(s.essenceGain || 0)} Magma Essence` : 'Erupt the volcano, unlocks at Layer 3');

@@ -11,31 +11,31 @@ const x5 = [1, 2, 5, 10], slow = [1, 1.5, 2, 3, 5, 7, 10]; // how the goals afte
 // id, icon, what counts, the first goals ('name' = the achievement of that id is this goal), text of a goal, how it goes on, the highest goal there is today, a name for a family without achievements
 const F = (id, ic, get, goals, text, steps = x5, top = () => 1e300, name = '') => ({ id, ic, get, text, steps, top, name, goals: goals.map(g => (Array.isArray(g) ? g[0] : g)), ids: goals.map(g => (Array.isArray(g) ? g[1] : null)) });
 export const FAMILIES = [
-  F('deliveries', 'scoop', g => g.L.deliveries, [[1, 'first'], 100, 250, 500], n => t(`${n} yük teslim et`, `Deliver ${n} loads`)),
-  F('perfects', 'gold', g => g.L.perfects, [[1, 'perfect1'], [50, 'perfect50'], 200, [500, 'perfect500']], n => t(`${n} kusursuz kepçe al`, `Get ${n} perfect scoops`)),
+  F('deliveries', 'scoop', g => g.L.deliveries, [[1, 'first'], 100, 250, 500], (n, s) => t(`${n} yük teslim et`, `Deliver ${n} load${s}`)),
+  F('perfects', 'gold', g => g.L.perfects, [[1, 'perfect1'], [50, 'perfect50'], 200, [500, 'perfect500']], (n, s) => t(`${n} kusursuz kepçe al`, `Get ${n} perfect scoop${s}`)),
   F('streak', 'chain', g => g.L.bestStreak, [[5, 'streak5'], [12, 'streak12'], 20], n => t(`Arka arkaya ${n} kusursuz kepçe al`, `Get ${n} perfect scoops in a row`), slow),
   F('veins', 'gem', g => g.L.veins, [[10, 'vein10'], 50, [150, 'vein150'], 400], n => t(`${n} parlayan damar kaz`, `Dig ${n} glowing veins`)),
-  F('royals', 'trophy', g => g.L.royals, [[1, 'royal'], 5, 15, 40], n => t(`${n} kraliyet damarı kaz`, `Dig ${n} royal veins`)),
-  F('chests', 'daily', g => g.L.chests, [[1, 'chest1'], 15, [50, 'chest50'], 120], n => t(`${n} hazine sandığı aç`, `Open ${n} treasure chests`)),
-  F('clean', 'storm', g => g.L.cleanEruptions, [[1, 'survive'], 7, [20, 'survive20'], 50], n => t(`${n} patlamayı hiç vurulmadan atlat`, `Survive ${n} eruptions without a hit`)),
-  F('ults', 'tornado', g => g.L.ults, [[1, 'ult1'], 10, [25, 'ult25'], 60], n => t(`Lav Hortumunu ${n} kez kullan`, `Use the Lava Tornado ${n} times`)),
-  F('birds', 'phoenix', g => g.L.birds, [[1, 'bird1'], 8, [25, 'bird25'], 60], n => t(`${n} Anka yakala`, `Catch ${n} phoenixes`)),
-  F('bosses', 'might', g => g.L.bosses, [[1, 'boss1'], 4, [10, 'boss10'], 25], n => t(`${n} bekçi yen`, `Defeat ${n} guardians`)),
+  F('royals', 'trophy', g => g.L.royals, [[1, 'royal'], 5, 15, 40], (n, s) => t(`${n} kraliyet damarı kaz`, `Dig ${n} royal vein${s}`)),
+  F('chests', 'daily', g => g.L.chests, [[1, 'chest1'], 15, [50, 'chest50'], 120], (n, s) => t(`${n} hazine sandığı aç`, `Open ${n} treasure chest${s}`)),
+  F('clean', 'storm', g => g.L.cleanEruptions, [[1, 'survive'], 7, [20, 'survive20'], 50], (n, s) => t(`${n} patlamayı hiç vurulmadan atlat`, `Survive ${n} eruption${s} without a hit`)),
+  F('ults', 'tornado', g => g.L.ults, [[1, 'ult1'], 10, [25, 'ult25'], 60], (n, s) => t(`Lav Hortumunu ${n} kez kullan`, `Use the Lava Tornado ${n} time${s}`)),
+  F('birds', 'phoenix', g => g.L.birds, [[1, 'bird1'], 8, [25, 'bird25'], 60], (n, s) => t(`${n} Anka yakala`, `Catch ${n} phoenix${s && 'es'}`)),
+  F('bosses', 'might', g => g.L.bosses, [[1, 'boss1'], 4, [10, 'boss10'], 25], (n, s) => t(`${n} bekçi yen`, `Defeat ${n} guardian${s}`)),
   F('deep', 'crane', g => g.bestLayer + 1, [[3, 'layer3'], [5, 'heart'], [6, 'deep6'], [10, 'deep10'], [15, 'deep15'], [25, 'deep25'], [50, 'deep50'], 75, [100, 'deep100']], n => t(`Katman ${n} derinliğine in`, `Reach Layer ${n}`), slow, () => MAX_LAYER + 1),
   F('zeros', 'refinery', g => g.zeros, [[20, 'zero20'], [50, 'zero50'], [100, 'zero100']], n => t(`Toplam ${n} sıfırlı para kazan`, `Earn a total with ${n} zeros`), slow),
   F('forms', 'evolve', g => g.form + 1, [[5, 'form5'], [10, 'form10']], n => t(`${n}. evrime ulaş`, `Reach evolution ${n}`), slow, g => g.formTop),
-  F('relics', 'map', g => g.relics, [[1, 'relic1'], [10, 'relic10'], 25, [50, 'relic50'], [100, 'relic100']], n => t(`${n} hazine bul`, `Find ${n} relics`), slow),
-  F('runs', 'volcano', g => g.runs, [[1, 'prestige'], 4, [10, 'prestige10'], 25], n => t(`Volkanı ${n} kez patlat`, `Erupt the volcano ${n} times`)),
-  F('wins', 'flame', g => g.L.wins, [[1, 'win'], 5, 15], n => t(`Volkanın Kalbini ${n} kez temizle`, `Clear the Heart of the Volcano ${n} times`)),
+  F('relics', 'map', g => g.relics, [[1, 'relic1'], [10, 'relic10'], 25, [50, 'relic50'], [100, 'relic100']], (n, s) => t(`${n} hazine bul`, `Find ${n} relic${s}`), slow),
+  F('runs', 'volcano', g => g.runs, [[1, 'prestige'], 4, [10, 'prestige10'], 25], (n, s) => t(`Volkanı ${n} kez patlat`, `Erupt the volcano ${n} time${s}`)),
+  F('wins', 'flame', g => g.L.wins, [[1, 'win'], 5, 15], (n, s) => t(`Volkanın Kalbini ${n} kez temizle`, `Clear the Heart of the Volcano ${n} time${s}`)),
   F('fixes', 'robots', g => g.L.robotFixes, [[10, 'fix10'], 30], n => t(`${n} robot tamir et`, `Fix ${n} robots`)),
   F('dynamites', 'dynamite', g => g.L.dynamites, [[10, 'boom'], 40], n => t(`${n} dinamit patlat`, `Set off ${n} dynamites`)),
   F('frosts', 'frost', g => g.L.frosts, [[10, 'ice'], 40], n => t(`Buz Dalgasını ${n} kez kullan`, `Use Frost Wave ${n} times`)),
   F('magnets', 'magnet', g => g.L.magnets, [10, 40], n => t(`Mıknatısı ${n} kez kullan`, `Use the Magnet ${n} times`), x5, undefined, t('Çekim Gücü', 'Irresistible')),
-  F('days', 'check', g => g.L.dailies, [[1, 'daily1'], 5, 15, 30, 60], n => t(`${n} günün görevlerini bitir`, `Finish the tasks of ${n} days`)),
+  F('days', 'check', g => g.L.dailies, [[1, 'daily1'], 5, 15, 30, 60], (n, s) => t(`${n} günün görevlerini bitir`, `Finish the tasks of ${n} day${s}`)),
   F('dayrow', 'breeze', g => g.L.dailyBest, [3, [7, 'daily7'], 14, 30, 60, 100, 200, 365], n => t(`Görevleri ${n} gün üst üste bitir`, `Finish the tasks ${n} days in a row`), slow),
-  F('auto', 'turbo', g => g.L.autoTime / 3600, [[1, 'auto60'], 5, 12, 24], n => t(`Otopilot ${n} saat çalışsın`, `Run the autopilot for ${n} hours`)),
+  F('auto', 'turbo', g => g.L.autoTime / 3600, [[1, 'auto60'], 5, 12, 24], (n, s) => t(`Otopilot ${n} saat çalışsın`, `Run the autopilot for ${n} hour${s}`)),
   F('buys', 'plus', g => g.L.purchases, [50, 200, 500], n => t(`${n} yükseltme al`, `Buy ${n} upgrades`), x5, undefined, t('Alışveriş Listesi', 'Shopping List')),
-  F('time', 'arcane', g => g.L.playTime / 3600, [1, 3, 6, 12, 24], n => t(`${n} saat oyna`, `Play for ${n} hours`), x5, undefined, t('Bir Kepçe Daha', 'One More Scoop')),
+  F('time', 'arcane', g => g.L.playTime / 3600, [1, 3, 6, 12, 24], (n, s) => t(`${n} saat oyna`, `Play for ${n} hour${s}`), x5, undefined, t('Bir Kepçe Daha', 'One More Scoop')),
   { ...F('essence', 'essence', g => g.essence, [2, 3, 4, 6, 8], n => t(`Toplam ${n} Magma Özü topla`, `Collect ${n} Magma Essence in total`), slow, undefined, t('Özüne Dön', 'Down to the Essence')), show: fmtLg }, // counts the zeros, shows the number
 ];
 
@@ -57,7 +57,7 @@ export function metal(star) {
 }
 export const metalUp = w => [`${w.title}: ${metal(w.star).name}!`, t(`Sıradaki yıldızlar ${metal(w.star + 1).name}, her biri +%${1 + w.star / 5} kazanç`, `The next stars are ${metal(w.star + 1).name}, +${1 + w.star / 5}% income each`)];
 export const starText = (title, star, gain) => t(`${title}: ${star}. yıldız (+%${gain} kazanç)`, `${title}: star ${star} (+${gain}% income)`);
-export const show = (f, n) => (f.show || fmt)(n), goalText = (f, goal) => f.text(show(f, goal));
+export const show = (f, n) => (f.show || fmt)(n), goalText = (f, goal) => f.text(show(f, goal), goal === 1 ? '' : 's'); // the s is for the English texts
 
 // g: getters for everything that counts; achs: the list of achievements with their done flags (names come from there, in the language of the page)
 export function createStars(g, achs) {

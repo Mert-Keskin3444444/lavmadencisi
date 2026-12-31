@@ -20,9 +20,9 @@ const T = {
   robot: ['Robot devrildi', 'Üstüne tıkla, hemen ayağa kalksın.', 'Üstüne dokun, hemen ayağa kalksın.', 'spot', 'ptr'],
   ult: ['Lav Hortumu hazır!', 'Parlayan küreye tıkla ya da R’ye bas. Hortumu yığının üstünde gezdir, madeni söküp huniye atsın.', 'Parlayan küreye dokun. Hortumu parmağınla yığının üstünde gezdir, madeni söküp huniye atsın.', 'orb', 'ptr'],
   // things without an end, each told once (game.js endless)
-  star: ['Kat geliyor', 'Bu yükseltme her katta iki kat güçlenir. Az kaldı!', null, 'star', 'ptr'],
+  star: ['Yıldız geliyor', 'Bu yükseltme her yıldızda iki kat güçlenir. Az kaldı!', null, 'star', 'ptr'],
   ring: ['Ağaca yeni halka eklendi', 'Halka doldukça üstünde yenisi açılır, sonu yok. Buradan bak.', null, 'ess', 'ptr'],
-  stars: ['Yıldızların birikiyor', 'Her yıldız bütün kazancını artırır, hiç bitmez. Başarımlarda duruyorlar.', null, 'trophy', 'ptr'],
+  stars: ['Başarım yıldızların birikiyor', 'Her biri bütün kazancını artırır, hiç bitmez. Başarımlarda duruyorlar.', null, 'trophy', 'ptr'],
 };
 
 const FIXED = { card: 1, star: 1, anger: 1, skill: 1, orb: 1, ess: 1, trophy: 1 }, TOP = { anger: 1, ess: 1, trophy: 1 };
