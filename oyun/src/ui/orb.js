@@ -15,7 +15,7 @@ export function createOrb(ctx, juice) {
   let R = 40, r = 30, S = 68, dpr = 1, lava = null, lava2 = null, time = 0, acc = 0, k = 0, boltT = 0, was = '', drawn = -1, n = 0, hold = 0, heat = 0, seen = false;
 
   function size() {
-    const em = ctx.em; R = ctx.tall ? (ctx.w < 380 ? 35 : 39) : ctx.h <= 480 ? 33 : em * 3.55;
+    const em = ctx.em; R = ctx.tall ? (ctx.w > 700 ? 52 : ctx.w < 350 ? 30 : ctx.w < 380 ? 35 : 39) : ctx.h <= 480 ? 33 : em * 3.55;
     r = R * 0.79; S = Math.ceil(R * 1.95); dpr = Math.min(2, window.devicePixelRatio || 1);
     b.style.width = b.style.height = Math.round(R * 2) + 'px';
     for (const c of [cv, back, glass]) c.width = c.height = Math.round(S * 2 * dpr);

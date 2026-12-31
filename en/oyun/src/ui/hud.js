@@ -73,7 +73,7 @@ export function createHud(ctx, parent, open, juice) {
 
   const mode = el('div', 'mode'); mode.setAttribute('role', 'group'); mode.setAttribute('aria-label', 'Purchase amount');
   let modeI = 0;
-  const mb = MODES.map((m, i) => { const b = el('button', '', m === 'max' ? 'MAX' : 'x' + m); b.addEventListener('click', () => { ctx.click(); setMode(ctx.tall && i === modeI ? (i + 1) % 3 : i); }); mode.append(b); return b; }); // a narrow screen shows only the chosen one, a tap moves on
+  const mb = MODES.map((m, i) => { const b = el('button', '', m === 'max' ? 'MAX' : 'x' + m); b.addEventListener('click', () => { ctx.click(); setMode(!ctx.big && i === modeI ? (i + 1) % 3 : i); }); mode.append(b); return b; }); // a phone shows only the chosen one, a tap moves on
   function setMode(i) { modeI = i; mb.forEach((b, j) => { cls(b, 'on', i === j); b.setAttribute('aria-pressed', i === j); }); slow = 1; }
 
   const auto = el('button', 'autob', `${icon('robots')}<span>Autopilot</span><i></i>`); let autoOn = false;
@@ -186,7 +186,7 @@ export function createHud(ctx, parent, open, juice) {
     mIc.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.42) rotate(-12deg)', offset: 0.35 }, { transform: 'scale(.94) rotate(4deg)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
     mN.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
     mF.animate?.([{ opacity: 0.9 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
-    if (gain && performance.now() - gainAt < 2500) { txt(mG, gain); gain = ''; mG.animate?.([{ transform: 'translateY(60%) scale(.4)', opacity: 0 }, { transform: 'translateY(-10%) scale(1.25)', opacity: 1, offset: 0.2 }, { transform: 'translateY(-10%) scale(1)', opacity: 1, offset: 0.75 }, { transform: 'translateY(-70%) scale(.9)', opacity: 0 }], { duration: 1150, easing: 'ease-out' }); }
+    if (gain && performance.now() - gainAt < 2500) { txt(mG, gain); gain = ''; if (!ctx.big) mS.animate?.([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: 1150 }); mG.animate?.([{ transform: 'translateY(60%) scale(.4)', opacity: 0 }, { transform: 'translateY(-10%) scale(1.25)', opacity: 1, offset: 0.2 }, { transform: 'translateY(-10%) scale(1)', opacity: 1, offset: 0.75 }, { transform: 'translateY(-70%) scale(.9)', opacity: 0 }], { duration: 1150, easing: 'ease-out' }); }
   };
 
   function updSlow(s) {
@@ -196,7 +196,7 @@ export function createHud(ctx, parent, open, juice) {
     const z = zeros(s.earned || 0); cls(money, 'z', z >= 6); txt(mZ, `${z} zeros`);
     if (autoOn !== !!s.settings.auto) { autoOn = !!s.settings.auto; cls(auto, 'on', autoOn); attr(auto, 'aria-checked', autoOn); }
     cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
-    if (formI !== (s.form ?? -1) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI); pop(fmB, 1.25); } }
+    if (formI !== (s.form ?? -1) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); cls(ctx.root, 'has-form', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI); pop(fmB, 1.25); } }
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
     txt(essB, fmt(s.essence || 0));
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
