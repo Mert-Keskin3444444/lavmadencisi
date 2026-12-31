@@ -71,7 +71,7 @@ export class Geysers {
 const one = (geo, mat, order) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; return m; };
 
 /* Vein beam and magnet funnel: single meshes driven by uniforms. */
-export function veinBeam(u) {
+export function veinBeam(u, add = '.7', gain = '1.') {
   const uni = { uTime: u.uTime, uPos: { value: new THREE.Vector4() }, uCol: { value: new THREE.Vector4() } };
   const vs = GLSL_LIB + /* glsl */`
   uniform vec4 uPos,uCol;varying vec2 vQ;varying float vE;
@@ -90,7 +90,7 @@ export function veinBeam(u) {
     float band=smoothstep(.7,1.,sin((v*3.2-uTime*.9)*6.2832)*.5+.5);
     float alpha=pow(vE,1.7)*pow(1.-v,1.3)*(.42+.42*ray+.3*band*(1.-v))*uCol.w;
     alpha*=.72+.28*sin(uTime*4.2);alpha*=.55+.45*smoothstep(0.,.16,v);
-    float add=.7;vec3 col=mix(uCol.rgb*1.3,vec3(1.5),.35*band*(1.-v)*pow(vE,4.));if(alpha<.004)discard;
+    float add=${add};alpha=min(.9,alpha*${gain});vec3 col=mix(uCol.rgb*1.3,vec3(1.5),.35*band*(1.-v)*pow(vE,4.));if(alpha<.004)discard;
     ${FRAG_BLEND}
   }`;
   const m = one(tube(28, 5), blendMat(uni, vs, fs, { side: THREE.DoubleSide }), 26);

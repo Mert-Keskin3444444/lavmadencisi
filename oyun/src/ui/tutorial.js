@@ -10,7 +10,7 @@ const T = {
   upgrade: ['İlk yükseltmen', 'Paran yetiyor! Parlayan karta tıkla, basılı tutarsan üst üste alırsın.', 'Paran yetiyor! Parlayan karta dokun, basılı tutarsan üst üste alırsın.', 'card', 'ptr'],
   anger: ['Volkan kızıyor', 'Bu çubuk dolunca lav bombaları yağar. Yerdeki halkalardan uzak dur!', null, 'anger', 'ptr'],
   vein: ['Parlayan damar', 'Işığın altını kaz: oradaki maden beş kat değerli.', null, 'spot', 'ptr'],
-  chest: ['Hazine sandığı', 'Yeşil ışığın altını kaz. İçinden para ve kısa süreli bir güç çıkar.', null, 'spot', 'ptr'],
+  chest: ['Hazine sandığı', 'Üstünü kaz. İçinden para ve kısa süreli bir güç çıkar.', null, 'spot', 'ptr'],
   erupt: ['Halkalardan kaç!', 'Bomba halkanın ortasına düşer. Sıkışırsan Q ile Buz Dalgası her şeyi dondurur.', 'Bomba halkanın ortasına düşer. Sıkışırsan Buz Dalgasına dokun, her şey donar.', 'skill', 'ptr'],
   robot: ['Robot devrildi', 'Üstüne tıkla, hemen ayağa kalksın.', 'Üstüne dokun, hemen ayağa kalksın.', 'spot', 'ptr'],
 };

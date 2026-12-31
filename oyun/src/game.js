@@ -438,7 +438,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
 
   // ---------- treasure chests ----------
-  // Four per hill, each time a quarter of it is gone. Dig under the green light to open one.
+  // Four per hill, each time a quarter of it is gone. Dig under the light to open one.
   const chestNext = rem => { let n = 0; while (n < TUNE.chestAt.length && TUNE.chestAt[n] >= rem) n++; return n; };
   function stepChest(dt) {
     if (boostT > 0 && state.phase === 'play') { boostT -= dt; if (boostT <= 0) { boostT = 0; sfx('comboLost', 0.4, 1.3); } }
@@ -450,7 +450,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
         const p = field.randomPoint(rem > 0.3 ? 0.8 : 0.15) || field.topPoint();
         if (p && Number.isFinite(p.x) && Number.isFinite(p.z)) {
           chest.on = true; chest.x = p.x; chest.z = p.z; chest.y = ground(p.x, p.z); chest.hp = 1; chest.next = Math.max(chest.next + 1, chestNext(rem));
-          sfx('vein', 0.8, 0.8, chest.x); UI.toast('Hazine sandığı çıktı! Yeşil ışığın altını kaz', 'win');
+          sfx('vein', 0.8, 0.8, chest.x); UI.toast('Hazine sandığı çıktı! Üstünü kaz', 'win');
         }
       }
     } else chest.y += (ground(chest.x, chest.z) - chest.y) * Math.min(1, dt * 8);

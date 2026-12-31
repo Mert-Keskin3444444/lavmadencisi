@@ -18,7 +18,7 @@ export function createChest(scene) {
     set(o) { if (o.on && (!on || Math.abs(o.x - x) + Math.abs(o.z - z) > .5)) show = 0; on = o.on; shake = o.shake; if (on) { x = o.x; y = o.y; z = o.z; } },
     update(dt, t) {
       show = damp(show, on ? 1 : 0, on ? 5 : 16, dt); m.visible = show > .02; if (!m.visible) return;
-      const j = shake > 0 ? 1 : 0; m.position.set(x + Math.sin(t * 61) * .05 * j, y - .55 + show * .75 + Math.sin(t * 2.4) * .05, z); m.scale.setScalar(1.15 * (.4 + .6 * show));
+      const j = shake > 0 ? 1 : 0; m.position.set(x + Math.sin(t * 61) * .05 * j, y - .65 + show * .9 + Math.sin(t * 2.4) * .05, z); m.scale.setScalar(1.45 * (.4 + .6 * show));
       m.rotation.set(Math.sin(t * 47) * .06 * j, .35 + Math.sin(t * .9) * .25, Math.sin(t * 2.1) * .06 + Math.sin(t * 53) * .09 * j, 'YXZ');
     },
   };

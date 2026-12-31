@@ -10,7 +10,7 @@ const T = {
   upgrade: ['Your first upgrade', 'You can afford it! Click the glowing card, hold to keep buying.', 'You can afford it! Tap the glowing card, hold to keep buying.', 'card', 'ptr'],
   anger: ['The volcano is getting angry', 'When this bar fills, lava bombs rain down. Stay away from the rings on the ground!', null, 'anger', 'ptr'],
   vein: ['Glowing vein', 'Dig under the light: that ore is worth five times more.', null, 'spot', 'ptr'],
-  chest: ['Treasure chest', 'Dig under the green light. It holds money and a short power-up.', null, 'spot', 'ptr'],
+  chest: ['Treasure chest', 'Dig it up. It holds money and a short power-up.', null, 'spot', 'ptr'],
   erupt: ['Avoid the rings!', 'Bombs land in the middle of a ring. In trouble? Press Q and Frost Wave freezes everything.', 'Bombs land in the middle of a ring. In trouble? Tap Frost Wave to freeze everything.', 'skill', 'ptr'],
   robot: ['Robot down', 'Click it to get it back on its feet.', 'Tap it to get it back on its feet.', 'spot', 'ptr'],
 };

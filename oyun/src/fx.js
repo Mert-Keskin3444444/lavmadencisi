@@ -23,7 +23,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
     glow.add(x + rnd(-0.3, 0.3), y + rnd(0, 0.4), z + rnd(-0.3, 0.3), now, 0, 0.6, 0, 0.28, r * 1.3 + 0.35, g * 1.3 + 0.35, b * 1.3 + 0.35, 0.95, rnd(0.45, 0.75), 0.2, 0, 1, R(), 0, 0, GLOW.STAR, true);
     if (R() < 0.6) glow.add(x, y, z, now, rnd(-3, 3), rnd(2, 5), rnd(-3, 3), 0.35, r * 1.5 + 0.2, g * 1.5 + 0.2, b * 1.5 + 0.2, 1, 0.1, 0.04, 12, 1, R(), 0, 0, GLOW.STREAK, true);
   });
-  const beam = veinBeam(u), chestBeam = veinBeam(u), mag = magnetField(u);
+  const beam = veinBeam(u), chestBeam = veinBeam(u, '.85', '2.4'), mag = magnetField(u);
   const pools = [glow, puff, gem, blob, coin, conf, spike, rings, bombs.pool, geysers.pool];
   for (const p of pools) { root.add(p.mesh); for (const f of p.followers) root.add(f); }
   root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, dyn.mesh, loops.mesh, beam, chestBeam, mag);
@@ -80,7 +80,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
       magnet.gy += (gy - magnet.gy) * Math.min(1, dt * 10);
       mU.uPos.value.set(magnet.x, magnet.gy, magnet.z, magnet.r); mU.uTop.value.set(Math.max(magnet.y, magnet.gy + 1.6), 0, 1.15, ms);
       beam.visible = vs > 0 || warm > 0; mag.visible = ms > 0 || warm > 0;
-      chest.show += ((chest.on ? 1 : 0) - chest.show) * Math.min(1, dt * 6); chestBeam.visible = chest.show > 0.004 || warm > 0; chestBeam.userData.uni.uPos.value.set(chest.x, chest.y, chest.z, 1.55); chestBeam.userData.uni.uCol.value.set(0.25, 1.1, 0.55, chest.show < 0.004 ? 0 : chest.show);
+      chest.show += ((chest.on ? 1 : 0) - chest.show) * Math.min(1, dt * 6); chestBeam.visible = chest.show > 0.004 || warm > 0; chestBeam.userData.uni.uPos.value.set(chest.x, chest.y, chest.z, 1.9); chestBeam.userData.uni.uCol.value.set(0.01, 0.8, 0.2, chest.show < 0.004 ? 0 : chest.show);
       if (warm > 0) warm--;
       // drip
       const rate = clamp01(drip.rate);
