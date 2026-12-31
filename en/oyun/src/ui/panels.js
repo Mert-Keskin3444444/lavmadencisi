@@ -184,7 +184,7 @@ export function createPanels(ctx, modals, open) {
       const c = el('div', 'menu');
       c.append(btn('Continue', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
-      for (const [ic, l, fn] of [['gear', 'Settings', settings], ['map', 'Museum', () => open.atlas()], ...(getState().forms?.length ? [['evolve', 'Evolution', () => open.forms()]] : []), ['daily', 'Tasks', daily], ['trophy', 'Achievements', achievements], ['stats', 'Statistics', stats], ['essence', 'Magma Essence', tree], ...(getState().nova && (getState().nova.n || getState().bestLayer >= 24) ? [['nova', 'Supernova', () => open.nova()]] : []), ['news', 'What’s new', news], ...(canWrite() ? [['chat', 'Send feedback', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
+      for (const [ic, l, fn] of [['gear', 'Settings', settings], ['map', 'Museum', () => open.atlas()], ...(getState().forms?.length ? [['evolve', 'Evolution', () => open.forms()]] : []), ['arcane', 'Abilities', () => open.mastery()], ['daily', 'Tasks', daily], ['trophy', 'Achievements', achievements], ['stats', 'Statistics', stats], ['essence', 'Magma Essence', tree], ...(getState().nova && (getState().nova.n || getState().bestLayer >= 24) ? [['nova', 'Supernova', () => open.nova()]] : []), ['news', 'What’s new', news], ...(canWrite() ? [['chat', 'Send feedback', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
       c.append(g); const exit = ctx.exit?.(); if (exit) c.append(btn('Exit game', 'ghost', exit)); b.append(c);
     } });
   }

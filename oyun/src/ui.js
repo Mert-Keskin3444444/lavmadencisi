@@ -7,6 +7,7 @@ import { createCinema } from './ui/cinema.js';
 import { openForms } from './ui/forms.js';
 import { createModals, createPanels } from './ui/panels.js';
 import { createNovaUI } from './ui/nova.js';
+import { createMastery } from './ui/mastery.js';
 import { createRankPanel } from './ui/rankpanel.js';
 import { createLayerView, openAtlas } from './ui/atlas.js';
 import { createTitle } from './ui/title.js';
@@ -35,10 +36,10 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
   const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), birdL = lay('bird-l'), starL = lay('float-l'), floatL = lay('float-l'); // the stars lie under the words, or they hide them
   const juiceL = el('div', 'juice-l'), juice = ctx.juice = createJuice(ctx, juiceL, starL);
-  const open = { forms: () => openForms(ctx, modals), atlas: () => openAtlas(ctx, modals), road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige(), nova: () => nova.ask() };
+  const open = { forms: () => openForms(ctx, modals), atlas: () => openAtlas(ctx, modals), road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige(), nova: () => nova.ask(), mastery: () => mastery.open() };
   const ring = createRing(ctx, ringL);
   const pops = createFloats(ctx, floatL, juice), float = (x, y, text, kind) => { text = String(text); if (text[0] === '+') hud.gain(text); pops(x, y, text, kind); };
-  const hud = createHud(ctx, root, open, juice);
+  const mastery = ctx.mastery = createMastery(ctx, () => modals, juice), hud = createHud(ctx, root, open, juice);
   const tutL = lay('tut-l');
   const tut = createTutorial(ctx, tutL, hud);
   const noteL = lay('note-l');
@@ -113,7 +114,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     },
     float, toast: toasts.toast, banner(...a) { view.clear(); banner.show(...a); }, intro(o) { if (cinema.on) { after = o; return; } after = null; banner.clear(); view.intro(o); }, // the card of the layer waits for the words of a scene
     showMutatorChoice: panels.mutators, showLayerDone: panels.layerDone, showOffline: panels.offline, showWin: panels.win,
-    showUniverseChoice: nova.choose, askNova: nova.ask, evolve: cinema.evolve, arrive: cinema.arrive, star: cinema.star,
+    showUniverseChoice: nova.choose, askNova: nova.ask, evolve: cinema.evolve, arrive: cinema.arrive, star: cinema.star, mastery(o) { mastery.star(o.id); cinema.star(o); },
     hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); view.clear(); after = null; tut.show(null); cinema.clear(); },
     start(cb) { titled = true; title.start(cb); },
     tutorial: tut.show,

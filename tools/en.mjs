@@ -78,7 +78,7 @@ const D = {
     ['PATLAMA! Halkalardan kaç', 'ERUPTION! Avoid the rings'], ['Patlamak üzere!', 'About to erupt!'], ['Volkan öfkelendi!', 'The volcano is furious!'], ['Volkan homurdanıyor', 'The volcano grumbles'], ['Volkan uyukluyor', 'The volcano is dozing'], ['En üst! +%${p}', 'Max! +${p}%'], ['+%${p} kazanç', '+${p}% income'],
   ],
   'src/ui/panels.js': [
-    ["['nova', 'Süpernova'", "['nova', 'Supernova'"],
+    ["['arcane', 'Yetenekler'", "['arcane', 'Abilities'"], ["['nova', 'Süpernova'", "['nova', 'Supernova'"],
     ['Oyundan çık', 'Exit game'],
     ["'Evrim'", "'Evolution'"],
     ["'Müze'", "'Museum'"], ["['Hazine', info", "['Relic', info"],
@@ -114,7 +114,7 @@ for (const [f, pairs] of Object.entries(D)) {
   fs.writeFileSync(`${out}/${f}`, s);
 }
 // geride Türkçe harf kaldı mı (logo.js'teki İ harfi, isim süzgeci ve iki dilli news.js bilerek duruyor)
-const bilingual = f => /(^|[\\/])(logo|news|atlas|events|power|orb|boss|cinema|forms|ach|daily|goals|tree|magma|adlar|cards|deep|evrim|nova)\.js$/.test(f);
+const bilingual = f => /(^|[\\/])(logo|news|atlas|events|power|orb|boss|cinema|forms|ach|daily|goals|tree|magma|adlar|cards|deep|evrim|nova|mastery)\.js$/.test(f);
 for (const f of fs.readdirSync(out, { recursive: true })) {
   if (!/\.(js|html)$/.test(f) || /^vendor/.test(f)) continue;
   fs.readFileSync(`${out}/${f}`, 'utf8').split('\n').forEach((l, i) => { const c = code(l); if (/[çğışöüÇĞİŞÖÜ]/.test(c) && !bilingual(f) && !l.startsWith('const plain')) fail(`${f}:${i + 1}: çevrilmemiş: ${c.match(/.{0,40}[çğışöüÇĞİŞÖÜ].{0,40}/)[0]}`); });
