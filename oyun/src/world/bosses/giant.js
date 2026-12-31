@@ -4,7 +4,7 @@ import { rot, mov, arm } from './pose.js';
 
 // Iron Giant: a walking boiler on tracks. A furnace door for a heart, a grab claw, a drill, two chimneys that never stop smoking.
 export const giant = {
-  h: 9.2, ry: .2, heart: 3.85, rim: '#bcd4ff', rimK: 1.1, talk: ['pound', 'laugh', 'beckon'],
+  k: 1.03, h: 9.2, ry: .2, heart: 4.08, rim: '#bcd4ff', rimK: 1.1, talk: ['pound', 'laugh', 'beckon'],
   make(s, C) {
     const ST = { c: '#a4b2dc', g: '#56608c', r: .36, m: .45 }, S2 = { c: '#6c78a4', g: '#363e60', r: .42, m: .5 }, DK = { c: '#363250', g: '#191626', r: .5, m: .4 }, Y = { c: '#ffc92c', g: '#ee8e10', r: .42, m: .15 }, RD = { c: '#ee4a34', g: '#a8201e', r: .42, m: .1 }, BR = { c: '#ffd08a', g: '#c07a34', r: .3, m: .65 }, F = { c: '#ffd98a', g: '#ff7a1e', e: 2.7, id: ID.heart, r: .5 }, HOT = { c: '#ffb45a', g: '#ff4a12', e: 2, id: ID.pulse }, EY = { c: '#fff4c8', g: '#ffc04a', e: 3.3, id: ID.eye };
     s.bone('hip', null, 0, 1.6, 0).bone('chest', 'hip', 0, 2.3, 0).bone('head', 'chest', 0, 5.9, .3).bone('jaw', 'head', 0, 6.05, .7).bone('eyes', 'head', 0, 6.95, 1.35).bone('lidL', 'head', -.55, 7.3, 1.35).bone('lidR', 'head', .55, 7.3, 1.35).bone('heart', 'chest', 0, 3.85, 1.7).bone('gearL', 'chest', -1.55, 5.05, 1.62).bone('gearR', 'chest', 1.62, 2.75, 1.62).bone('siren', 'head', 0, 8.05, .1).bone('stackL', 'chest', -1.55, 5.6, -1.2).bone('stackR', 'chest', 1.55, 5.6, -1.2);

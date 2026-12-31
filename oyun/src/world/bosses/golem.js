@@ -3,9 +3,9 @@ import { rot, mov, arm } from './pose.js';
 
 // Core Golem: a gorilla of chiselled basalt. Its joints are molten, the heart sits in a cage of stone, loose rocks circle over its back.
 export const golem = {
-  h: 8.6, ry: .22, heart: 3.95, rim: '#ffd9a0', rimK: .9, talk: ['pound', 'roar', 'laugh'],
+  k: 1.08, h: 8.6, ry: .22, heart: 4.35, rim: '#9fc0ff', rimK: 1.5, talk: ['pound', 'roar', 'laugh'],
   make(s, C) {
-    const R = { c: '#b07a54', g: '#4e2a26', r: .85, v: .55 }, K = { c: '#5c3a38', g: '#241014', r: .8, v: 1 }, D = { c: '#3a2228', g: '#170a0e', r: .75, v: .8 }, M = { c: '#ffb43a', g: '#ff6a1a', e: 1.5, r: .5, id: ID.pulse }, H = { c: '#ffd98a', g: '#ff9a2a', e: 3, id: ID.heart, r: .3 }, T = { c: '#ffe6bc', g: '#c89a6a', r: .6 }, q = s.r;
+    const R = { c: '#8c5c50', g: '#33182a', r: .82, v: .75 }, K = { c: '#4e2e3c', g: '#1c0c18', r: .75, v: 1 }, D = { c: '#3a2434', g: '#150912', r: .6, v: .8 }, M = { c: '#ffb43a', g: '#ff6a1a', e: 1.5, r: .5, id: ID.pulse }, H = { c: '#ffd98a', g: '#ff9a2a', e: 3, id: ID.heart, r: .3 }, T = { c: '#ffe6bc', g: '#c89a6a', r: .6 }, q = s.r;
     s.bone('hip', null, 0, 1, 0).bone('chest', 'hip', 0, 2.5, 0).bone('head', 'chest', 0, 5.7, 1.2).bone('jaw', 'head', 0, 5.75, 1.5).bone('eyes', 'head', 0, 6.42, 2.4).bone('browL', 'head', -.5, 6.85, 2.45).bone('browR', 'head', .5, 6.85, 2.45).bone('heart', 'chest', 0, 3.95, 1.75);
     for (const [n, S] of [['L', -1], ['R', 1]]) s.bone('arm' + n, 'chest', S * 2.75, 5.5, .1).bone('fore' + n, 'arm' + n, S * 3.75, 3.7, .55).bone('fist' + n, 'fore' + n, S * 4.05, 1.55, 1.35);
     for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; s.bone('fly' + i, 'chest', Math.cos(a) * 2.7, 7.6 + (i % 2) * .5, -1.2 + Math.sin(a) * 1); }
@@ -25,7 +25,7 @@ export const golem = {
     // head: low and wide, heavy brow, stone teeth
     s.on('head').rock(1.18, R, 0, 6.35, 1.35, [1.22, .82, .95], [.1, 0, 0], 3, 10).rock(.7, K, 0, 7.05, 1.05, [1.35, .55, 1]).box(2.05, .86, .5, D, 0, 6.35, 2.02, [.1, 0, 0], .16); for (const S of [-1, 1]) s.rock(.5, R, S * 1.08, 5.98, 1.85, [.8, 1, .9], null, 1, 6);
     s.rock(.3, R, 0, 6.2, 2.5, [.9, 1, .8], null, 1, 6); s.box(1.66, .3, .3, { c: '#ff8a2a', g: '#c22a08', e: 1.7, id: ID.mouth }, 0, 5.78, 2.1, null, .05); for (let k = 0; k < 4; k++) s.box(.27, .26, .24, T, (k - 1.5) * .42, 5.83, 2.3, [0, 0, (k % 2 - .5) * .1], .05);
-    s.on('eyes'); for (const S of [-1, 1]) { s.geo(slabEye(S), { c: '#fff2c0', g: '#ffb02e', e: 3.4, id: ID.eye }, S * .54, 6.42, 2.34); s.spot('eyes', S * .54, 6.42, 2.5, .95, '#ffb84a', ID.eye); }
+    s.on('eyes'); for (const S of [-1, 1]) { s.geo(slabEye(S), { c: '#ffe48a', g: '#ff9a1a', e: 3.4, id: ID.eye }, S * .54, 6.42, 2.34); s.spot('eyes', S * .54, 6.42, 2.5, .95, '#ffb84a', ID.eye); }
     for (const [n, S] of [['L', -1], ['R', 1]]) s.on('brow' + n).rock(.55, K, S * .56, 6.83, 2.36, [1.25, .5, .7], [.1, 0, S * .22], 1, 7);
     s.on('jaw').rock(.85, K, 0, 5.35, 1.75, [1.42, .52, .95], [0, 0, 0], 2, 9); for (let k = 0; k < 3; k++) s.cone(.17, .42, 4, T, (k - 1) * .58, 5.5, 2.35, [.12, .8, (k - 1) * -.12]); for (const S of [-1, 1]) s.cone(.22, .8, 5, T, S * 1.02, 5.45, 2.05, [.15, 0, S * -.18]);
     for (let i = 0; i < 5; i++) { const b = s.bones[s.idx['fly' + i]]; s.on('fly' + i).rock(.42 + (i % 3) * .1, i % 2 ? R : K, b.x, b.y, b.z, [1, .8, .9], null, 1, 7); s.gem(.1, .4, { ...M, e: 2.4 }, b.x, b.y - .1, b.z + .42, [1.2, 0, 0], 4); }
@@ -35,10 +35,10 @@ export const golem = {
   pose(b, a) {
     const t = a.t; mov(b.hip, Math.sin(t * .55) * .22, -a.duck * .85 + a.br * .05); rot(b.hip, a.lean * .12, a.twist * .22, 0); rot(b.chest, a.lean * .34 + a.br * .02 + a.rage * .06, a.twist * .36, Math.sin(t * .55) * .035); b.chest.scale.set(1 + a.br * .012, 1 + a.br * .016, 1 + a.br * .03);
     arm(b.armL, b.foreL, -1, a.uL, a.fL, a.oL, a.br * .03 + a.fL * .1); arm(b.armR, b.foreR, 1, a.uR, a.fR, a.oR, a.br * .03 + a.fR * .1); b.armL.position.y += a.br * .07 + a.duck * .4; b.armR.position.y += a.br * .07 + a.duck * .4; rot(b.fistL, a.uL * -.3 - a.fL * .2); rot(b.fistR, a.uR * -.3 - a.fR * .2);
-    rot(b.head, a.nod * .55 - a.lean * .22 - a.ly - .08, a.lx * .75 - a.twist * .3, Math.sin(t * .8) * .05 + a.roll * .15); mov(b.head, 0, a.br * .05, a.mouth * .1); rot(b.jaw, a.mouth * .5); b.jaw.position.y -= a.mouth * .22;
+    rot(b.head, a.nod * .55 - a.lean * .22 - a.ly - .08, a.lx * .75 - a.twist * .3, Math.sin(t * .8) * .05 + a.roll * .15); mov(b.head, 0, a.br * .05, a.mouth * .1); b.head.scale.setScalar(1.12); rot(b.jaw, a.mouth * .5); b.jaw.position.y -= a.mouth * .22;
     b.eyes.scale.set(1 + a.charge * .08, a.blink * (1 + a.charge * .2 - a.rage * .12), 1); b.eyes.position.x += a.lx * .1; const an = -.1 - a.rage * .22 - a.charge * .15 + a.hurt * .3; rot(b.browL, 0, 0, an); rot(b.browR, 0, 0, -an); b.browL.position.y -= a.rage * .08 - a.hurt * .12; b.browR.position.y -= a.rage * .08 - a.hurt * .12;
     const h = 1 + a.heart * .1 + a.charge * .06; b.heart.scale.set(h, h, h); b.heart.rotation.y = t * .5; const sp = t * (.5 + a.rage * .0) + a.spin * 6.28;
-    for (let i = 0; i < 5; i++) { const o = b['fly' + i], g = i / 5 * TAU + sp, r = 2.9 + a.charge * .7; o.position.set(Math.cos(g) * r, 5.3 + (i % 2) * .4 + Math.sin(t * 1.6 + i * 2) * .22 + a.uL * .6, -1 + Math.sin(g) * 1.1); rot(o, t * .7 + i, t * .9 + i * 2, 0); }
+    for (let i = 0; i < 5; i++) { const o = b.fly[i], g = i / 5 * TAU + sp, r = 2.9 + a.charge * .7; o.position.set(Math.cos(g) * r, 5.3 + (i % 2) * .4 + Math.sin(t * 1.6 + i * 2) * .22 + a.uL * .6, -1 + Math.sin(g) * 1.1); rot(o, t * .7 + i, t * .9 + i * 2, 0); }
   },
 };
 // slanted eye: the inner corner is low, so it looks angry

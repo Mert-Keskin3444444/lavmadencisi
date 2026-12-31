@@ -10,12 +10,13 @@ import { BODIES } from './bosses/bodies.js';
 // The guardians. Reads the `boss` part of the view object of events.js: { on, id, hp, hurt, act, dead, mode, move }.
 // One skinned mesh per guardian plus shared light meshes; all of it is invisible outside a fight. The body is built when its layer is entered (prepare).
 export const HOME = { x: -2.2, y: 0, z: -7.8 };
-const NB = 64, SPOTS = 22, POOL = 84, MAX = SPOTS + POOL, RISE = 2.6, FALL = 2.6, SINK = .8, BREAK = 1.02;
-const BREATH = { freeze: ['#dffaff', '#7fdcff'], gas: ['#d2ff5a', '#6a9a2a'], wind: ['#ffe9b8', '#c89a5a'], fire: ['#ffd25a', '#ff4a12'] };
+const NB = 64, SPOTS = 22, POOL = 120, MAX = SPOTS + POOL, RISE = 2.6, FALL = 2.6, SINK = .8, BREAK = 1.02;
+// what comes out of the mouth: core colour, cloud colour, speed, size at the end, kind of the cloud
+const BREATH = { freeze: ['#dffaff', '#5cc8ff', 15, 1.5, 3], gas: ['#d2ff5a', '#6a9a2a', 10, 2.1, 3], wind: ['#ffe9b8', '#c89a5a', 16, 1.8, 3], fire: ['#ffe27a', '#ff4a10', 17, 2.1, 0] };
 
 export function createBosses(scene) {
-  const u = { uBreak: { value: 0 }, uCrack: { value: .04 }, uBlaze: { value: 0 }, uMelt: { value: -9 }, uHurt: { value: 0 }, uRimK: { value: 1 }, uVs: { value: .13 }, uK: { value: new Float32Array(12).fill(1) }, uGlow: { value: new T.Color('#ffb02e') }, uRim: { value: new T.Color('#88bbff') },
-    uVeil: { value: 1 }, uRay: { value: 0 }, uHeart: { value: new T.Vector3() }, uBulge: { value: 0 }, uWave: { value: 0 }, uPool: { value: 0 }, uHalo: { value: 0 }, uRageK: { value: 0 } }, K = u.uK.value, heart = u.uHeart.value;
+  const u = { uBreak: { value: 0 }, uCrack: { value: .04 }, uDmg: { value: 0 }, uBlaze: { value: 0 }, uMelt: { value: -9 }, uHurt: { value: 0 }, uRimK: { value: 1 }, uVs: { value: .13 }, uK: { value: new Float32Array(12).fill(1) }, uGlow: { value: new T.Color('#ffb02e') }, uRim: { value: new T.Color('#88bbff') },
+    uVeil: { value: 1 }, uRay: { value: 0 }, uHeart: { value: new T.Vector3() }, uBulge: { value: 0 }, uWave: { value: 0 }, uWaveK: { value: 1 }, uPool: { value: 0 }, uHalo: { value: 0 }, uRageK: { value: 0 } }, K = u.uK.value, heart = u.uHeart.value;
   const seedling = () => { const s = new Sculpt(1); s.bone('root', null, 0, 0, 0).on('root').box(.1, .1, .1, { c: '#000000' }, 0, 0, 0).veil(new T.PlaneGeometry(.1, .1), { c: '#000000' }); return s.build(4); };
   const nil = seedling(), { mat, depth } = bodyMaterial(u), bones = Array.from({ length: NB }, () => new T.Bone()), inv = bones.map(() => new T.Matrix4()), skel = new T.Skeleton(bones, inv), rig = new T.Object3D(); skel.computeBoneTexture();
   const skinned = (g, m) => { const o = new T.SkinnedMesh(g, m); o.bindMode = 'detached'; o.bind(skel, new T.Matrix4()); o.frustumCulled = false; o.boundingSphere = new T.Sphere(new T.Vector3(HOME.x, 4, HOME.z), 9); o.matrixAutoUpdate = false; o.visible = false; scene.add(o); return o; };
@@ -25,8 +26,10 @@ export function createBosses(scene) {
 
   // ---------- the cast ----------
   const cache = new Map(); let id = -1, cast = null, soak = 0, q = 'high', calm = 1;
+  // bones by name for the poses: armL is b.armL and b.L.arm, neck2 is b.neck[2], leg1L0 is b.L.leg[1][0], t13 is b.t[1][3]: nobody has to build a name during a frame
+  function names(c) { const h = { L: {}, R: {} }; for (const b of c.bones) { const o = bones[c.idx[b.name]], m = /^([a-z]+?)(\d*)([LR]?)(\d*)$/.exec(b.name); h[b.name] = o; if (!m) continue; const t = m[3] ? h[m[3]] : h, [, n, i, S, j] = m; if (S && i && !j) t[n + i] = o; else if (S && i) ((t[n] ||= [])[i] ||= [])[j] = o; else if (S && j) (t[n] ||= [])[j] = o; else if (S) t[n] = o; else if (n === 't' && i.length === 2) ((t.t ||= [])[i[0]] ||= [])[i[1]] = o; else if (i) (t[n] ||= [])[+i] = o; } return h; }
   function make(i) {
-    let c = cache.get(i); if (c) return c; const B = BOSSES[i], D = BODIES[i], s = new Sculpt(77 + i * 131); D.make(s, { rock: B.rock, dark: B.dark, glow: B.glow }); c = Object.assign(s.build(D.cells || 90), { def: D, glow: new T.Color(D.glow || B.glow), rim: new T.Color(D.rim || '#88bbff'), h: {} }); for (const b of c.bones) c.h[b.name] = bones[c.idx[b.name]];
+    let c = cache.get(i); if (c) return c; const B = BOSSES[i], D = BODIES[i], s = new Sculpt(77 + i * 131); D.make(s, { rock: B.rock, dark: B.dark, glow: B.glow }); c = s.build(D.cells || 60); Object.assign(c, { def: D, glow: new T.Color(D.glow || B.glow), rim: new T.Color(D.rim || '#88bbff'), h: names(c) });
     for (const [k, o] of cache) if (k !== id && k !== i) { o.body.dispose(); o.veil?.dispose(); cache.delete(k); } cache.set(i, c); return c;
   }
   function use(i) {
@@ -41,7 +44,7 @@ export function createBosses(scene) {
   const P = new Float32Array(POOL * 16), D = sp.data; let head = 0, alive = 0, lim = POOL; const col = new T.Color(), pal = new Map(), tint = (c) => { let o = pal.get(c); if (!o) pal.set(c, o = new T.Color(c)); return o; }, rnd = (a, b) => a + (b - a) * Math.random();
   function emit(x, y, z, vx, vy, vz, life, s0, s1, c, kind = 0, k = 1, g = 0, drag = 0) { const o = head * 16; head = (head + 1) % lim; P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = vx; P[o + 4] = vy; P[o + 5] = vz; P[o + 6] = P[o + 7] = life; P[o + 8] = s0; P[o + 9] = s1; P[o + 10] = c.r * k; P[o + 11] = c.g * k; P[o + 12] = c.b * k; P[o + 13] = kind; P[o + 14] = g; P[o + 15] = drag; alive = Math.max(alive, life); }
   function sparks(dt, dim) {
-    let n = 0; const L = cast.spots; for (let i = 0; i < L.length && n < SPOTS; i++) { const s = L[i], k = K[s.ch] * dim; if (k < .02) continue; at(s, v); const o = n++ * 12, z = s.size * (.72 + .28 * Math.min(2.2, k)); D[o] = v.x; D[o + 1] = v.y; D[o + 2] = v.z; D[o + 3] = z; D[o + 4] = s.c.r; D[o + 5] = s.c.g; D[o + 6] = s.c.b; D[o + 7] = Math.min(1, .5 * k); D[o + 8] = s.kind; D[o + 9] = s.kind === 1 ? .2 : 0; D[o + 10] = 0; D[o + 11] = s.size * .45; }
+    let n = 0; const L = cast.spots; for (let i = 0; i < L.length && n < SPOTS; i++) { const s = L[i], k = K[s.ch] * dim; if (k < .02) continue; at(s, v); const o = n++ * 12, z = s.size * (.72 + .28 * Math.min(2.2, k)); D[o] = v.x; D[o + 1] = v.y; D[o + 2] = v.z; D[o + 3] = z; D[o + 4] = s.c.r; D[o + 5] = s.c.g; D[o + 6] = s.c.b; D[o + 7] = Math.min(1, (s.ch === 1 || s.ch === 2 ? .3 : .45) * k); D[o + 8] = s.kind; D[o + 9] = s.kind === 1 ? .2 : 0; D[o + 10] = 0; D[o + 11] = s.size * .45; }
     if (alive > 0) { alive -= dt; for (let i = 0; i < lim; i++) { const p = i * 16; if (!(P[p + 6] > 0)) continue; P[p + 6] -= dt; const l = P[p + 6]; if (l <= 0) continue; const f = Math.exp(-P[p + 15] * dt); P[p + 3] *= f; P[p + 5] *= f; P[p + 4] = P[p + 4] * f - P[p + 14] * dt; P[p] += P[p + 3] * dt; P[p + 1] += P[p + 4] * dt; P[p + 2] += P[p + 5] * dt; const e = 1 - l / P[p + 7], o = n++ * 12, kd = P[p + 13]; D[o] = P[p]; D[o + 1] = P[p + 1]; D[o + 2] = P[p + 2]; D[o + 3] = lerp(P[p + 8], P[p + 9], 1 - (1 - e) * (1 - e)); D[o + 4] = P[p + 10]; D[o + 5] = P[p + 11]; D[o + 6] = P[p + 12]; D[o + 7] = kd === 3 ? .7 * Math.min(1, e * 6) * (1 - e) : Math.min(1, 1.6 * (1 - e)); D[o + 8] = kd; D[o + 9] = i * 1.7 + (kd === 5 ? e * 9 : kd === 3 ? e : 0); D[o + 10] = 0; D[o + 11] = .3; } }
     sp.quad.instanceCount = n; sp.mesh.visible = n > 0; if (n) { sp.buf.clearUpdateRanges(); sp.buf.addUpdateRange(0, n * 12); sp.buf.needsUpdate = true; }
   }
@@ -53,11 +56,11 @@ export function createBosses(scene) {
   function cue(c) {
     const p = cast.pts, G = cast.glow, W = tint('#fff4dc');
     if (c === 'throwR' || c === 'throwL') { const h = c === 'throwR' ? p.handR : p.handL; if (!h) return; at(h, v); burst(v.x, v.y, v.z, 5, G, .8); aim(v, 21, 3, w); for (let i = 0; i < 6; i++) emit(v.x, v.y, v.z, w.x * (1 - i * .05), w.y * (1 - i * .05) + i * .1, w.z * (1 - i * .05), .55 + i * .03, .62 - i * .08, .1, i ? G : W, 2, 1.3, 5); }
-    else if (c === 'slam') { for (const h of [p.handL, p.handR]) if (h) { at(h, v); burst(v.x, .6, v.z, 7, G, 1.1); dust(v.x, .5, v.z, 3, U.uRockC.value, 1.2, .7); } wave = .0001; splash(8, .75); }
+    else if (c === 'slam') { for (const h of [p.handL, p.handR]) if (h) { at(h, v); burst(v.x, .6, v.z, 7, G, 1.1); dust(v.x, .5, v.z, 3, U.uRockC.value, 1.2, .7); } if (st === 2) u.uWaveK.value = .4; wave = .0001; splash(8, .75); }
     else if (c === 'sky') { for (const h of [p.handL, p.handR]) if (h) { at(h, v); burst(v.x, v.y, v.z, 2, G, .7); for (let i = 0; i < 4; i++) emit(v.x, v.y, v.z, rnd(-1.5, 1.5), rnd(13, 20), rnd(-1, 3), rnd(.5, .8), .42, .12, i & 1 ? G : W, 2, 1.3); } }
     else if (c === 'bolt') { const h = p.handR || p.horn; at(h, v); emit(v.x, v.y, v.z, 0, 0, 0, .3, 2.6, 3.4, W, 1, 1.3); emit(v.x, v.y, v.z, 0, 0, 0, .3, 1, 3.4, G, 4, 1); for (let i = 0; i < 7; i++) emit(v.x, v.y, v.z, rnd(-8, 8), rnd(-3, 9), rnd(-4, 8), rnd(.2, .45), .3, .05, G, 5, 1.5); }
     else if (c === 'wisp') { for (let i = 0; i < 7 * few(); i++) { const g = rnd(0, 6.283), r = rnd(2, 5); emit(HOME.x + Math.cos(g) * r, rnd(.3, 2), HOME.z + Math.sin(g) * r * .5 + 1, -Math.sin(g) * 3.5, rnd(2.5, 5), Math.cos(g) * 1.5, rnd(.9, 1.4), .5, 1.2, G, 0, 1.2); } }
-    else if (c === 'surge') { wave = .0001; splash(12, 1); }
+    else if (c === 'surge') { u.uWaveK.value = .7; wave = .0001; splash(12, 1); }
     else if (c === 'burst') { at(p.heart, v); burst(v.x, v.y, v.z + .4, 6, G, 1.1); }
     else if (c === 'roar') { at(p.mouth || p.heart, v); emit(v.x, v.y, v.z + .5, 0, 0, 1, .5, .8, 6.5, G, 4, .8); emit(v.x, v.y, v.z + .5, 0, 0, 1, .7, .4, 9, W, 4, .4); shakeT = .5; }
   }
@@ -73,7 +76,7 @@ export function createBosses(scene) {
   const api = {
     HOME, heart, attach(vw, heightAt) { view = vw; vw.boss.x = HOME.x; vw.boss.z = HOME.z; vw.boss.y = 4; },
     prepare(i) { i = ((i % 10) + 10) % 10; if (!st) { use(i); } else make(i); }, setCalm(b) { calm = b ? .35 : 1; },
-    // where loads should hit, before the fight as well
+    // world height of the heart at rest (it breathes by about .1; the live place is `heart`)
     heartOf(i) { return BODIES[((i % 10) + 10) % 10].heart; },
     setQuality(n) { q = n; lim = n === 'low' ? 40 : POOL; head = 0; P.fill(0); }, setTheme() {},
     warm(on) { if (on) { if (!cast) { u.uK.value.fill(1); } for (const m of all) m.visible = true; sp.quad.instanceCount = 1; sp.data[3] = .01; pool.position.y = -30; pool.updateMatrix(); u.uPool.value = u.uHalo.value = .001; } else { pool.position.y = 0; pool.updateMatrix(); if (!st) quiet(); } },
@@ -104,30 +107,30 @@ export function createBosses(scene) {
       let y = 0, melt = -9, blaze = 0, ray = 0, bulge = 0, eye = 1 + a.rage * .5 + a.charge * .5, halo = 1, dim = 1; if (wave > 0) wave += dt; u.uPool.value = 1; const H = D.h || 9;
       if (st === 1) {
         const c = age, e = clamp((c - .45) / .8), f = 1 - (1 - e) ** 3; y = -(H + 1.4) * (1 - f) + Math.sin(clamp((c - .45) / 1.05) * Math.PI) * 1.5; melt = lerp(H + 3, -2.2, ss(.85, 2.5, c)); bulge = ss(0, .42, c) * (1 - ss(.5, .85, c)); halo = ss(.3, 1.4, c); eye = c < 1.25 ? 0 : 1 + 1.8 * (1 - ss(1.3, 2.3, c)); u.uPool.value = ss(0, .3, c); ray = ss(1.55, 1.8, c) * (1 - ss(1.9, 2.5, c)) * .75;
-        if (c - dt < .5 && c >= .5) { wave = .0001; splash(34, 1.25); } if (c > .5 && c < 1.3 && (puff -= dt) < 0) { puff = .07; splash(3, 1); } if (c < .42 && (puff -= dt) < 0) { puff = .06; splash(2, .5); }
+        if (c - dt < .5 && c >= .5) { u.uWaveK.value = 1; wave = .0001; splash(34, 1.25); } if (c > .5 && c < 1.3 && (puff -= dt) < 0) { puff = .07; splash(3, 1); } if (c < .42 && (puff -= dt) < 0) { puff = .06; splash(2, .5); }
       } else if (st === 3) {
-        const c = age; blaze = ss(.1, BREAK, c) * .17 + (c > BREAK ? .06 : 0); ray = ss(.3, BREAK, c) * (1 - ss(BREAK + .05, BREAK + .55, c)); u.uBreak.value = Math.max(0, c - BREAK); y = .5 * ss(.5, BREAK, c); eye = 1 + 2 * ss(.4, BREAK, c); halo = 1 - ss(BREAK + .3, 2.3, c); dim = c > BREAK ? 0 : 1; u.uPool.value = 1 - ss(1.9, FALL, c); a.fall = c;
+        const c = age; blaze = ss(.1, BREAK, c) * .17 * (1 - .8 * ss(BREAK + .1, BREAK + .9, c)); ray = ss(.3, BREAK, c) * (1 - ss(BREAK + .05, BREAK + .55, c)); u.uBreak.value = Math.max(0, c - BREAK); y = .5 * ss(.5, BREAK, c); eye = 1 + 2 * ss(.4, BREAK, c); halo = 1 - ss(BREAK + .3, 2.3, c); dim = c > BREAK ? 0 : 1; u.uPool.value = 1 - ss(1.9, FALL, c); a.fall = c;
         if (c < BREAK && (puff -= dt) < 0) { puff = .09; v.set(HOME.x + rnd(-2.4, 2.4), rnd(1.5, 7), HOME.z + 1.6); burst(v.x, v.y, v.z, 4, cast.glow, .7, 5); }
-        if (c - dt < BREAK && c >= BREAK) { body.castShadow = false; const W = tint('#fff6e0'); emit(heart.x, heart.y, heart.z, 0, 0, 0, .55, 3, 13, W, 0, 1.6); emit(heart.x, heart.y, heart.z, 0, 0, 0, .7, 1, 13, cast.glow, 4, 1.4); emit(heart.x, heart.y, heart.z, 0, 0, 0, .5, 5, 9, W, 1, 1.5); burst(heart.x, heart.y, heart.z, 26, cast.glow, 1.7, 5); splash(16, 1); wave = .0001; }
+        if (c - dt < BREAK && c >= BREAK) { body.castShadow = false; const W = tint('#fff6e0'); emit(heart.x, heart.y, heart.z, 0, 0, 0, .55, 3, 13, W, 0, 1.6); emit(heart.x, heart.y, heart.z, 0, 0, 0, .7, 1, 13, cast.glow, 4, 1.4); emit(heart.x, heart.y, heart.z, 0, 0, 0, .5, 5, 9, W, 1, 1.5); burst(heart.x, heart.y, heart.z, 26, cast.glow, 1.7, 5); splash(16, 1); u.uWaveK.value = 1; wave = .0001; }
         if (c > FALL) { st = 5; quiet(); return; }
       } else if (st === 4) { const e = age / SINK; if (e >= 1) { st = 0; quiet(); return; } y = -(H + 1) * e * e; halo = 1 - e; u.uPool.value = 1 - e; }
       if (st === 2 || st === 1 && age > 2.2) { if (a.rage > .5 && (puff -= dt) < 0) { puff = .16; emit(HOME.x + rnd(-2.6, 2.6), rnd(3, 6), HOME.z + rnd(0, 1.5), rnd(-.4, .4), rnd(2, 4), rnd(0, .8), rnd(.8, 1.3), .2, .04, cast.glow, 2, 1.2); } }
 
       // look toward the scoop
       const S = U.uScoop.value, ry = D.ry ?? .2; a.lx = damp(a.lx, clamp(Math.atan2(S.x - HOME.x, S.y - HOME.z + 4) - ry, -.7, .7) * (st === 2 ? 1 : .2), 4, dt); a.ly = damp(a.ly, st === 2 ? .1 : -.15, 4, dt); a.roll = damp(a.roll, 0, 6, dt); shakeT = Math.max(0, shakeT - dt);
-      const j = a.shake * .055; rig.position.set(HOME.x + Math.sin(t * 57) * j, HOME.y + y, HOME.z + Math.sin(t * 43 + 1) * j - a.rec * .7); rig.rotation.set(-a.rec * .34 - (D.tilt ?? .06), ry + Math.sin(t * 49) * j * .3, a.roll * a.rec * .28, 'YXZ');
+      const j = a.shake * .055; rig.position.set(HOME.x + Math.sin(t * 57) * j, HOME.y + y, HOME.z + Math.sin(t * 43 + 1) * j - a.rec * .7); rig.scale.setScalar(D.k || 1); rig.rotation.set(-a.rec * .34 - (D.tilt ?? .06), ry + Math.sin(t * 49) * j * .3, a.roll * a.rec * .28, 'YXZ');
 
       // light channels
       const beat = Math.max(0, Math.sin(mv * 3.6)) ** 6 + .6 * Math.max(0, Math.sin(mv * 3.6 - .9)) ** 8; a.heart = beat; K[1] = eye * (st === 3 ? 1 : .95 + .05 * Math.sin(mv * 9)); K[2] = (.8 + .45 * beat + a.rage * .3 + B.hurt * 1.6 + a.charge * .25) * (st === 1 ? ss(1.2, 1.8, age) + .1 : 1) + blaze * 6; K[3] = .35 + .9 * a.mouth + a.charge * .5; K[4] = .22 + a.charge * 1.5 + a.rage * .2; K[5] = K[6] = 1; K[7] = 1 + a.rage * .35 + a.charge * .3; K[8] = 1; K[9] = 1 + a.charge * .4 + a.rage * .25; K[10] = .75 + .35 * Math.sin(mv * 2.4) + a.charge * .5;
-      u.uCrack.value = .05 + (1 - B.hp) * .07 + a.rage * .05 + a.charge * .02; u.uBlaze.value = blaze; u.uMelt.value = Math.max(melt, -2.2) + U.uLavaY.value; u.uHurt.value = B.hurt * .8 * lerp(.5, 1, calm) + (st === 3 ? ss(.75, BREAK, age) * 1.1 * (1 - ss(BREAK, BREAK + .5, age)) : 0); u.uRay.value = ray; u.uBulge.value = bulge; u.uWave.value = wave > 2.5 ? (wave = 0) : wave; u.uHalo.value = halo * (cast.def.halo ?? 1); u.uRageK.value = a.rage; u.uVeil.value = st === 3 ? 1 - ss(BREAK - .05, BREAK + .2, age) : st === 1 ? ss(.5, 1.6, age) : 1; u.uRimK.value = 1 + a.rage * .2;
+      u.uCrack.value = .055 + (1 - B.hp) * .06 + a.rage * (.07 + .025 * Math.sin(mv * 5)) + a.charge * .03; u.uDmg.value = (1 - B.hp) * .32 + a.rage * .2; u.uBlaze.value = blaze; u.uMelt.value = Math.max(melt, -2.2) + U.uLavaY.value; u.uHurt.value = B.hurt * .8 * lerp(.5, 1, calm) + (st === 3 ? ss(.75, BREAK, age) * 1.1 * (1 - ss(BREAK, BREAK + .5, age)) : 0); u.uRay.value = ray; u.uBulge.value = bulge; u.uWave.value = wave > 2.5 ? (wave = 0) : wave; u.uHalo.value = halo * (cast.def.halo ?? 1); u.uRageK.value = a.rage; u.uVeil.value = st === 3 ? 1 - ss(BREAK - .05, BREAK + .2, age) : st === 1 ? ss(.5, 1.6, age) : 1; u.uRimK.value = 1 + a.rage * .2;
       rest(); D.pose(cast.h, a, K); rig.updateMatrixWorld(true); at(cast.pts.heart, heart); B.x = HOME.x; B.z = HOME.z; B.y = heart.y;
       rays.visible = ray > .01; halo_(q); veil.visible = !!cast.veil && u.uVeil.value > .01; body.visible = !(st === 3 && u.uBreak.value > 1.75); sparks(dt, dim); if (D.live && st < 3 && st > 0) D.live(emit, cast, a, K, at, rnd, st === 2 || age > 1.3);
     },
   };
   const halo_ = (n) => { halo.visible = n !== 'low' && u.uHalo.value > .01; };
   let bk = 0; function puffing(dt, B) {
-    const kind = cast.def.breath || (B.move in BREATH ? B.move : null); if (!kind || !cast.pts.mouth) return; const c = BREATH[kind]; bk -= dt; if (bk > 0) return; bk = q === 'low' ? .05 : .024; at(cast.pts.mouth, v); aim(v, kind === 'gas' ? 9 : 14, 1.2, w);
-    for (let i = 0; i < 2; i++) emit(v.x, v.y, v.z, w.x + rnd(-1.6, 1.6), w.y + rnd(-.9, .9), w.z + rnd(-1, 1), rnd(.6, .85), .3, kind === 'gas' ? 1.9 : 1.35, tint(c[i]), i || kind === 'gas' ? 3 : 0, i ? 1 : 1.2, 0, .6);
+    const kind = cast.def.breath || (B.move in BREATH ? B.move : null); if (!kind || !cast.pts.mouth) return; const c = BREATH[kind]; bk -= dt; if (bk > 0) return; bk = q === 'low' ? .05 : .024; at(cast.pts.mouth, v); aim(v, c[2], 1.2, w); const sp1 = .09 * c[2];
+    emit(v.x, v.y, v.z, w.x + rnd(-.5, .5), w.y + rnd(-.4, .4), w.z, rnd(.4, .6), .5, 1.15, tint(c[0]), 2, 1.3, 0, .4); for (let i = 0; i < 2; i++) emit(v.x, v.y, v.z, w.x + rnd(-sp1, sp1), w.y + rnd(-.8, .8), w.z + rnd(-1, 1), rnd(.6, .85), .4, c[3], tint(c[1]), i ? 3 : c[4], i ? 1 : 1.5, kind === 'fire' ? -2 : 0, .6);
   }
   return api;
 }

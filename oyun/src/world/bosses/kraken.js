@@ -10,7 +10,7 @@ const ARMS = [ // name, points on the right side; mirrored for the left. a = the
   ['d', [[.6, 1.7, 1.5], [1.1, .7, 2.8], [1.9, .55, 3.9], [2.6, 1.2, 4.3]], .5],
 ];
 export const kraken = {
-  h: 9.4, ry: .2, heart: 3.75, rim: '#9affea', rimK: .9, glow: '#3affd8', cells: 110, tilt: .1, talk: ['laugh', 'beckon', 'roar'],
+  h: 9.4, ry: .2, heart: 4.0, rim: '#9affea', rimK: .9, glow: '#3affd8', tilt: .1, talk: ['laugh', 'beckon', 'roar'],
   make(s, C) {
     const B = { c: '#3a9ec8', g: '#1b2f7a', r: .32, m: .05 }, U1 = { c: '#ff9ab4', g: '#2f7fc0', r: .42 }, SP = { c: '#8a5ae0', g: '#4a2fa0', r: .4 }, SU = { c: '#d8fff4', g: '#3affd8', e: 1.1, r: .35, id: ID.pulse }, S2 = { c: '#ffd0dc', g: '#ff7a9c', r: .45 }, EY = { c: '#f2ffc8', g: '#5affd0', e: 2.4, id: ID.eye }, H = { c: '#eafff8', g: '#3affd8', e: 2.6, id: ID.heart, r: .15 }, WD = { c: '#a8683c', g: '#5a3020', r: .85 }, W2 = { c: '#7c4628', g: '#40201a', r: .9 }, IR = { c: '#8a94b4', g: '#3e4666', r: .4, m: .6 }, GO = { c: '#ffd24a', g: '#e08a14', r: .32, m: .35 }, TO = { c: '#fff2dc', g: '#e0b090', r: .5 }, CO = { c: '#ff6a5a', g: '#c02a5a', r: .5 }, r = s.r;
     s.bone('hip', null, 0, 1.4, 0).bone('head', 'hip', 0, 3.2, 0).bone('bulb', 'head', 0, 5.8, -.4).bone('eyes', 'head', 0, 5.35, 1.9).bone('lidL', 'head', -1.15, 5.85, 1.7).bone('lidR', 'head', 1.15, 5.85, 1.7).bone('jaw', 'head', 0, 3.3, 1.2).bone('heart', 'head', 0, 3.75, 1.6).bone('ship', 'bulb', .1, 7.7, -.6).bone('flag', 'ship', .5, 9.2, -.7).bone('finL', 'bulb', -1.7, 6.6, -.5).bone('finR', 'bulb', 1.7, 6.6, -.5);
@@ -41,14 +41,15 @@ export const kraken = {
   pose(b, a) {
     const t = a.t; mov(b.hip, Math.sin(t * .5) * .16, a.br * .1 - a.duck * .6); rot(b.hip, a.lean * .1, a.twist * .16, Math.sin(t * .5) * .03); rot(b.head, a.lean * .24 + a.nod * .16 - .02, a.lx * .35 + a.twist * .25, Math.sin(t * .7) * .04 + a.roll * .1); const sq = 1 + a.br * .025 + a.charge * .06; b.bulb.scale.set(sq, 1 + a.br * .015 - a.charge * .04, sq); rot(b.bulb, a.nod * .25 - a.lean * .12, 0, Math.sin(t * .9) * .05);
     b.eyes.scale.set(1, .4 + .6 * a.blink, 1); b.eyes.position.x += a.lx * .16; const cl = (1 - a.blink) * .9 + a.rage * .22 + a.charge * .12 - a.hurt * .5; rot(b.lidL, .1 + cl * .8, 0, -.1 - a.rage * .22); rot(b.lidR, .1 + cl * .8, 0, .1 + a.rage * .22); rot(b.jaw, a.mouth * .5); b.jaw.position.y -= a.mouth * .22; const h = 1 + a.heart * .1; b.heart.scale.set(h, h, h); b.heart.position.y += Math.sin(t * 2) * .03; rot(b.ship, Math.sin(t * 1.1) * .06, 0, Math.sin(t * .8) * .07 + a.roll * .15); rot(b.flag, 0, Math.sin(t * 3) * .2, Math.sin(t * 2.6) * .08);
-    for (const [n, S] of N2) {
-      const u = S < 0 ? a.uL : a.uR, f = S < 0 ? a.fL : a.fR, o = S < 0 ? a.oL : a.oR; rot(b['fin' + n], 0, S * (Math.sin(t * 2) * .16 - a.charge * .2), S * a.charge * .2); const sp = 1.5 + a.rage * .5;
-      for (let i = 0; i < 7; i++) { const w = Math.sin(t * sp - i * .75 + S); rot(b['a' + n + i], f * (i === 1 ? .5 : i === 2 ? .62 : i > 2 ? .28 : .1) - u * .04, S * f * (i < 3 ? -.12 : 0), S * (w * (.03 + i * .022) + u * [.12, .22, .1, -.12, -.25, -.1, 0][i] + o * [.05, -.12, -.2, -.16, .1, .3, .3][i] - f * [0, -.05, .1, .2, .1, -.1, -.2][i])); }
-      for (let i = 0; i < 6; i++) { const w = Math.sin(t * sp * .8 - i * .8 + 2 + S); if (i < 6) rot(b['b' + n + i], -u * (i < 2 ? .22 : .08) - w * .03, S * (w * .07 + a.duck * .05 * i), S * (w * (.03 + i * .03) + u * (i < 3 ? .16 : -.12) + a.charge * (i > 2 ? .15 : 0))); }
-      for (let i = 0; i < 6; i++) { const w = Math.sin(t * sp * .9 - i * .7 + 4 * S); rot(b['c' + n + i], a.charge * .06 * i + f * .1, 0, S * (w * (.025 + i * .035) + o * .1 * (i < 3 ? 1 : -1.4) - a.charge * (i > 3 ? .2 : 0))); }
-      for (let i = 0; i < 4; i++) { const w = Math.sin(t * sp * 1.1 - i * .9 + S * 1.7); rot(b['d' + n + i], -.05 * a.charge * i + w * .06, S * w * .16, 0); }
+    for (let q = 0; q < 2; q++) { const S = q ? 1 : -1, n = q ? b.R : b.L;
+      const u = S < 0 ? a.uL : a.uR, f = S < 0 ? a.fL : a.fR, o = S < 0 ? a.oL : a.oR; rot(n.fin, 0, S * (Math.sin(t * 2) * .16 - a.charge * .2), S * a.charge * .2); const sp = 1.5 + a.rage * .5;
+      for (let i = 0; i < 7; i++) { const w = Math.sin(t * sp - i * .75 + S); rot(n.a[i], f * (i === 1 ? .5 : i === 2 ? .62 : i > 2 ? .28 : .1) - u * .04, S * f * (i < 3 ? -.12 : 0), S * (w * (.03 + i * .022) + u * W0[i] + o * W1[i] - f * W2[i])); }
+      for (let i = 0; i < 6; i++) { const w = Math.sin(t * sp * .8 - i * .8 + 2 + S); if (i < 6) rot(n.b[i], -u * (i < 2 ? .22 : .08) - w * .03, S * (w * .07 + a.duck * .05 * i), S * (w * (.03 + i * .03) + u * (i < 3 ? .16 : -.12) + a.charge * (i > 2 ? .15 : 0))); }
+      for (let i = 0; i < 6; i++) { const w = Math.sin(t * sp * .9 - i * .7 + 4 * S); rot(n.c[i], a.charge * .06 * i + f * .1, 0, S * (w * (.025 + i * .035) + o * .1 * (i < 3 ? 1 : -1.4) - a.charge * (i > 3 ? .2 : 0))); }
+      for (let i = 0; i < 4; i++) { const w = Math.sin(t * sp * 1.1 - i * .9 + S * 1.7); rot(n.d[i], -.05 * a.charge * i + w * .06, S * w * .16, 0); }
     }
   },
   live(emit, c, a, K, at, rnd, on) { if (on && Math.random() < a.dt * 7) { const S = Math.random() < .5 ? -1 : 1; emit(-2.2 + S * rnd(.6, 5.4), rnd(.3, 1), -7.8 + rnd(0, 3), rnd(-.2, .2), rnd(1.2, 2.4), 0, rnd(1, 1.8), .1, .2, AQUA, 4, .9); } },
 };
 const N2 = [['L', -1], ['R', 1]], AQUA = new T.Color('#6affe8');
+const W0 = [.12, .22, .1, -.12, -.25, -.1, 0], W1 = [.05, -.12, -.2, -.16, .1, .3, .3], W2 = [0, -.05, .1, .2, .1, -.1, -.2];
