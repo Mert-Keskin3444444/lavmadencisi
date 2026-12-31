@@ -213,7 +213,10 @@ async function main() {
   };
   if (playing) game.start();
   else if (back) { game.start(); arrive(); }
-  else ui.start(() => { audio.unlock(); game.start(); tellNews(); });
+  else {
+    const go = () => { audio.unlock(); game.start(); tellNews(); };
+    if (/[?&]basla\b/.test(location.search)) go(); else ui.start(go); // ?basla: Play was already pressed on the site, a second Play only loses people
+  }
   if (!/[?&]manual\b/.test(location.search)) requestAnimationFrame(loop);
   // the shaders of the lowest tier are compiled in the background, so a later drop never hitches
   if (auto && tier !== 'low') setTimeout(() => world.prepare('low'), 2500);

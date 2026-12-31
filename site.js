@@ -45,7 +45,7 @@
   function oyna() {
     if (!cerceve) {
       cerceve = document.createElement('iframe');
-      cerceve.src = 'oyun/index.html';
+      cerceve.src = 'oyun/index.html?basla'; // oyunun kendi açılış ekranı ikinci bir Oyna sormasın
       cerceve.title = d('Lav Madencisi 3D', 'Lava Miner 3D');
       cerceve.allow = 'autoplay; fullscreen';
       cerceve.addEventListener('load', () => cerceve.contentWindow?.focus());

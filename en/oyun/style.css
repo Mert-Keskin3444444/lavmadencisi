@@ -199,7 +199,7 @@ canvas { display: block; }
 .tut-p { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; } .tut-p.on { opacity: 1; }
 .tp-in { position: absolute; animation: nudge .55s ease-in-out infinite alternate; } .tp-in .i { font-size: 3.4em; color: #ffe27a; }
 .i-ptr .tp-in { right: 0; top: -2em; } .i-ptr .i { font-size: 4em; }
-.p-press .tp-in { animation-name: press; } .p-scoop .tp-in { animation-name: roam; animation-duration: .9s; }
+.p-press .tp-in, .p-pile .tp-in { animation-name: press; } .p-scoop .tp-in { animation-name: roam; animation-duration: .9s; }
 
 /* ---------- title ---------- */
 .title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(3.2vh + var(--st)) 1em calc(6vh + var(--sb)); pointer-events: auto; }
@@ -265,7 +265,7 @@ canvas { display: block; }
   .lm { --pad: 9px; font-size: clamp(12.5px, 3.55vw, 16px); }
   .lm .money { min-width: 11.5em; padding: .35em 1em .4em .6em; } .m-ic { font-size: 2.35em; } .m-n { font-size: 2em; }
   .tl { gap: .55em; right: calc(4.2em + var(--sr)); } .chips { position: absolute; left: 13.2em; top: 0; flex-direction: column; } .chip.ess .c-l { display: none; } .lm .chip { padding-block: .28em; } .chip.mut .c-l { display: none; } .chip.mut .i { font-size: 1.4em; } .lm .chip.mut { padding-right: .5em; }
-  .combo { position: absolute; top: 12.2em; } .cb-n { font-size: 3.4em; }
+  .combo { position: absolute; top: 14em; } .cb-n { font-size: 3.4em; }
   .wide { } .tr .wide { display: none; }
   .tc { width: auto; left: calc(var(--pad) + var(--sl)); right: calc(var(--pad) + var(--sr)); top: calc(4.6em + var(--pad) + var(--st)); transform: none; } .titled .tc, .cine .tc { transform: translateY(-70%); }
   .layer { padding: .4em .95em .7em; } .anger { width: 92%; }
@@ -392,3 +392,7 @@ canvas { display: block; }
 .rls { display: flex; flex-wrap: wrap; gap: .3em; margin-top: .25em; } .rl { padding: .12em .55em .08em; border-radius: .5em; font-size: .86em; font-weight: 700; color: hsl(var(--h) 95% 85%); background: hsl(var(--h) 60% 27%); }
 @media (max-width: 700px) { .in-on .toasts { opacity: 0; } .intro { top: calc(15.4em + var(--st)); } .evt { font-size: .98em; } .ev .toasts { margin-top: 3em; } .ev.bst .toasts { margin-top: 5.7em; } .ev.dsc .toasts { margin-top: 7.8em; } .at-r ul { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 480px) and (min-width: 560px) { .lm .layer { padding: .25em .9em .22em; } .ly-g { margin-top: .16em; font-size: .88em; } .evt { margin-top: .3em; padding: .12em .7em; font-size: .92em; } .intro { top: calc(7.6em + var(--st)); width: 32em; padding: .4em .9em .5em; font-size: .92em; } .in-h b { font-size: 1.5em; } .in-h { flex-direction: row; justify-content: center; align-items: baseline; gap: .8em; } .ev .intro, .ev .banner { margin-top: 1.7em; } }
+
+/* ---------- first game: parts of the screen that have not arrived yet (hud.js updParts) keep their place, unseen ---------- */
+.lm .soon { visibility: hidden; opacity: 0; pointer-events: none; }
+.card.soon { order: 1; }
