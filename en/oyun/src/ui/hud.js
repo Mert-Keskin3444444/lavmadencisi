@@ -43,7 +43,7 @@ export function createHud(ctx, parent, open) {
   const dl = mk('daily', 'Daily tasks', () => open.daily(), 'wide day'), dlN = el('b', 'dl-n'); dl.append(dlN);
   mk('trophy', 'Achievements', () => open.achievements(), 'wide');
   mk('stats', 'Statistics', () => open.stats(), 'wide');
-  mk('gear', 'Settings', () => open.settings(), 'wide');
+  mk('gear', 'Settings', () => open.settings(), 'wide').dataset.keep = 1;
   mk('pause', 'Pause', () => open.pause());
 
   // ---- bottom
@@ -124,6 +124,25 @@ export function createHud(ctx, parent, open) {
     return out;
   }
 
+  // A first game starts with an almost empty screen; every part arrives when it starts to matter. state.fresh is what a
+  // newcomer has earned in total, and -1 for everyone who has been below the first layer: they see it all.
+  const OPEN = { scoop: 1, crane: 30, armor: 75, robots: 110, refinery: 170 }, parts = [];
+  const part = (e, when) => parts.push({ e, when, on: null });
+  for (const id in cd) part(cd[id].b, (s, f) => (s.upgrades?.[id]?.level > 0 || (id === 'belt' ? s.upgrades?.robots?.level > 0 || f > 2500 : f >= OPEN[id])));
+  for (const id in sk) part(sk[id].b, (s, f) => (id === 'frost' ? f >= 200 || s.erupting : f === Infinity));
+  part(pres, (s, f) => f === Infinity);
+  part(mode, (s, f) => f >= 1200);
+  part(anger, (s, f) => f >= 45 || s.anger > 0.3);
+  for (const b of tr.querySelectorAll('.wide:not([data-keep])')) part(b, (s, f) => f >= 400);
+  function updParts(s) {
+    const f = s.fresh >= 0 ? s.fresh : Infinity;
+    for (const p of parts) {
+      const on = !!p.when(s, f); if (on === p.on) continue;
+      const first = p.on === null; p.on = on; cls(p.e, 'soon', !on);
+      if (on && !first && !ctx.reduced && s.phase === 'play') p.e.animate?.([{ transform: 'translateY(40%) scale(.6)', opacity: 0 }, { transform: 'translateY(-6%) scale(1.08)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' });
+    }
+  }
+
   let shown = null, moneyT = 0, lastMoney = 0, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
   const mutIc = mut.querySelector('.mu-ic'), mutL = mut.querySelector('.c-l');
 
@@ -141,6 +160,7 @@ export function createHud(ctx, parent, open) {
   }
 
   function updSlow(s) {
+    updParts(s);
     txt(dlN, s.daily.all ? '✓' : `${s.daily.done}/${s.daily.tasks.length}`); cls(dl, 'alldone', s.daily.all);
     txt(mS, s.moneyPerSec > 0 ? `+${fmt(s.moneyPerSec)} / s` : 'Dig and earn');
     const z = zeros(s.earned || 0); cls(money, 'z', z >= 6); txt(mZ, `${z} zeros`);

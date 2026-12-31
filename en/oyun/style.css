@@ -141,6 +141,9 @@ canvas { display: block; }
 .can .cd-glow { opacity: .55; } .lm .card:hover .cd-glow, .lm .prestige.ready:hover .cd-glow { opacity: 1; }
 .lm .card:active, .lm .prestige:active { transform: translateY(.18em); }
 .card kbd { position: absolute; right: .55em; top: .5em; min-width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: .42em; color: #d9bccb; background: rgba(12,3,12,.6); }
+/* ---------- first game: parts of the screen that have not arrived yet (hud.js updParts) keep their place, unseen ---------- */
+.lm .soon { visibility: hidden; opacity: 0; pointer-events: none; }
+.card.soon { order: 1; }
 .card.max .cost { background: linear-gradient(180deg, #5a4a86, #3a2c62); color: #e2d6ff; }
 .need { position: absolute; left: 50%; top: -1.5em; z-index: 2; transform: translateX(-50%); display: none; white-space: nowrap; font-weight: 800; padding: .3em .7em .22em; border-radius: .6em; background: #e2331f; color: #fff; box-shadow: 0 0 0 .16em #14060f; }
 .needed .need { display: block; } .urgent .need { animation: bob .7s ease-in-out infinite alternate; }
@@ -199,7 +202,7 @@ canvas { display: block; }
 .tut-p { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; } .tut-p.on { opacity: 1; }
 .tp-in { position: absolute; animation: nudge .55s ease-in-out infinite alternate; } .tp-in .i { font-size: 3.4em; color: #ffe27a; }
 .i-ptr .tp-in { right: 0; top: -2em; } .i-ptr .i { font-size: 4em; }
-.p-press .tp-in { animation-name: press; } .p-scoop .tp-in { animation-name: roam; animation-duration: .9s; }
+.p-press .tp-in, .p-pile .tp-in { animation-name: press; } .p-scoop .tp-in { animation-name: roam; animation-duration: .9s; }
 
 /* ---------- title ---------- */
 .title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(3.2vh + var(--st)) 1em calc(6vh + var(--sb)); pointer-events: auto; }
