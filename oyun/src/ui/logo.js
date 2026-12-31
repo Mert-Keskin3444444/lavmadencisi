@@ -60,18 +60,14 @@ ${face(top, 'url(#lgLava)', lavaCut)}
 </svg>`;
 }
 
-// "2.0" cut from the same stone, for the arrival shot and the badge on the title screen.
-const N = [
-  ['M4 30L26 3 56 -2 80 12 85 36 70 57 48 71 87 70 84 102 1 100 -1 74 40 47 49 35 41 26 31 28 25 42Z', '', 0],
-  ['M1 70L31 68 33 101 -1 102Z', '', 98],
-  ['M42 -2L70 5 86 28 87 66 72 93 45 102 17 95 1 71 -1 33 15 7Z', 'M43 25L32 34 31 64 42 75 54 66 55 35Z', 142],
-];
-export function twoSVG(id = 'n2') {
-  const g = (fn) => N.map(([d, h, x], i) => `<g transform="translate(${34 + x} 34) rotate(${[-3, 0, 3][i]} 42 50)">${fn(d, h, i)}</g>`).join('');
-  return `<svg class="two0" viewBox="0 0 298 176" aria-hidden="true"><defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd6"/><stop offset=".3" stop-color="#ffd640"/><stop offset=".62" stop-color="#ff8416"/><stop offset="1" stop-color="#e8281a"/></linearGradient>${N.map(([d, h], i) => `<clipPath id="${id}c${i}"><path d="${d}${h}" clip-rule="evenodd"/></clipPath>`).join('')}</defs>
-<g fill="#16060f" stroke="#16060f" stroke-width="30" stroke-linejoin="round">${g((d) => `<path d="${d}"/>`)}<g transform="translate(0 12)">${g((d) => `<path d="${d}"/>`)}</g></g>
-<g fill="#7d0f1c" stroke="#7d0f1c" stroke-width="13" stroke-linejoin="round" transform="translate(0 10)">${g((d, h) => `<path d="${d}${h}" fill-rule="evenodd"/>`)}</g>
-<g fill="#ffe98a" stroke="#ffe98a" stroke-width="9" stroke-linejoin="round">${g((d, h) => `<path d="${d}${h}" fill-rule="evenodd"/>`)}</g>
-${g((d, h, i) => `<path d="${d}${h}" fill="url(#${id}a)" fill-rule="evenodd"/><g clip-path="url(#${id}c${i})"><path d="M-10 -10H120V${26 + i * 5}L88 34 66 20 46 38 26 24 -10 42Z" fill="#fff" opacity=".42"/><path d="M-10 78L18 66 36 80 58 68 80 84 120 66V120H-10Z" fill="#b3101c" opacity=".5"/></g>`)}
+// The sign of the endless update, cut from the same stone: on the title screen and in the arrival shot.
+const EIGHT = 'M31 9L60 -3 90 7 115 33 140 7 170 -3 199 9 226 35 232 61 207 90 171 103 139 93 115 68 91 93 59 103 24 90 -1 62 4 33Z', EYES = 'M42 30L70 25 97 50 71 76 42 71 26 50ZM188 30L160 25 133 50 159 76 188 71 204 50Z';
+export function endlessSVG(id = 'n8') {
+  const g = (fill, more = '') => `<g transform="translate(34 34) rotate(-3 115 50)"><path d="${fill}" fill-rule="evenodd"/>${more}</g>`;
+  return `<svg class="two0" viewBox="0 0 298 176" aria-hidden="true"><defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd6"/><stop offset=".3" stop-color="#ffd640"/><stop offset=".62" stop-color="#ff8416"/><stop offset="1" stop-color="#e8281a"/></linearGradient><clipPath id="${id}c"><path d="${EIGHT}${EYES}" clip-rule="evenodd"/></clipPath></defs>
+<g fill="#16060f" stroke="#16060f" stroke-width="30" stroke-linejoin="round">${g(EIGHT)}<g transform="translate(0 12)">${g(EIGHT)}</g></g>
+<g fill="#7d0f1c" stroke="#7d0f1c" stroke-width="13" stroke-linejoin="round" transform="translate(0 10)">${g(EIGHT + EYES)}</g>
+<g fill="#ffe98a" stroke="#ffe98a" stroke-width="9" stroke-linejoin="round">${g(EIGHT + EYES)}</g>
+<g fill="url(#${id}a)">${g(EIGHT + EYES, `<g clip-path="url(#${id}c)"><path d="M-10 -10H245V30L214 38 188 22 160 40 132 26 108 42 84 24 58 38 30 24 -10 42Z" fill="#fff" opacity=".42"/><path d="M-10 78L18 66 40 82 66 68 92 86 116 64 140 84 168 68 196 84 245 64V120H-10Z" fill="#b3101c" opacity=".5"/></g>`)}</g>
 </svg>`;
 }

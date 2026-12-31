@@ -1,6 +1,6 @@
 import { el } from './dom.js';
 import { icon } from './icons.js';
-import { logoSVG, logoHeat, twoSVG } from './logo.js';
+import { logoSVG, logoHeat, endlessSVG } from './logo.js';
 import { portrait } from './portraits.js';
 import { layerAt } from '../config.js';
 import { VERSION, newsUnseen } from '../news.js';
@@ -15,7 +15,7 @@ export function createTitle(ctx, parent, open) {
     start(cb) {
       again = cb;
       const s = ctx.getState(), old = s.runs > 0 || s.runTime > 5 || s.money > 0;
-      box = el('div', 'title', `<div class="ti-shade"></div><div class="ti-em">${EMBERS}</div><div class="ti-logo"><span class="ti-halo"></span>${logoSVG()}${logoHeat()}<span class="ti-20">${twoSVG('n2t')}</span></div><div class="ti-b">${old ? `<div class="ti-now"><span>${portrait(s.form || 0, s.rank)}</span><p><small>${`Layer ${(s.layer || 0) + 1}`}</small><b>${layerAt(s.layer || 0).name}</b></p></div>` : '<p class="ti-s">Fill the scoop, let go at the perfect moment.</p>'}</div>`);
+      box = el('div', 'title', `<div class="ti-shade"></div><div class="ti-em">${EMBERS}</div><div class="ti-logo"><span class="ti-halo"></span>${logoSVG()}${logoHeat()}<span class="ti-20">${endlessSVG('n2t')}</span></div><div class="ti-b">${old ? `<div class="ti-now"><span>${portrait(s.form || 0, s.rank)}</span><p><small>${`Layer ${(s.layer || 0) + 1}`}</small><b>${layerAt(s.layer || 0).name}</b></p></div>` : '<p class="ti-s">Fill the scoop, let go at the perfect moment.</p>'}</div>`);
       const b = box.querySelector('.ti-b');
       const play = el('button', 'btn go play', `<span class="pl-sh"></span>${icon('play')}<span>${old ? 'Continue' : 'Play'}</span>`);
       const row = el('div', 'ti-r');

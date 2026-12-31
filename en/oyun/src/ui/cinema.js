@@ -1,10 +1,10 @@
-// Everything of a film moment: the black bars, the card of an evolution, the 2.0 card of the arrival, and the target around the phoenix.
+// Everything of a film moment: the black bars, the card of an evolution, the card of the arrival, and the target around the phoenix.
 // Texts stay in both languages side by side, so this file is copied to en/ as it is.
 import { EN } from '../atlas.js';
 import { el, txt, cls, esc } from './dom.js';
 import { icon } from './icons.js';
 import { SIDE } from './cards.js';
-import { twoSVG } from './logo.js';
+import { endlessSVG } from './logo.js';
 import { formColors } from './portraits.js';
 
 const t = (tr, en) => (EN ? en : tr), up = (s) => String(s).toLocaleUpperCase(EN ? 'en' : 'tr');
@@ -33,11 +33,11 @@ export function createCinema(ctx, layer, birdL, juice) {
     leave(c, stay - 0.05);
   }
 
-  // ---------- 2.0 arrives: the numerals fall into the picture and burst away towards the player
+  // ---------- the arrival: the endless sign falls into the picture and burst away towards the player
   function arrive(o) {
     const title = o?.title || t('Lav Madencisi', 'Lava Miner'), sub = o?.sub || '';
     const c = el('div', 'arr'); c.setAttribute('role', 'status');
-    c.innerHTML = `<div class="ar-sh"></div><div class="ar-in"><div class="ar-ray"></div><div class="ar-glow"></div><div class="ar-t">${letters(up(title))}</div><div class="ar-n">${twoSVG('n2b')}<div class="ar-hot"></div></div><div class="ar-s">${esc(sub)}</div></div>`;
+    c.innerHTML = `<div class="ar-sh"></div><div class="ar-in"><div class="ar-ray"></div><div class="ar-glow"></div><div class="ar-t">${letters(up(title))}</div><div class="ar-n">${endlessSVG('n2b')}<div class="ar-hot"></div></div><div class="ar-s">${esc(sub)}</div></div>`;
     c.querySelector('.ar-t').style.fontSize = `min(3.7em, ${Math.min(8.2, 136 / title.length).toFixed(1)}vw)`; // always on one line
     show(c, 3.1); const q = (s) => c.querySelector(s), cx = ctx.w / 2, cy = ctx.h / 2;
     play(q('.ar-sh'), [{ opacity: 0 }, { opacity: 1 }], 300); play(q('.ar-glow'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.25)', offset: 0.4 }, { opacity: 0.85, transform: 'scale(1)' }], 900, 330);
