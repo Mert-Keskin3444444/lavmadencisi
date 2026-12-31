@@ -16,8 +16,8 @@ export const LAYERS = [
   { id: 'copper', name: 'Bakır Yatağı', depth: 100, mass: 1250, value: 1, heatRate: 0.55, geyser: 0, bombs: 5, armor: 0, colors: ['#ff9a5c', '#c65a2e', '#ffd0a0'], gem: '#53e6c8' },
   { id: 'gold', name: 'Altın Damarı', depth: 200, mass: 13500, value: 4, heatRate: 0.75, geyser: 0.06, bombs: 8, armor: 3, colors: ['#ffc83a', '#e8981a', '#dfe9f6'], gem: '#ff2f5f' },
   { id: 'diamond', name: 'Elmas Mağarası', depth: 300, mass: 86000, value: 16, heatRate: 0.95, geyser: 0.1, bombs: 11, armor: 7, colors: ['#7fe9ff', '#3fa8ff', '#f4fbff'], gem: '#ff5fd0' },
-  { id: 'obsidian', name: 'Obsidyen Krateri', depth: 400, mass: 730000, value: 64, heatRate: 1.2, geyser: 0.15, bombs: 14, armor: 12, colors: ['#5a3a9a', '#2c1f4a', '#c08bff'], gem: '#9dff5a' },
-  { id: 'heart', name: 'Volkanın Kalbi', depth: 500, mass: 4000000, value: 256, heatRate: 1.5, geyser: 0.22, bombs: 17, armor: 17, colors: ['#ff4fd8', '#a020f0', '#ffe27a'], gem: '#ffffff' },
+  { id: 'obsidian', name: 'Obsidyen Krateri', depth: 400, mass: 430000, value: 64, heatRate: 1.2, geyser: 0.15, bombs: 14, armor: 12, colors: ['#5a3a9a', '#2c1f4a', '#c08bff'], gem: '#9dff5a' },
+  { id: 'heart', name: 'Volkanın Kalbi', depth: 500, mass: 1900000, value: 256, heatRate: 1.5, geyser: 0.22, bombs: 17, armor: 17, colors: ['#ff4fd8', '#a020f0', '#ffe27a'], gem: '#ffffff' },
   { id: 'ruby', name: 'Yakut Fırını', colors: ['#ff4a5e', '#b3122f', '#ffc2b0'], gem: '#ffd24a' },
   { id: 'emerald', name: 'Zümrüt Bahçesi', colors: ['#35e08a', '#0f8a55', '#d2ffd0'], gem: '#ff7ad8' },
   { id: 'storm', name: 'Fırtına Kuyusu', colors: ['#6a8cff', '#2f3fb8', '#e6efff'], gem: '#ffe94a' },
@@ -29,7 +29,7 @@ export const NAMED = LAYERS.length;
 
 // Everything below the Heart follows one rule, so the mine never ends. Checked with tools/denge.mjs.
 // Past the tenth layer it climbs faster (fast), so that lifetime earnings pass 1 followed by 100 zeros near layer 60; below that it calms down again.
-export const DEEP = { first: 0.6, mass: 2.5, value: 3, armor: 3, fast: { from: 10, to: 62, mass: 6.6, value: 4, armor: 5 } };
+export const DEEP = { first: 1.2, mass: 2.5, value: 3, armor: 3, fast: { from: 10, to: 62, mass: 6.6, value: 4, armor: 5 } };
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
 function deepNumbers(i) {
   const n = i - HEART, H = LAYERS[HEART], F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1), c = n - f, armor = H.armor + DEEP.armor * c + F.armor * f;
