@@ -275,7 +275,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     // a level must be seen to help: when two values read alike, percentages get more digits and factors show what the level adds
     const two = (a, b) => { let d = 0; while (d < 4 && pct(a, d) === pct(b, d)) d++; return [pct(a, d), pct(b, d)]; };
     const adds = g => { const v = Math.expm1(g * Math.LN10); return '+' + pct(v, clamp((v >= 0.01) - Math.floor(Math.log10(v * 100)), 0, 12)); };
-    const grow = (id, f, a, b, unit, note) => { const x = f(a), y = f(b); set(id, x, x === y && b > a ? adds(b - a) : y, unit, note); };
+    const grow = (id, f, a, b, word, note) => { const x = f(a), y = f(b); set(id, x, x === y && b > a ? adds(b - a) : y, word, note); };
     grow('scoop', fmtLg, D.lgCap, D.lgCap - lgCard('scoop', T.capGrow) + lgCard('scoop', T.capGrow, up.scoop + 1), 'load', 'More ore every trip');
     const hand = l => Math.max(0, l - T.craneTop) * Math.log10(T.craneHand) + starOf(l) * L2;
     if (up.crane >= T.craneTop) grow('crane', times, hand(up.crane), hand(up.crane + 1), 'pay', 'The crane is at top speed. From now on each level makes your own loads worth more');
