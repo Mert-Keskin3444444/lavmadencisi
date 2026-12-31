@@ -90,7 +90,7 @@ export function createRing(ctx, parent) {
   return {
     size,
     update(s, dt) {
-      const p = s.scoopScreen, on = !!(p && p.visible && s.phase === 'play');
+      const p = s.scoopScreen, on = !!(p && p.visible && s.phase === 'play' && !s.bars && !s.ult?.on);
       if (on !== vis) { vis = on; cls(box, 'on', on); }
       if (!on) return;
       if (p.r && Math.abs(p.r * 1.2 - userR) > 3) { userR = Math.max(44, Math.min(150, p.r * 1.2)); size(innerWidth, innerHeight); }

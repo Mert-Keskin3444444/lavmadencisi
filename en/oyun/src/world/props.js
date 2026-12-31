@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Build, rng, lerp, clamp } from './util.js';
 import { U, propMaterial, litMaterial } from './lit.js';
 import { POS } from '../config.js';
+import { lathe, tube, leaf, shard } from './forms.js';
 import { Y, YD, DK, ST, IR, TEAL, WOOD, WOOD2, WOODD, BRICK, RED, WHITE, GOLD, glow } from './palette.js';
 
 export const DECK = { x0: 5.55, x1: 11.05, z0: 5.1, z1: 7.35, y: POS.platform.y + .08 };
@@ -81,25 +82,14 @@ export function createProps(scene, terrain) {
 
   // refinery
   const rf = new T.Group(); rf.position.set(POS.refinery.x, terrain.heightAt(15, -1.7) + .05, POS.refinery.z); rf.rotation.y = -.3; scene.add(rf);
-  b.box(4.5, .5, 4, { c: '#6b6078', g: '#3a3048', r: .9 }, 0, .1, 0, null, .12); b.box(3.7, 2.7, 3.1, BRICK, 0, 1.65, 0, null, .08);
-  for (let k = 0; k < 34; k++) { const f = k % 2, px = r(-1.6, 1.6), py = r(.55, 2.85); f ? b.box(.36, .15, .06, { c: k % 3 ? '#e0684a' : '#a83c34', r: .8 }, px, py, 1.56, null, .02) : b.box(.06, .15, .36, { c: k % 3 ? '#e0684a' : '#a83c34', r: .8 }, -1.86, py, px * .85, null, .02); }
-  for (const x of [-1.85, 1.85]) for (const z of [-1.55, 1.55]) b.box(.26, 2.8, .26, IR, x, 1.65, z, null, .05);
-  // gabled teal roof with ribs
-  for (const s of [-1, 1]) { b.box(4.5, .16, 2.25, TEAL, 0, 3.52, s * .95, [s * .5, 0, 0], .05); for (let k = 0; k < 8; k++) b.box(.1, .1, 2.27, { c: '#5ff2de', g: '#22b8a8', r: .35, m: .1 }, -2.05 + k * .585, 3.62, s * .97, [s * .5, 0, 0], .03); }
-  b.box(4.6, .2, .34, YD, 0, 4.08, 0, null, .06);
-  { const f = new T.Shape(); f.moveTo(-1.55, 0); f.lineTo(1.55, 0); f.lineTo(0, 1); f.closePath(); b.geo(new T.ExtrudeGeometry(f, { depth: 3.64, bevelEnabled: false }).rotateY(Math.PI / 2), { ...BRICK, flat: 1 }, -1.82, 2.98, 0); }
-  b.box(1.35, 1.25, 1.3, BRICK, -.85, 3.7, 1.15, null, .06); for (const q of [-1, 1]) b.box(.95, .13, 1.6, TEAL, -.85 + q * .38, 4.5, 1.2, [0, 0, -q * .5], .04); b.box(.16, .16, 1.65, YD, -.85, 4.73, 1.2, null, .04); b.cyl(.56, .56, .06, 20, DK, -.85, 3.78, 1.82, [Math.PI / 2, 0, 0]);
-  // furnace mouth, windows, door light
-  b.cyl(.78, .78, .22, 20, DK, -.95, 1.55, 1.56, [Math.PI / 2, 0, 0]); b.torus(.72, .12, Y, -.95, 1.55, 1.68, [0, 0, 0], 7, 24); b.cyl(.62, .62, .05, 20, glow('#ff7a18', 3), -.95, 1.55, 1.68, [Math.PI / 2, 0, 0]); for (const s of [-.24, .02, .28]) b.box(.09, 1.2, .08, DK, -.95 + s, 1.55, 1.75, null, .02); b.box(1.2, .09, .08, DK, -.95, 1.55, 1.76, null, .02);
-  for (const x of [.42, 1.2]) { b.box(.62, .8, .1, DK, x, 1.85, 1.56, null, .04); b.box(.48, .66, .08, glow('#ffc04a', 2.1), x, 1.85, 1.59, null, .02); b.box(.05, .66, .05, DK, x, 1.85, 1.65, null, 0); b.box(.48, .05, .05, DK, x, 1.85, 1.65, null, 0); b.box(.74, .1, .2, WOODD, x, 1.4, 1.62, null, .02); }
-  b.box(1.5, .1, .5, TEAL, .81, 2.42, 1.74, [.35, 0, 0], .03);
-  // side: intake for the belt
-  b.box(.6, .22, 1.9, DK, -1.95, 3.05, .95, [0, 0, .2], .05); b.box(.1, 1.0, 1.35, glow('#ff8a2a', 1.8), -1.9, 2.35, .95, null, .03); for (const z of [.2, 1.7]) b.box(.35, 1.25, .16, Y, -1.98, 2.35, z, null, .04);
-  // chimneys
-  for (const [x, z, h, w] of [[.35, -.75, 3.3, .4], [1.35, -.6, 2.4, .34]]) { b.cyl(w * .84, w * 1.12, h, 14, BRICK, x, 3 + h / 2, z); for (const t of [.35, .62]) b.cyl(w * 1.06, w * 1.1, .16, 14, IR, x, 3 + h * t, z); b.cyl(w * 1.16, w * .95, .3, 14, Y, x, 3 + h, z); b.cyl(w * .75, w * .75, .06, 12, glow('#ff6a1c', 1.6), x, 3 + h + .14, z); }
-  // pipes, valve, gauge, sign
-  const PIPE = { c: '#e59a62', g: '#b8623a', r: .3, m: .55 }; b.beam([2.1, .5, .9], [2.1, 2.9, .9], .13, PIPE, 9); b.sph(.17, PIPE, 2.1, 2.9, .9, null, 9, 7); b.beam([2.1, 2.9, .9], [2.1, 2.9, -.9], .13, PIPE, 9); b.sph(.17, PIPE, 2.1, 2.9, -.9, null, 9, 7); b.beam([2.1, 2.9, -.9], [2.1, .5, -.9], .13, PIPE, 9); b.torus(.24, .05, RED, 2.3, 1.7, .9, [0, Math.PI / 2, 0], 6, 14); b.beam([2.1, 1.7, .9], [2.34, 1.7, .9], .05, ST, 6);
-  const rfMesh = mesh(b.build(), mat, true, rf);
+  const uFl = { value: 0 }, plantMat = propMaterial({ key: 'plant', uniforms: { uFl }, fp: 'uniform float uFl;', fe: `if(vMat.w>2.5&&vMat.w<3.5)em*=.4+1.5*pow(.5+.5*sin((vLoc.x+vLoc.y-vLoc.z)*5.-uTime*6.),3.);
+if(vMat.w>3.5){float pf=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);totalEmissiveRadiance+=vColor*(.3+.95*pf*pf)+vec3(1.)*pf*pf*pf*pf*.8;}if(uFl>.003){totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(1.9,1.6,1.05),uFl);diffuseColor.rgb*=1.-uFl;}` });
+  const plants = [], jobs = [], make = (n, ms) => { if (plants[n]) return plants[n]; const J = jobs[n] || (jobs[n] = { b: new Build(), it: null }), t = performance.now(); J.it = J.it || plant(J.b, n); do { if (J.it.next().done) { const g = J.b.build(); jobs[n] = null; return (plants[n] = g); } } while (performance.now() - t < ms); return null; };
+  const rfMesh = mesh(make(0, Infinity), plantMat, true, rf);
+  // the crystal that floats over the roof of the last two levels
+  { const CR = { c: '#8af4ff', g: '#3a8aff', r: .08, id: 4, flat: 1 }, GL = { ...GOLD, c: '#ffd860', e: .15 }; b.geo(shard(.62, 1.7, 6, .5), CR, 0, 0, 0); b.geo(shard(.62, 1.1, 6, .6), CR, 0, 0, 0, [Math.PI, 0, 0]); for (let k = 0; k < 4; k++) { const a = k * 1.571 + .4; b.geo(shard(.2, .8, 5, .5), { ...CR, c: '#e08aff', g: '#8a3aff' }, Math.cos(a) * .72, -.15, Math.sin(a) * .72, [Math.sin(a) * .3, 0, -Math.cos(a) * .3]); }
+    b.torus(1.25, .07, GL, 0, .25, 0, [1.25, 0, 0], 6, 32); b.torus(1.5, .05, GL, 0, .25, 0, [1.9, .9, 0], 6, 36); for (let k = 0; k < 6; k++) { const a = k * 1.047; b.geo(new T.OctahedronGeometry(.13), { c: '#ffffff', e: 1.6, flat: 1 }, Math.cos(a) * 1.25, .25 - Math.sin(a) * 1.25 * Math.sin(1.25), Math.sin(a) * 1.25 * Math.cos(1.25)); } }
+  const core = mesh(b.build(), plantMat, true, rf); core.position.set(.15, 5.6, -.1); core.visible = false;
   // spinning gear on the facade
   const teeth = 10; b.cyl(.52, .52, .16, 20, YD, 0, 0, 0, [Math.PI / 2, 0, 0]); for (let k = 0; k < teeth; k++) { const a = k / teeth * Math.PI * 2; b.box(.2, .22, .16, Y, Math.cos(a) * .58, Math.sin(a) * .58, 0, [0, 0, a - Math.PI / 2], .03); } b.cyl(.2, .2, .22, 12, IR, 0, 0, 0, [Math.PI / 2, 0, 0]); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; b.cyl(.09, .09, .18, 8, DK, Math.cos(a) * .34, Math.sin(a) * .34, 0, [Math.PI / 2, 0, 0]); }
   const gear = mesh(b.build(), mat, false, rf); gear.position.set(-.85, 3.78, 1.92); gear.scale.setScalar(.8); 
@@ -111,11 +101,13 @@ export function createProps(scene, terrain) {
   // chimney smoke: opaque stylised puffs that swell and shrink
   const SN = 18, smoke = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), litMaterial(new T.MeshLambertMaterial({ color: '#fff', flatShading: true }), { key: 'smoke', gain: .5, fp: 'uniform vec3 uRockC,uRockB;', fc: 'diffuseColor.rgb=mix(uRockB,uRockC,.55)*1.25+.09;', fe: 'totalEmissiveRadiance+=diffuseColor.rgb*.18;' }), SN);
   smoke.frustumCulled = false; smoke.castShadow = false; scene.add(smoke); smoke.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  const tip = [new T.Vector3(.35, 6.35, -.75), new T.Vector3(1.35, 5.5, -.6)].map((v) => v.applyAxisAngle(new T.Vector3(0, 1, 0), -.3).add(rf.position)), sp = Array.from({ length: SN }, (_, k) => [k / SN * 2 % 1, r(-1, 1), r(.8, 1.2)]);
+  const tips = [0, 1, 2, 3, 4].map((n) => stacks(n).map(([x, z, h]) => new T.Vector3(x, 3.05 + h, z).applyAxisAngle(new T.Vector3(0, 1, 0), -.3).add(rf.position))); let tip = tips[0], sp = Array.from({ length: SN }, (_, k) => [k / SN * 2 % 1, r(-1, 1), r(.8, 1.2)]);
 
-  let load = .35, loadS = .35, pulse = 0, vel = 0, spd = 1, ready = 0, readyS = 0, hop = 0; const pal = [cc.clone(), cc.clone(), cc.clone(), cc.clone()];
+  let level = 0, ahead = 1, idle = 0, load = .35, loadS = .35, pulse = 0, vel = 0, spd = 1, ready = 0, readyS = 0, hop = 0; const pal = [cc.clone(), cc.clone(), cc.clone(), cc.clone()];
   return {
-    refinery: { pulse() { pulse = 1; vel = Math.min(vel + 5.5, 7); }, group: rf },
+    // setLevel(0..4): more chimneys and a copper still, a golden roof, glowing pipes, a crystal reactor
+    refinery: { pulse() { pulse = 1; vel = Math.min(vel + 5.5, 7); }, group: rf, LEVELS: 5, get level() { return level; }, prepare(n) { ahead = clamp(n | 0, 0, 4); return !!plants[ahead]; },
+      setLevel(n, instant) { n = clamp(Math.round(+n || 0), 0, 4); if (n === level) return; level = n; ahead = Math.min(4, n + 1); idle = 0; rfMesh.geometry = make(n, Infinity); tip = tips[n]; core.visible = n > 2; core.scale.setScalar(n > 3 ? 1 : .62); core.position.y = n > 3 ? 5.75 : 5.1; if (!instant) { uFl.value = 1; pulse = 1; vel = 9; } } },
     belt: { setLoad(v) { load = clamp(v); } },
     hopper: { setReady(v) { ready = clamp(v); }, pulse() { hop = 1; } },
     setColors(list) { for (let k = 0; k < 4; k++) pal[k].set(list[k % list.length]); for (let k = 0; k < GN; k++) gems.setColorAt(k, pal[k % 9 === 4 ? 3 : k % 5 === 2 ? 2 : k % 3 === 1 ? 1 : 0]); gems.instanceColor.needsUpdate = true; },
@@ -123,11 +115,64 @@ export function createProps(scene, terrain) {
     update(dt, t) {
       loadS += (load - loadS) * Math.min(1, dt * 3); spd += ((.35 + loadS * 1.25) - spd) * Math.min(1, dt * 3); const mv = spd * dt * 2.1; uBelt.value = (uBelt.value + mv) % 100;
       const m = gems.instanceMatrix.array; for (let k = 0; k < GN; k++) { let q = gt[k] + mv / len; if (q > 1) q -= 1; gt[k] = q; const on = gr[k] < loadS * 1.02 && loadS > .01 ? Math.min(1, q * 14, (1 - q) * 18) : 0, o1 = k * 16; for (let j = 0; j < 11; j++) m[o1 + j] = base[o1 + j] * on; m[o1 + 12] = base[o1 + 12]; m[o1 + 13] = base[o1 + 13]; m[o1 + 14] = (q - .5) * len; } gems.instanceMatrix.needsUpdate = true;
+      if (!plants[ahead] && (idle += dt) > 3) make(ahead, .6); if (uFl.value > 0) uFl.value = Math.max(0, uFl.value - dt * 1.6); if (core.visible) { core.rotation.y += dt * (.7 + loadS + pulse * 5); core.position.y += Math.cos(t * 1.4) * dt * .12; }
       this.sq += vel * dt; vel += (-this.sq * 260 - vel * 13) * dt; const s = clamp(this.sq, -.12, .16); rf.scale.set(1 + s * .5, 1 - s, 1 + s * .5);
       pulse = Math.max(0, pulse - dt * 1.1); gear.rotation.z -= dt * (.6 + loadS * 2 + pulse * 6);
       readyS += (ready - readyS) * Math.min(1, dt * 8); hop = Math.max(0, hop - dt * 2.5); uReady.value = readyS + hop * 1.5;
-      const sm = smoke.instanceMatrix.array, rate = .11 + pulse * .2; for (let k = 0; k < SN; k++) { const q = sp[k]; q[0] += dt * rate * q[2]; if (q[0] > 1) q[0] -= 1; const u = q[0], c = tip[k & 1], z = (k & 1 ? .8 : 1) * (.2 + u * 1.0) * Math.min(1, (1 - u) * 2.6) * (1 + pulse * .3), o1 = k * 16; const ca = Math.cos(q[1] * 3 + t * .15), sa = Math.sin(q[1] * 3 + t * .15); sm[o1] = z * ca; sm[o1 + 2] = -z * sa; sm[o1 + 5] = z * .88; sm[o1 + 8] = z * sa; sm[o1 + 10] = z * ca; sm[o1 + 15] = 1; sm[o1 + 12] = c.x + u * u * 2.6 + q[1] * .4 * u; sm[o1 + 13] = c.y + u * 5.4; sm[o1 + 14] = c.z - u * 1.3 + q[1] * .3 * u; } smoke.instanceMatrix.needsUpdate = true;
+      const sm = smoke.instanceMatrix.array, rate = .11 + pulse * .2; for (let k = 0; k < SN; k++) { const q = sp[k]; q[0] += dt * rate * q[2]; if (q[0] > 1) q[0] -= 1; const u = q[0], c = tip[k % tip.length], z = (k % tip.length === 1 ? .8 : 1) * (.2 + u * 1.0) * Math.min(1, (1 - u) * 2.6) * (1 + pulse * .3), o1 = k * 16; const ca = Math.cos(q[1] * 3 + t * .15), sa = Math.sin(q[1] * 3 + t * .15); sm[o1] = z * ca; sm[o1 + 2] = -z * sa; sm[o1 + 5] = z * .88; sm[o1 + 8] = z * sa; sm[o1 + 10] = z * ca; sm[o1 + 15] = 1; sm[o1 + 12] = c.x + u * u * 2.6 + q[1] * .4 * u; sm[o1 + 13] = c.y + u * 5.4; sm[o1 + 14] = c.z - u * 1.3 + q[1] * .3 * u; } smoke.instanceMatrix.needsUpdate = true;
     },
   };
+}
+// chimneys of the refinery: x, z, height, width
+const stacks = (n) => [[.35, -.75, 3.3, .4], [1.35, -.6, 2.4, .34], [-.75, -.95, 3.95, .46], [-1.62, -.7, 2.9, .33]].slice(0, n > 1 ? 4 : n ? 3 : 2);
+// the refinery at level n, built in steps
+function* plant(b, n) {
+  const r = rng(5), GL = { c: '#ffd650', g: '#f0980e', r: .22, m: .6, e: .1 }, W = [BRICK, BRICK, { c: '#c8483c', g: '#7a2434', r: .7 }, { c: '#5a4ab0', g: '#2a2060', r: .55, m: .1 }, { c: '#fff4e4', g: '#d8b89a', r: .5, m: .05 }][n], BR = [['#e0684a', '#a83c34'], ['#e0684a', '#a83c34'], ['#f07a50', '#a83440'], ['#7a68d8', '#40348c'], ['#ffffff', '#e8cfae']][n];
+  const RF = n > 1 ? GL : TEAL, RB = n > 1 ? { c: '#fff0a0', g: '#ffc02a', r: .2, m: .55, e: .12 } : { c: '#5ff2de', g: '#22b8a8', r: .35, m: .1 }, FI = ['#ff7a18', '#ff7a18', '#ff8a1c', '#ff4ad8', '#3ad8ff'][n], WI = ['#ffc04a', '#ffc04a', '#ffd86a', '#ff9af0', '#9af0ff'][n];
+  b.box(4.5, .5, 4, { c: '#6b6078', g: '#3a3048', r: .9 }, 0, .1, 0, null, .12); b.box(3.7, 2.7, 3.1, W, 0, 1.65, 0, null, .08);
+  for (let k = 0; k < 34; k++) { const f = k % 2, px = r(-1.6, 1.6), py = r(.55, 2.85); f ? b.box(.36, .15, .06, { c: k % 3 ? BR[0] : BR[1], r: .8 }, px, py, 1.56, null, .02) : b.box(.06, .15, .36, { c: k % 3 ? BR[0] : BR[1], r: .8 }, -1.86, py, px * .85, null, .02); }
+  for (const x of [-1.85, 1.85]) for (const z of [-1.55, 1.55]) b.box(.26 + n * .02, 2.8, .26 + n * .02, n > 1 ? GL : IR, x, 1.65, z, null, .05);
+  // gabled teal roof with ribs
+  for (const s of [-1, 1]) { b.box(4.5, .16, 2.25, RF, 0, 3.52, s * .95, [s * .5, 0, 0], .05); for (let k = 0; k < 8; k++) b.box(.1, .1, 2.27, RB, -2.05 + k * .585, 3.62, s * .97, [s * .5, 0, 0], .03); }
+  b.box(4.6, .2, .34, YD, 0, 4.08, 0, null, .06);
+  { const f = new T.Shape(); f.moveTo(-1.55, 0); f.lineTo(1.55, 0); f.lineTo(0, 1); f.closePath(); b.geo(new T.ExtrudeGeometry(f, { depth: 3.64, bevelEnabled: false }).rotateY(Math.PI / 2), { ...W, flat: 1 }, -1.82, 2.98, 0); }
+  yield; b.box(1.35, 1.25, 1.3, W, -.85, 3.7, 1.15, null, .06); for (const q of [-1, 1]) b.box(.95, .13, 1.6, RF, -.85 + q * .38, 4.5, 1.2, [0, 0, -q * .5], .04); b.box(.16, .16, 1.65, YD, -.85, 4.73, 1.2, null, .04); b.cyl(.56, .56, .06, 20, DK, -.85, 3.78, 1.82, [Math.PI / 2, 0, 0]);
+  // furnace mouth, windows, door light
+  b.cyl(.78, .78, .22, 20, DK, -.95, 1.55, 1.56, [Math.PI / 2, 0, 0]); b.torus(.72, .12, Y, -.95, 1.55, 1.68, [0, 0, 0], 7, 24); b.cyl(.62, .62, .05, 20, glow(FI, 3), -.95, 1.55, 1.68, [Math.PI / 2, 0, 0]); for (const s of [-.24, .02, .28]) b.box(.09, 1.2, .08, DK, -.95 + s, 1.55, 1.75, null, .02); b.box(1.2, .09, .08, DK, -.95, 1.55, 1.76, null, .02);
+  for (const x of [.42, 1.2]) { b.box(.62, .8, .1, DK, x, 1.85, 1.56, null, .04); b.box(.48, .66, .08, glow(WI, 2.1), x, 1.85, 1.59, null, .02); b.box(.05, .66, .05, DK, x, 1.85, 1.65, null, 0); b.box(.48, .05, .05, DK, x, 1.85, 1.65, null, 0); b.box(.74, .1, .2, WOODD, x, 1.4, 1.62, null, .02); }
+  b.box(1.5, .1, .5, RF, .81, 2.42, 1.74, [.35, 0, 0], .03);
+  // side: intake for the belt
+  b.box(.6, .22, 1.9, DK, -1.95, 3.05, .95, [0, 0, .2], .05); b.box(.1, 1.0, 1.35, glow('#ff8a2a', 1.8), -1.9, 2.35, .95, null, .03); for (const z of [.2, 1.7]) b.box(.35, 1.25, .16, Y, -1.98, 2.35, z, null, .04);
+  // chimneys
+  yield; for (const [x, z, h, w] of stacks(n)) { b.cyl(w * .84, w * 1.12, h, 14, W, x, 3 + h / 2, z); for (const t of [.35, .62]) b.cyl(w * 1.06, w * 1.1, .16, 14, n > 1 ? GL : IR, x, 3 + h * t, z); b.cyl(w * 1.16, w * .95, .3, 14, n > 1 ? GL : Y, x, 3 + h, z); b.cyl(w * .75, w * .75, .06, 12, glow(n > 2 ? FI : '#ff6a1c', 1.6), x, 3 + h + .14, z); if (n > 2) b.torus(w * 1.1, .05, { c: FI, e: 2.4 }, x, 3 + h * .82, z, [Math.PI / 2, 0, 0], 5, 16); }
+  yield;
+  // pipes, valve, gauge, sign
+  const PIPE = { c: '#e59a62', g: '#b8623a', r: .3, m: .55 }; b.beam([2.1, .5, .9], [2.1, 2.9, .9], .13, PIPE, 9); b.sph(.17, PIPE, 2.1, 2.9, .9, null, 9, 7); b.beam([2.1, 2.9, .9], [2.1, 2.9, -.9], .13, PIPE, 9); b.sph(.17, PIPE, 2.1, 2.9, -.9, null, 9, 7); b.beam([2.1, 2.9, -.9], [2.1, .5, -.9], .13, PIPE, 9); b.torus(.24, .05, RED, 2.3, 1.7, .9, [0, Math.PI / 2, 0], 6, 14); b.beam([2.1, 1.7, .9], [2.34, 1.7, .9], .05, ST, 6);
+  yield;
+  // 1: a copper still with a gauge, skylights, a heavier chimney
+  if (n > 0) {
+    const CU = n > 1 ? GL : { c: '#ff9a5a', g: '#b8502a', r: .28, m: .5 }; b.cyl(.66, .7, 1.9, 16, CU, 2.95, 1.2, .75); b.sph(.66, CU, 2.95, 2.15, .75, [1, .7, 1], 16, 9); for (const y of [.45, 1.2, 1.95]) b.torus(.69, .055, n > 1 ? { c: '#fff2c0', r: .25, m: .5 } : YD, 2.95, y, .75, [Math.PI / 2, 0, 0], 6, 20); b.cyl(.25, .25, .08, 16, WHITE, 2.95, 1.6, 1.43, [Math.PI / 2, 0, 0]); b.torus(.26, .045, DK, 2.95, 1.6, 1.45, null, 5, 16); b.box(.04, .2, .03, RED, 2.99, 1.66, 1.49, [0, 0, -.6], 0);
+    b.box(.34, .8, .06, { c: WI, e: 1.8, id: n > 2 ? 3 : 0 }, 2.95, .85, 1.42, null, .02); b.torus(.3, .11, CU, 2.65, 2.68, .75, [0, 0, 0], 8, 12, Math.PI / 2); b.beam([2.95, 2.4, .75], [2.95, 2.72, .75], .11, CU, 8); b.beam([2.65, 2.98, .75], [1.7, 3.0, .75], .11, CU, 8);
+    for (const x of [.55, 1.35]) { b.box(.6, .12, .7, DK, x, 3.72, .98, [.5, 0, 0], .03); b.box(.46, .14, .54, glow(WI, 1.7), x, 3.75, .99, [.5, 0, 0], .02); }
+    for (const x of [-2.15, 2.15]) { b.cyl(.04, .05, 1.0, 6, DK, x, 4.45, 0); b.sph(.1, n > 1 ? GL : Y, x, 5, 0, null, 8, 6); b.box(.52, .32, .03, n > 1 ? { c: '#b83aff', g: '#6a1ac8', r: .6 } : RED, x + .28, 4.78, 0, [0, .15, .06], .01); }
+  } yield;
+  // 2: gold: a crown on the ridge, a second still, jewels on the furnace
+  if (n > 1) {
+    b.cyl(.5, .54, 2.7, 16, GL, 2.95, 1.6, -.85); b.geo(new T.ConeGeometry(.58, .8, 16), GL, 2.95, 3.35, -.85); b.sph(.13, { c: '#ff3a5a', e: 1.2 }, 2.95, 3.85, -.85, null, 8, 6); for (const y of [.7, 1.6, 2.5]) b.torus(.53, .05, { c: '#fff2c0', r: .25, m: .5 }, 2.95, y, -.85, [Math.PI / 2, 0, 0], 5, 18);
+    for (let k = 0; k < 9; k++) b.geo(leaf(.13, k % 2 ? .34 : .52, .06, 0), GL, -2 + k * .5, 4.12, 0); for (let k = 0; k < 8; k++) { const a = k * .785; b.geo(new T.OctahedronGeometry(.1), { c: ['#ff2a4a', '#2a8aff', '#2af09a'][k % 3], e: .9, flat: 1 }, -.95 + Math.cos(a) * .73, 1.55 + Math.sin(a) * .73, 1.8); }
+    b.box(3.9, .18, .2, GL, 0, 2.92, 1.56, null, .04); b.box(3.9, .14, .2, GL, 0, .5, 1.56, null, .04);
+  } yield;
+  // 3: light runs through glass pipes, crystals grow at the feet
+  if (n > 2) {
+    const FL = { c: FI, e: 2.3, id: 3 }, P = (l, r = .075) => { for (let k = 1; k < l.length; k++) { b.beam(l[k - 1], l[k], r, FL, 7); b.sph(r * 1.7, GL, ...l[k], null, 8, 6); } };
+    P([[-1.75, .55, 1.72], [-1.75, 2.75, 1.72], [1.68, 2.75, 1.72], [1.68, .55, 1.72]]); P([[2.95, 2.6, .75], [2.95, 3.3, .3], [2.2, 4.1, 0], [.2, 4.35, 0]]); P([[2.95, 3.7, -.85], [2.2, 4.4, -.4], [.2, 4.6, 0]]); P([[-2.1, .3, 1.2], [-2.1, 3.2, -1.2], [-1.6, 4.1, 0], [.1, 4.4, 0]]);
+    const CR = { c: '#8af4ff', g: '#3a6aff', r: .08, id: 4, flat: 1 }, CP = { ...CR, c: '#f08aff', g: '#8a2aff' }; for (const [x, z, h, q, c] of [[-2.1, 2.05, 1.1, .25, CR], [-2.45, 1.8, .75, .5, CP], [-1.75, 2.15, .6, -.3, CR], [2.0, 2.1, 1.25, -.2, CP], [2.35, 1.95, .8, -.5, CR], [1.7, 2.2, .6, .25, CR], [3.75, .2, 1.2, -.35, CR], [3.7, -.5, .8, -.5, CP]]) b.geo(shard(h * .2, h, 6, .4), c, x, .2, z, [0, 0, q]);
+    b.geo(lathe([[.7, 4.55], [.86, 4.42], [.7, 4.1], [.5, 3.9]], 14), GL, .15, 0, -.1); b.geo(lathe([[.68, 4.55], [.001, 4.5]], 14, 0, 6.2832, null, true), glow(FI, 2), .15, 0, -.1);
+  } yield;
+  // 4: pylons and arches carry the reactor
+  if (n > 3) {
+    for (const [x, z] of [[-1.35, 1.2], [1.65, 1.2], [-1.35, -1.4], [1.65, -1.4]]) { b.geo(tube([[x, 3.3, z], [x * 1.15 + .02, 4.6, z * 1.1], [x * .9 + .1, 6.2, z * .8], [x * .5 + .1, 7.0, z * .45]], (t) => .13 * (1 - t * .55), 14, 7), GL); b.geo(new T.OctahedronGeometry(.17), { c: '#ffffff', e: 1.8, flat: 1 }, x * .47 + .1, 7.12, z * .42, null, [.8, 1.3, .8]); }
+    for (const s of [-1, 1]) { b.cyl(.16, .24, 3.3, 8, W, s * 2.3, 1.7, 1.72); b.box(.5, .16, .5, GL, s * 2.3, 3.4, 1.72, null, .04); b.geo(shard(.2, .85, 6, .4), { c: '#8af4ff', g: '#3a6aff', r: .08, id: 4, flat: 1 }, s * 2.3, 3.5, 1.72); b.torus(.3, .03, { c: FI, e: 2.4 }, s * 2.3, 3.75, 1.72, [Math.PI / 2, 0, 0], 4, 16); }
+  }
 }
 function ingot() { const g = new T.CylinderGeometry(.19, .29, .22, 4).rotateY(Math.PI / 4).toNonIndexed(); g.scale(1, 1, 1.9); g.computeVertexNormals(); return g; }

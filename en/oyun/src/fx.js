@@ -7,6 +7,8 @@ import { Streams } from './fx/streams.js';
 import { Rings, Warnings, RING } from './fx/decals.js';
 import { Bombs } from './fx/bombs.js';
 import { Geysers, Dynamite, Loops, veinBeam, magnetField } from './fx/skills.js';
+import { Tornado } from './fx/tornado.js';
+import { Blasts, BLAST, Aura, Fountains, makeFeathers, makeShards } from './fx/blast.js';
 
 const EPOCH = 1024, R = Math.random, TAU = Math.PI * 2;
 const COIN = ['#ffc62e', '#ffd95a', '#ffb01f'], PARTY = ['#ff3f6e', '#ffd23a', '#3fd8ff', '#8f5bff', '#4be88a', '#ff8a2e'];
@@ -23,10 +25,10 @@ export function createFX({ scene, camera, quality = 'high' }) {
     glow.add(x + rnd(-0.3, 0.3), y + rnd(0, 0.4), z + rnd(-0.3, 0.3), now, 0, 0.6, 0, 0.28, r * 1.3 + 0.35, g * 1.3 + 0.35, b * 1.3 + 0.35, 0.95, rnd(0.45, 0.75), 0.2, 0, 1, R(), 0, 0, GLOW.STAR, true);
     if (R() < 0.6) glow.add(x, y, z, now, rnd(-3, 3), rnd(2, 5), rnd(-3, 3), 0.35, r * 1.5 + 0.2, g * 1.5 + 0.2, b * 1.5 + 0.2, 1, 0.1, 0.04, 12, 1, R(), 0, 0, GLOW.STREAK, true);
   });
-  const beam = veinBeam(u), chestBeam = veinBeam(u, '.85', '2.4'), mag = magnetField(u);
-  const pools = [glow, puff, gem, blob, coin, conf, spike, rings, bombs.pool, geysers.pool];
+  const beam = veinBeam(u), chestBeam = veinBeam(u, '.85', '2.4'), mag = magnetField(u), tor = new Tornado(u, ctx), blasts = new Blasts(u), feather = makeFeathers(u, 64), shard = makeShards(u, 72), aura = new Aura(u), fount = new Fountains(u, ctx);
+  const pools = [glow, puff, gem, blob, coin, conf, spike, rings, bombs.pool, geysers.pool, blasts, feather, shard];
   for (const p of pools) { root.add(p.mesh); for (const f of p.followers) root.add(f); }
-  root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, dyn.mesh, loops.mesh, beam, chestBeam, mag);
+  root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, dyn.mesh, loops.mesh, beam, chestBeam, mag, aura.mesh, fount.mesh, ...tor.meshes);
   const vU = beam.userData.uni, mU = mag.userData.uni, lU = loops.uni;
   lU.uVPos = vU.uPos; lU.uVCol = vU.uCol; lU.uMPos = mU.uPos; lU.uMTop = mU.uTop;
 
@@ -72,14 +74,14 @@ export function createFX({ scene, camera, quality = 'high' }) {
       vein.show += ((vein.on ? 1 : 0) - vein.show) * Math.min(1, dt * 7);
       vein.drawn += (vein.show - vein.drawn) * Math.min(1, dt * 6);
       const vs = vein.drawn < 0.004 ? 0 : vein.drawn;
-      vU.uPos.value.set(vein.x, vein.y, vein.z, vein.r); vU.uCol.value.set(vein.c.r, vein.c.g, vein.c.b, vs);
+      vU.uPos.value.set(vein.x, vein.y, vein.z, vein.r); vU.uCol.value.set(vein.c.r, vein.c.g, vein.c.b, vs * (1 - tor.k));
       warns.vein(vein.x, vein.z, vein.r, vs, vein.c, heightFn, vein.moved); vein.moved = false;
       // magnet
       magnet.show += ((magnet.on ? 1 : 0) - magnet.show) * Math.min(1, dt * 9);
       const ms = magnet.show < 0.004 ? 0 : magnet.show, gy = ground(magnet.x, magnet.z) * 0.55;
       magnet.gy += (gy - magnet.gy) * Math.min(1, dt * 10);
       mU.uPos.value.set(magnet.x, magnet.gy, magnet.z, magnet.r); mU.uTop.value.set(Math.max(magnet.y, magnet.gy + 1.6), 0, 1.15, ms);
-      beam.visible = vs > 0 || warm > 0; mag.visible = ms > 0 || warm > 0;
+      beam.visible = vs > 0 && tor.k < 0.98 || warm > 0; mag.visible = ms > 0 || warm > 0;
       chest.show += ((chest.on ? 1 : 0) - chest.show) * Math.min(1, dt * 6); chestBeam.visible = chest.show > 0.004 || warm > 0; chestBeam.userData.uni.uPos.value.set(chest.x, chest.y, chest.z, 1.9); chestBeam.userData.uni.uCol.value.set(0.01, 0.8, 0.2, chest.show < 0.004 ? 0 : chest.show);
       if (warm > 0) warm--;
       // drip
@@ -99,6 +101,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
           }
         }
       }
+      tor.update(now, dt, camera, ground, k); aura.update(now, dt, camera, P, k); fount.update(now, dt, u.uAnger.value, lavaY, k);
       for (const p of pools) p.commit(now);
       streams.gems.commit(now);
       warns.update(now, heightFn);
@@ -107,7 +110,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
       const t = TIERS[q] || TIERS.high; k = t.k;
       glow.limit = t.glow; puff.limit = t.puff; gem.limit = t.gem; blob.limit = t.blob; coin.limit = t.coin; conf.limit = t.confetti; spike.limit = t.spike;
       streams.gems.limit = t.stream; streams.cap = t.perStream; loops.setCount(t.ambient);
-      warm = 3; warns.warm = 3; dyn.warm = 3; streams.gems.warm = 3; for (const p of pools) p.warm = 3;
+      tor.setQuality(t === TIERS[q] ? q : 'high'); aura.warm = 3; fount.setCount(k); feather.limit = Math.round(48 * Math.min(1.3, k + 0.2)); shard.limit = Math.round(54 * Math.min(1.3, k + 0.2)); warm = 3; warns.warm = 3; dyn.warm = 3; streams.gems.warm = 3; for (const p of pools) p.warm = 3;
     },
     setHeightFn(fn) { if (typeof fn === 'function') heightFn = fn; },
     setLavaLevel(y) { lavaY = warns.floor = Math.max(0, y || 0); },
@@ -229,6 +232,78 @@ export function createFX({ scene, camera, quality = 'high' }) {
       },
     },
 
+    // { on, x, y, z, top, k, color }: y = ground under it, top = its upper end, k = 0..1 strength (0 = nothing is drawn)
+    tornado: { set(o) { tor.set(o); } },
+
+    // flames around the scoop: y = its rim, r = its radius, k = 0..1 (0 = off)
+    aura: { set(o) { aura.set(o, col); } },
+
+    // the final blast of the tornado (power 1); a guardian falls with 1.6
+    nova(x, y, z, color, power = 1) {
+      const c = col(color || '#ffb02e'), s = Math.sqrt(Math.max(0.3, power)), g = ground(x, z), l = Math.max(c.r, c.g, c.b, 0.3), r = c.r / l, gr = c.g / l, b = c.b / l;
+      glow.add(x, y + 1, z, now, 0, 0, 0, 0.26, 2.4, 1.9, 1, 1, 6 * s, 9.5 * s, 0, 0, R(), 0, 0, GLOW.FLASH);
+      glow.add(x, y + 1, z, now, 0, 0, 0, 0.75, 1.6, 0.6, 0.1, 0.9, 7 * s, 12 * s, 0, 0, R(), 0, 0, GLOW.SOFT);
+      blasts.add(now, x, y - 0.4, z, 0.8 * s, 10.5 * s, 0.95, BLAST.DOME, 1.9, 0.7, 0.12);
+      if (k > 0.5) blasts.add(now + 0.13, x, y - 0.4, z, 0.5 * s, 7 * s, 0.85, BLAST.DOME, r * 1.5 + 0.1, gr * 1.5 + 0.1, b * 1.5 + 0.1);
+      blasts.add(now, x, Math.min(y, g) - 0.5, z, 1.5 * s, 19 * s, 0.95, BLAST.COLUMN, 1.7, 0.8, 0.2);
+      const ry = Math.max(0.35, Math.min(y, g) * 0.5);
+      rings.add(now, x, ry, z, 0, 1, 0, 0.8, 15 * s, 0.95, RING.BLAST, 1.9, 0.8, 0.15, 1);
+      rings.add(now + 0.16, x, ry + 0.1, z, 0, 1, 0, 0.5, 12 * s, 0.95, RING.BLAST, r * 1.5 + 0.2, gr * 1.5 + 0.2, b * 1.5 + 0.2, 0.9);
+      rings.add(now + 0.3, x, ry + 0.15, z, 0, 1, 0, 0.4, 17 * s, 1.1, RING.SOFT, 1.9, 1.3, 0.6, 0.7);
+      const n = normalAt(x, z, 1.5); rings.add(now + 0.1, x, g + 0.12, z, n.x, n.y, n.z, 3.4 * s, 4.4 * s, 2.6, RING.SCORCH, 1.5, 0.3, 0.03, 1);
+      for (let i = 0, m = num(40); i < m; i++) { // rolling fire
+        const a = i / m * TAU + rnd(-0.2, 0.2), sp = rnd(5, 12) * s, q = rnd(0.055, 0.1), up = i % 3 ? rnd(1, 5) : rnd(7, 13);
+        puff.add(x + Math.cos(a) * 0.8, y + rnd(0, 0.8), z + Math.sin(a) * 0.8, now + rnd(0, 0.08), Math.cos(a) * sp, up * s, Math.sin(a) * sp, rnd(0.75, 1.5), q * 1.9, q * 0.8, q * 0.9, rnd(1.2, 1.6), rnd(0.35, 0.6) * s, rnd(0.6, 1.15) * s, 0, 2.6, R(), 0, 0, 0);
+      }
+      for (let i = 0, m = num(64 * Math.min(1.5, power)); i < m; i++) { // everything it swallowed comes back out
+        const a = R() * TAU, h = rnd(2, 9) * s, w = R() < 0.25 ? 0.6 : 0, v = rnd(0.8, 1.2);
+        gem.add(x + Math.cos(a) * 0.5, y + 0.4, z + Math.sin(a) * 0.5, now + rnd(0, 0.1), Math.cos(a) * h, rnd(8, 17) * s, Math.sin(a) * h, rnd(1.2, 2), (c.r + (1 - c.r) * w) * v, (c.g + (1 - c.g) * w) * v, (c.b + (1 - c.b) * w) * v, 0, rnd(0.2, 0.42), 0, 17, 0.35, R(), 0.15, 0.4, rnd(-12, 12), true);
+      }
+      for (let i = 0, m = num(26); i < m; i++) { const a = R() * TAU, h = rnd(1.5, 7) * s, q = col(COIN[i % 3]); coin.add(x, y + 0.6, z, now + rnd(0, 0.12), Math.cos(a) * h, rnd(9, 17) * s, Math.sin(a) * h, rnd(1.3, 2.1), q.r, q.g, q.b, 0, rnd(0.26, 0.38), 0, 17, 0.3, R(), 0.15, 0.4, rnd(9, 16), true); }
+      for (let i = 0, m = num(16); i < m; i++) { const a = R() * TAU, h = rnd(4, 9) * s, q = rnd(0.13, 0.24); blob.add(x, y + 0.4, z, now, Math.cos(a) * h, rnd(6, 14) * s, Math.sin(a) * h, rnd(1.1, 1.7), q * 1.25, q * 0.6, q * 0.9, 0.95, rnd(0.18, 0.42) * s, 0, 17, 0.2, R(), 0, 0, rnd(-9, 9), true); }
+      sparks(x, y + 0.6, z, num(34), 24 * s, 2.4, 1.2, 0.3, 0.9, 0.24 * s, 9); sparks(x, y + 0.6, z, num(26), 17 * s, r * 2 + 0.3, gr * 2 + 0.3, b * 2 + 0.3, 1.1, 0.2 * s, 8);
+      for (let i = 0, m = num(60); i < m; i++) { // embers and stars left hanging in the air
+        const a = R() * TAU, q = Math.sqrt(R()) * 9 * s, st = i % 3 === 0;
+        glow.add(x + Math.cos(a) * q, y + rnd(-1.5, 5) * s, z + Math.sin(a) * q * 0.8, now + 0.15 + q * 0.05 + rnd(0, 0.5), Math.cos(a) * 0.6, rnd(0.4, 1.6), Math.sin(a) * 0.6, rnd(1.2, 2.6), st ? r + 0.7 : 2, st ? gr + 0.7 : 0.8, st ? b + 0.7 : 0.15, 1, st ? rnd(0.6, 1.1) : rnd(0.2, 0.36), 0.08, 0, 0.6, R(), 0, 0, st ? GLOW.STAR : GLOW.SOFT, true);
+      }
+    },
+
+    // the machine changes form: the old shell (colorA) flies off in pieces, the new one is born in light (colorB)
+    evolve(x, y, z, colorA, colorB) {
+      const A = col(colorA || '#a9b6d6'), B = col(colorB || '#ffb02e'), l = Math.max(B.r, B.g, B.b, 0.3), r = B.r / l, g = B.g / l, b = B.b / l, fl = ground(x, z);
+      glow.add(x, y, z, now, 0, 0, 0, 0.24, 1.6 + r, 1.6 + g, 1.6 + b, 1, 3.4, 5.4, 0, 0, R(), 0, 0, GLOW.FLASH);
+      glow.add(x, y, z, now, 0, 0, 0, 1.1, r * 1.2, g * 1.2, b * 1.2, 0.85, 5, 7.5, 0, 0, R(), 0, 0, GLOW.SOFT);
+      blasts.add(now, x, fl - 0.3, z, 1.9, 22, 1.25, BLAST.COLUMN, r * 1.2 + 0.15, g * 1.2 + 0.15, b * 1.2 + 0.15);
+      blasts.add(now + 0.05, x, y - 0.5, z, 1.2, 5.6, 0.7, BLAST.DOME, r * 1.3 + 0.2, g * 1.3 + 0.2, b * 1.3 + 0.2);
+      rings.add(now, x, y, z, 0, 1, 0, 1.4, 8.5, 0.85, RING.BLAST, r * 1.5 + 0.25, g * 1.5 + 0.25, b * 1.5 + 0.25, 1);
+      camera.updateMatrixWorld(); const e = camera.matrixWorld.elements; // the second ring stands up and faces the player
+      rings.add(now + 0.14, x, y, z, e[8] + 0.35, e[9], e[10], 1.2, 7.5, 0.9, RING.BLAST, 1.9, 1.6, 0.9, 1);
+      rings.add(now + 0.2, x, fl + 0.2, z, 0, 1, 0, 0.6, 7, 0.9, RING.SOFT, r + 0.5, g + 0.5, b + 0.5, 0.8);
+      for (let i = 0, m = num(40); i < m; i++) { // plates of the old shell, molten along the break
+        const a = R() * TAU, h = rnd(2.5, 8.5), q = rnd(0.7, 1.15), big = R() < 0.3;
+        shard.add(x + Math.cos(a) * 1.4, y - rnd(0, 1.2), z + Math.sin(a) * 1.4, now, Math.cos(a) * h, rnd(2, 11), Math.sin(a) * h, rnd(1.1, 1.8), A.r * q, A.g * q, A.b * q, rnd(0.8, 1.3), big ? rnd(0.5, 0.75) : rnd(0.2, 0.42), 0, 14, 0.5, R(), 0, 0, rnd(5, 12) * (R() < 0.5 ? -1 : 1), true);
+      }
+      for (let i = 0, m = num(18); i < m; i++) { const a = R() * TAU, h = rnd(2, 7), q = rnd(0.7, 1.1); gem.add(x + Math.cos(a) * 1.3, y - 0.5, z + Math.sin(a) * 1.3, now, Math.cos(a) * h, rnd(4, 11), Math.sin(a) * h, rnd(0.9, 1.5), A.r * q, A.g * q, A.b * q, 0, rnd(0.2, 0.4), 0, 16, 0.4, R(), fl, 0.4, rnd(-12, 12), true); }
+      for (let i = 0, m = num(40); i < m; i++) { // light winds up around the column
+        const a = i * 0.62, q = 2.1, t = i / m * 0.7, c = Math.cos(a), s = Math.sin(a), w = i % 3 === 0;
+        glow.add(x + c * q, fl + 0.3 + i / m * 6.5, z + s * q, now + t, -s * 3.4, 3.5, c * 3.4, rnd(0.6, 1), w ? 2 : r * 1.4 + 0.5, w ? 1.8 : g * 1.4 + 0.5, w ? 1.2 : b * 1.4 + 0.5, 1, rnd(0.45, 0.9), 0.1, 0, 0.8, R(), 0, 0, GLOW.STAR, true);
+      }
+      sparks(x, y, z, num(30), 17, r * 1.8 + 0.4, g * 1.8 + 0.4, b * 1.8 + 0.4, 0.8, 0.18, 7); sparks(x, y, z, num(14), 12, 2.3, 1.5, 0.5, 0.7, 0.15, 9);
+    },
+
+    // the phoenix is hit: burning feathers and gold
+    feathers(x, y, z, n = 14) {
+      const m = Math.max(3, num(Math.min(n, 40)));
+      glow.add(x, y, z, now, 0, 0, 0, 0.22, 2.2, 1, 0.2, 1, 2.2, 3.4, 0, 0, R(), 0, 0, GLOW.FLASH); glow.add(x, y, z, now, 0, 0, 0, 0.6, 1.5, 0.5, 0.08, 0.7, 2.6, 4, 0, 0, R(), 0, 0, GLOW.SOFT);
+      for (let i = 0; i < m; i++) {
+        const a = R() * TAU, h = rnd(1.5, 6), q = rnd(0.8, 1.15);
+        feather.add(x + rnd(-0.6, 0.6), y + rnd(-0.4, 0.5), z + rnd(-0.4, 0.4), now + rnd(0, 0.08), Math.cos(a) * h, rnd(0.5, 6), Math.sin(a) * h, rnd(2.2, 3.8), 1.35 * q, 0.42 * q, 0.05, 0, rnd(0.6, 1.05), 0, 3.4, 2.1, R(), 0, 0, rnd(-3, 3), true);
+        if (i % 2) { const c = col(COIN[i % 3]), v = rnd(1, 4); coin.add(x, y, z, now, Math.cos(a) * v, rnd(3, 7), Math.sin(a) * v, rnd(1.2, 1.9), c.r, c.g, c.b, 0, rnd(0.22, 0.32), 0, 15, 0.3, R(), 0.15, 0.4, rnd(9, 15), true); }
+        puff.add(x, y, z, now, Math.cos(a) * h * 0.6, rnd(-1, 3), Math.sin(a) * h * 0.6, rnd(0.35, 0.6), 0.14, 0.07, 0.07, 1.15, 0.2, rnd(0.35, 0.6), -1, 2.5, R(), 0, 0, 0.03, true);
+      }
+      sparks(x, y, z, num(10 + m * 0.6), 11, 2.4, 1.2, 0.25, 0.8, 0.15, 8);
+    },
+
     chest: { set(o) { chest.on = o.on; if (o.on) { chest.x = o.x; chest.y = o.y; chest.z = o.z; } } },
 
     frostWave(x, z) {
@@ -280,14 +355,16 @@ export function createFX({ scene, camera, quality = 'high' }) {
 
     dripSet(o) { drip.x = o.x; drip.y = o.y; drip.z = o.z; drip.rate = o.rate || 0; },
 
-    clear() { warns.clearAll(); bombs.clearAll(); vein.on = false; magnet.on = false; drip.rate = 0; dyn.on = false; },
+    clear() { warns.clearAll(); bombs.clearAll(); vein.on = false; magnet.on = false; drip.rate = 0; dyn.on = false; tor.k = 0; tor.live = false; aura.k = 0; },
     stats() { let d = 0; root.traverse(o => { if (o.isMesh && o.visible) d++; }); return { draws: d, now, pending: streams.pending() }; },
   };
 
+  ctx.burstLava = (p, k) => { api.splash(p, k); rings.add(now, p.x, p.y + 0.15, p.z, 0, 1, 0, 0.4, 2 + k, 0.7, RING.BLAST, lv[3].x, lv[3].y, lv[3].z, 0.9); };
   // Dynamite signature: white-gold star burst with coloured fireworks (the caller still adds explode()).
   ctx.dynamiteBoom = (x, y, z) => {
     const n = normalAt(x, z, 1.5);
     glow.add(x, y + 1, z, now, 0, 0, 0, 0.3, 2.2, 1.3, 0.25, 1, 4, 6.4, 0, 0, R(), 0, 0, GLOW.FLASH);
+    blasts.add(now, x, y - 0.6, z, 0.5, 6.2, 0.7, BLAST.DOME, 1.8, 0.75, 0.15); blasts.add(now, x, y - 0.4, z, 0.8, 12, 0.6, BLAST.COLUMN, 1.7, 0.9, 0.25);
     rings.add(now, x, y + 0.3, z, n.x, n.y, n.z, 0.5, 7, 0.75, RING.BLAST, 1.9, 1.25, 0.35, 1);
     rings.add(now + 0.12, x, y + 0.35, z, n.x, n.y, n.z, 0.3, 5, 0.7, RING.SOFT, 2, 1.7, 1, 0.8);
     for (let i = 0; i < 6; i++) { const c = col(PARTY[i]); sparks(x, y + 0.6, z, num(7), 17, c.r * 1.7 + 0.15, c.g * 1.7 + 0.15, c.b * 1.7 + 0.15, 1, 0.19, 10); }

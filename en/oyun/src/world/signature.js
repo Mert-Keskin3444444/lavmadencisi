@@ -4,6 +4,8 @@ import { Build, rng } from './util.js';
 import { U, propMaterial } from './lit.js';
 import { DK, IR } from './palette.js';
 import { lookOf } from '../config.js';
+import { placeOf } from './themes.js';
+import { ALONE } from './regions/looks.js';
 
 // One landmark per layer plus matching foreground dressing: a single merged mesh each, only the current one is drawn.
 // ids: 1 spins on y and bobs, 2 turns like a wheel, 3 heartbeat, 4 eyes (wake with anger), 5 pulsing light, 6 portal swirl, 7 floats
@@ -198,11 +200,11 @@ else if(sid>5.5&&sid<6.5){vec3 d=vLoc-uP;vec2 p=vec2(dot(d,${RT}),d.y);float r=l
   for (let i = 0; i < 5; i++) build(i);
   const idle = globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 60));
   const p = new T.Matrix4().compose(new T.Vector3(ALTAR.x, y0, ALTAR.z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), YAW), new T.Vector3(1, 1, 1));
-  let cur = 1;
+  let cur = 1, shown = true;
   return {
     meshes, tris: () => meshes.map((m) => m.geometry.index.count / 3),
-    set(n) { const i = lookOf(n); cur = i; build(i); meshes.forEach((m, k) => { m.visible = k === i; }); if (n > 2) idle(() => build(lookOf(n + 1))); uP.value.set(...(PIV[i] || PIV[0])).applyMatrix4(p); },
-    warmAll(on) { meshes.forEach((m, k) => { m.visible = on || k === cur; }); },
+    set(n) { const i = lookOf(n); cur = i; shown = !ALONE.has(placeOf(n)); build(i); meshes.forEach((m, k) => { m.visible = shown && k === i; }); if (n > 2) idle(() => build(lookOf(n + 1))); uP.value.set(...(PIV[i] || PIV[0])).applyMatrix4(p); },
+    warmAll(on) { meshes.forEach((m, k) => { m.visible = on || (shown && k === cur); }); },
     update(t) { const s = 1.05 + U.uAnger.value * .75, k = (t * s) % 1, l = k < .16 ? Math.sin(k / .16 * Math.PI) : k > .24 && k < .42 ? Math.sin((k - .24) / .18 * Math.PI) * .6 : 0; beat.value = .97 + l * .075; },
   };
 }
