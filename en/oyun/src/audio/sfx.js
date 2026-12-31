@@ -229,6 +229,15 @@ export function createSfx(e, th) {
       for (const s of [0, 7, third()]) padn('padChoir', t + 0.17, b + 12 + s, 0.1 * v, f, { a: 0.08, h: 0.4, r: 0.8 });
       bell(t + 0.17, b + 36, 0.2 * v, f); bell(t + 0.34, b + 43, 0.12 * v, f); sparkle(t + 0.25, 0.7, 8, 86, 104, 0.12 * v, 0);
     } },
+    // an upgrade passes a milestone: a quick climb, everybody lands on the chord, fireworks crackle behind it
+    milestone: { max: 2, gap: 0.3, len: 3, prio: 2, duck: [0.55, 0.9, 0.5], hush: [0.3, 0.6, 0.4], f(t, v, p) {
+      const f = e.heroFar, n = e.hero, k = th.base(55) + snap(12 * Math.log2(p)), H = t + 0.3;
+      [0, 5, 7, 12].forEach((s, i) => { horn(t + i * 0.075, k + s, 0.05, 0.17 * v, f); lead('orbell', t + i * 0.075, k + 12 + s, 0.24 * v, f); e.hit('dum', t + i * 0.075, (0.14 + 0.05 * i) * v, 0.9 + i * 0.12, n); });
+      for (const s of [0, 7, 12, 12 + third()]) { horn(H, k + s, 0.6, 0.17 * v, f); padn('padChoir', H, k + 12 + s, 0.1 * v, f, { a: 0.03, h: 0.7, r: 1.2 }); }
+      e.hit('davul', H, 0.45 * v, 0.95, n); e.hit('crash', H, 0.42 * v, 1.15, n); e.hit('snare', H, 0.25 * v, 0.85, f); bell(H, k + 36, 0.22 * v, f); bell(H + 0.12, k + 43, 0.16 * v, f);
+      for (let i = 0; i < 4; i++) { const d = H + 0.35 + i * 0.21 + R(0, 0.05), q = R(-0.7, 0.7); e.osc('sine', d - 0.3, 0.035 * v, 900 + i * 160, e.far(q), { a: 0.05, h: 0.14, r: 0.06, f1: 2300 + i * 260, ft: 0.28 }); e.hit('dum', d, 0.24 * v, 0.55 + i * 0.06, e.far(q)); nz('white', d, 0.13 * v, e.far(q), { a: 0.002, h: 0.02, r: 0.45, ft: 'bandpass', q: 0.7, lp: 2600, lp1: 900 }); for (let j = 0; j < 7; j++) e.hit('tick', d + 0.08 + R(0, 0.5), R(0.05, 0.14) * v, R(1.4, 2.6), e.far(q)); }
+      sparkle(H + 0.3, 1.1, 12, 84, 104, 0.12 * v, 0);
+    } },
     ult: { max: 1, gap: 1.5, len: 3, prio: 2, duck: [0.96, 0.67, 0.04], hush: [0.75, 0.75, 0.25], drop: 0.72, f(t, v) {
       const f = e.heroFar, n = e.hero, H = t + 0.72, b = th.base(36);
       nz('wind', t, 0.62 * v, n, { a: 0.6, h: 0.02, r: 0.03, rate: 0.55, rate1: 2.4, rt: 0.64, lp: 300, lp1: 8000, lpt: 0.62 }); nz('white', t, 0.2 * v, n, { a: 0.62, h: 0.01, r: 0.02, ft: 'bandpass', q: 1.4, lp: 420, lp1: 8500, lpt: 0.62 });

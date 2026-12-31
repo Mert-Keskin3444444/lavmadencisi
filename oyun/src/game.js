@@ -176,7 +176,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const loop = (n, v) => { v = Math.round(v * 20) / 20; if (loops[n] !== v) { loops[n] = v; audio.setLoop(n, v); } };
   const pw = createPower({
     state, scoop, scoopPos, world, fx, audio, rng, L, D, up, pointer, loop, shake, ground, fmt: coin, UI: () => UI, ev: () => ev, bestLayer: () => bestLayer, deny: () => deny(), refresh: () => refresh(), save: () => save(), deliver: () => deliver(),
-    color: () => layer().colors[0], project: (x, y, z) => game.project?.(x, y, z), aspect: () => game.aspect(),
+    color: () => layer().colors[0], cardName: id => UP[id]?.name || '', project: (x, y, z) => game.project?.(x, y, z), aspect: () => game.aspect(),
     calm() { engaged = false; dugPress = 0; over = 0; stunT = 0; state.heat = 0; clearHazards(); },
     // tears ore out of the hill around the scoop, in loads; whatever a vein or a chest holds comes along
     rip(x, z, r, loads) {
@@ -1103,7 +1103,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     return true;
   }
   const writeOnce = () => { if (persist) writeSave(getSnapshot()); };
-  game.actions = { loadCode, exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, skill, ult: () => pw.use(), nextLayer, setSetting, resetSave, quote, quoteTree, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
+  game.actions = { loadCode, exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, skill, ult: () => pw.use(), sound: (n, v = 1) => sfx(n, v), nextLayer, setSetting, resetSave, quote, quoteTree, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
 
   // ---------- save ----------
   function getSnapshot() {
