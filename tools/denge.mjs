@@ -1,5 +1,7 @@
 // Denge denemesi: oyunun gerçek mantığını grafiksiz çalıştırır, bir bot kazar, boşaltır ve yükseltme alır. Her katmanın kaç dakika sürdüğünü yazar.
 // Kullanım: node tools/denge.mjs [saat] [hangi katmanda volkan patlatılsın, b10 = basınç 10 olunca]     örnek: node tools/denge.mjs 6     node tools/denge.mjs 10 6
+// uzun denemeyi parçalara bölmek için: KAYIT=a.json kaldığı yerden başlar, YAZ=b.json sonunda yazar.   NOVA=1: süpernova açılınca yapar, evreni sırayla seçer
+import fs from 'node:fs';
 const src = (process.env.SRC || new URL('../oyun/src', import.meta.url).href), hours = +(process.argv[2] || 5), wall = /^b\d+$/.test(process.argv[3] || '') ? +process.argv[3].slice(1) : 0, pr = +(process.argv[3] || 0) || 0, pilot = process.argv[4] === 'otopilot';
 // üçüncü değer 'otopilot': ilk robottan sonra kimse dokunmaz, oyun kendi kendine oynar     örnek: node tools/denge.mjs 6 0 otopilot
 const { createGame } = await import(src + '/game.js'); const { createSim } = await import(src + '/field/sim.js'); const C = await import(src + '/config.js'); const { unit, fmtLg } = await import(src + '/numbers.js').then(m => m, () => ({})), lg = Math.log10;
@@ -10,7 +12,7 @@ const fx = new Proxy({ stream: (a, b, c, n, o) => { for (let i = 0; i < n; i++) 
 const s = createSim(7), field = { setLayer: (i, r = 1) => s.rebuild((C.hillOf || C.lookOf)(i), r), dig: s.dig, suck: s.suck, blast: s.blast, takeAnywhere: s.takeAnywhere, heightAt: s.heightAt, topPoint: s.topPoint, randomPoint: s.randomPoint, edgePoint: s.edgePoint, get remaining() { return s.remaining; }, pickColor: () => '#fff' };
 const audio = new Proxy({}, { get: () => nop });
 let T = Date.now(), ults = 0;
-const g = createGame({ world, fx, field, audio, rng, headless: true, now: () => T }); g.start(); const st = g.state, dt = 1 / 20, F = C.POS.field;
+const g = createGame({ world, fx, field, audio, rng, headless: true, now: () => T }); if (process.env.KAYIT) { const k = JSON.parse(fs.readFileSync(process.env.KAYIT, 'utf8')); T = k.t; g.load(k); } g.start(); const st = g.state, dt = 1 / 20, F = C.POS.field;
 let tx = 0, tz = 0, mode = 'dig', skill = 0.85, target = 1, t = 0, lastL = -1, tL = 0;
 function log() {
   if (st.layer !== lastL) { console.log(`t=${(t / 60).toFixed(0)}m run${st.runs} -> L${st.layer + 1} ${C.layerAt?.(st.layer).name ?? ''} prev ${((t - tL) / 60).toFixed(1)}m earned 1e${(g.debug.L.lgEarned ?? lg(g.debug.L.earned)).toFixed(1)} basınç ${st.pressure ?? '-'} drop ${st.drop ?? 1} up ${Object.values(st.upgrades).map(u => u.level).join('/')} ess ${st.essence.toExponential(1)}+${st.essenceGain.toExponential(1)} might ${st.tree.might.level} chests ${g.debug.L.chests ?? '-'} daily ${g.debug.L.dailies ?? '-'}`); lastL = st.layer; tL = t; }
@@ -33,6 +35,8 @@ while (t < hours * 3600) {
   else { p.down = false; p.x = C.POS.hopper.x; p.z = C.POS.hopper.z; if (st.load <= 0) { mode = 'dig'; } }
   g.update(dt);
   log();
+  if (process.env.NOVA && st.phase === 'play' && st.nova.open && st.pressure >= (wall || 12)) { const was = st.nova; console.log(`SÜPERNOVA t=${(t / 60).toFixed(0)}m rekor ${st.bestLayer + 1} kazanç x10^${was.gain.toFixed(2)}`); g.actions.supernova(); while (st.phase !== 'play') { g.update(dt); t += dt; T += dt * 1000; } console.log(`  ${st.nova.name}: ${st.nova.laws.map(l => l.id).join(' + ')} toz x10^${st.nova.dust.toFixed(2)} sıradaki ${st.nova.at}`); lastL = -1; tL = t; continue; }
   if (st.phase === 'play' && (wall ? st.pressure >= wall && st.layer >= st.bestLayer && st.progress > .02 : pr && st.layer + 1 >= pr)) { grow(); g.actions.prestige(); grow(); }
 }
 console.log("hortum", ults, "en iyi", g.debug.L.ultBest, "son", st.ult.n); console.log('end layer', st.layer + 1, 'progress', st.progress.toFixed(2), 'since', ((t - tL) / 60).toFixed(0), 'min', JSON.stringify(st.daily));
+if (process.env.YAZ) fs.writeFileSync(process.env.YAZ, JSON.stringify(g.getSnapshot()));

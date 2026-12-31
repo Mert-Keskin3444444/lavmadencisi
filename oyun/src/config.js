@@ -42,14 +42,52 @@ export const lgMass = i => { if (i <= HEART) return Math.log10(LAYERS[i].mass); 
 // Power helps or hurts within bounds, so the rhythm (3 to 15 minutes a layer, then an eruption pays again) is the same at layer 20 and at layer 20,000. Layers seen before pass quickly, several at once when the record is far.
 export const PACE = { par: 480, back: 75, floor: 0.2, backFloor: 12, ease: 0.15, low: 0.55, high: 2.2, from: 9, press: 0.115, half: 10, help: 0.55, unit: 2 };
 export const pressure = (i, vent) => Math.max(0, i - Math.max(vent, PACE.from));
-export function pace(need, i, best, vent = 0) {
+// Süpernova, the second rebirth: a new universe. `n` universes left behind, `ever` the deepest layer of all of them.
+// It opens at layer 50, later 50 further each time and always past the old record. What it leaves for ever: stardust, a multiplier on all income (log10, a fiftieth of the digits earned in that universe),
+// and quicker new layers. The way down to the old record goes in about a hundred steps, however deep it was.
+export const NOVA = { first: 50, step: 50, past: 25, dust: 0.02, quick: 0.22, echo: 60, steps: 100 };
+export const novaNeed = (n, ever = 0) => (n < 1 ? NOVA.first : Math.max(NOVA.first + NOVA.step * n, ever + NOVA.past)); // layer counted from 1
+export const novaDust = lgEarned => NOVA.dust * Math.max(0, lgEarned);
+export const novaQuick = n => 1 / (1 + NOVA.quick * Math.sqrt(n));
+// The laws of a universe, two for each; names and texts are in adlar.js. Every number is a factor, two laws multiply. time: how long a new layer takes, because deep down more money alone does not make it shorter
+export const LAW = {
+  slowmo: { time: 0.85, pay: 3, speed: 0.65 }, // pay: money for ore in the scoop
+  republic: { time: 0.9, carry: 4, share: 1 / 3 }, // share: what the scoop moves next to the crew
+  oneman: { time: 0.8, share: 3, work: 0.5 }, // work: speed of the robots
+  windy: { charge: 2, calm: 0.75 }, // calm: income while no tornado is on
+  season: { time: 0.92, birds: 2, taps: 5 },
+  chill: { heat: 0.5, dig: 0.75 },
+  powder: { time: 0.82, all: 3, bombs: 2 },
+  grumpy: { time: 0.88, clean: 5, anger: 2 },
+  web: { time: 0.9, gem: 5, ore: 0.7 },
+  escape: { time: 0.95, rule: 'runner' }, // rule: a rule of events.js that holds on every layer
+  beat: { time: 0.88, combo: 2, comboTime: 0.5 },
+  heaps: { time: 1.2, all: 3, mass: 2, dust: 1.5 },
+  lights: { time: 0.85, all: 2.5, rule: 'dark' },
+  sleepwalk: { time: 1.1, all: 0.8, away: 3.75 }, // away: on top of `all`, so x3
+};
+const CLASH = ['oneman republic', 'powder grumpy', 'slowmo chill', 'oneman sleepwalk'].map(s => s.split(' ')); // together they cancel out or are no fun on a phone
+export const lawsFit = (a, b) => a !== b && !CLASH.some(c => c.includes(a) && c.includes(b));
+export function lawFx(ids = []) {
+  const W = { time: 1, pay: 1, speed: 1, carry: 1, share: 1, work: 1, charge: 1, calm: 1, birds: 1, taps: 0, heat: 1, dig: 1, all: 1, bombs: 1, clean: 1, anger: 1, gem: 1, ore: 1, combo: 1, comboTime: 1, mass: 1, dust: 1, away: 1, rules: [] };
+  for (const id of ids) for (const k in LAW[id]) if (k === 'rule') W.rules.push(LAW[id].rule); else if (k === 'taps') W.taps = LAW[id].taps; else W[k] *= LAW[id][k];
+  return W;
+}
+// three universes to choose from: six different laws, none of them from the universe just left
+export function drawLaws(rng, old = []) {
+  const pool = Object.keys(LAW).filter(id => !old.includes(id)), take = i => pool.splice(i, 1)[0], out = [];
+  while (out.length < 3) { const a = take(Math.floor(rng() * pool.length)), fit = pool.filter(b => lawsFit(a, b)); out.push([a, take(pool.indexOf(fit[Math.floor(rng() * fit.length)]))]); }
+  return out;
+}
+export function pace(need, i, best, vent = 0, ever = 0, n = 0, law = 1) { // law: how much longer the laws of this universe make a new layer
   const P = PACE, wait = Math.min(P.par, 30 + 90 * Math.max(0, i - 3)), y = need - lg10(P.par); let full;
+  if (i >= best && i < ever) { const h = Math.log1p(Math.abs(y) / P.unit) * P.help; return NOVA.echo * Math.exp(y < 0 ? -Math.min(1.4, h) : Math.min(1.4, h)); } // ground remembered from the last universe
   if (i < P.from) full = need > lg10(wait) ? (y <= 0 || i < 6 ? Math.min(10 ** need, 4 * P.par) : P.par * (1 + 0.7 * (1 - 10 ** (-y / 2)))) : wait * Math.max(P.floor, 1 / (1 + P.ease * (lg10(wait) - need)));
-  else { const h = Math.log1p(Math.abs(y) / P.unit) * P.help, help = y < 0 ? -Math.min(1.4, h) : Math.min(0.5, h), z = (pressure(i, vent) - P.half) * P.press + help; full = P.par * (P.low + (P.high - P.low) / (1 + Math.exp(-z))); }
+  else { const h = Math.log1p(Math.abs(y) / P.unit) * P.help, help = y < 0 ? -Math.min(1.4, h) : Math.min(0.5, h), z = (pressure(i, vent) - P.half) * P.press + help; full = P.par * novaQuick(n) * law * (P.low + (P.high - P.low) / (1 + Math.exp(-z))); }
   if (i >= best) return full; const far = best - i, at = P.backFloor + (P.back - P.backFloor) / (1 + far / 25), d = lg10(at) - need;
   return d > 0 ? Math.max(P.backFloor, at / (1 + P.ease * d)) : Math.min(full, at * (1 + 9 / (1 + (far / 12) ** 2)), 10 ** need); // near the record a weak crew still has the whole mound to live on
 }
-export const leap = (need, i, best) => Math.max(1, Math.ceil((best - i - 20) / 12), Math.min(Math.ceil((best - i) / 10), Math.floor((lg10(PACE.back) - need) / 1.6)));
+export const leap = (need, i, best, ever = 0) => (i >= best ? Math.max(1, Math.min(ever - i, Math.ceil(ever / NOVA.steps))) : Math.max(1, Math.ceil((best - i - 20) / 12), Math.min(Math.ceil((best - i) / 10), Math.floor((lg10(PACE.back) - need) / 1.6))));
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
 function deepNumbers(i) {
   const n = i - HEART, H = LAYERS[HEART], F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1), c = n - f, armor = H.armor + DEEP.armor * c + F.armor * f;
