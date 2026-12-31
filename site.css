@@ -163,7 +163,7 @@ footer nav a:hover{color:var(--gold)}
 
 .metin{padding:48px 0 80px;max-width:70ch!important}
 .metin h1,.genisMetin h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin-bottom:12px}
-.metin h2{font-size:24px;margin:32px 0 8px}
+.metin h2{font-size:24px;margin:32px 0 8px}.metin h3{margin:24px 0 6px}
 .metin p+p,.tablo+p,.metin img,.metin ul,.tablo{margin-top:14px}.metin img{border-radius:14px}.metin ul{padding-left:22px;list-style:disc}.metin li{margin:6px 0}.metin a.btn{margin-top:20px}
 .tablo{overflow-x:auto}th,td{white-space:nowrap}thead th,tbody th{white-space:normal}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:2px solid var(--line)}thead th{color:var(--gold)}
 
