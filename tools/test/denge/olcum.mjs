@@ -35,7 +35,7 @@ function run(kind, seed, limit) {
   const shop = () => {
     let best = null, bs = 0; const inc = Math.max(1, S.moneyPerSec), rob = Math.min(0.9, G.robotRate() / inc), TU = Gm.TUNE;
     for (const [id, u] of Object.entries(S.upgrades)) {
-      if (u.level >= u.max) continue;
+      if (u.level >= u.max || u.open === false) continue;
       let v = { scoop: 0.12, crane: u.level < (TU.craneTop ?? 99) ? 0.032 : 0.085, armor: 0.02 + (S.layer >= 1 ? 0.015 : 0), refinery: Math.log(TU.refGrow), robots: G.D.robots ? (u.level >= 12 ? 0.26 * rob : rob / G.D.robots * 0.9) : 0.06, belt: rob * 0.24 }[id] ?? 0.05;
       if (id === 'armor' && C.layerAt && u.level < C.layerAt(S.layer + 1).armor) v += 0.02 + 0.12 * S.progress + (S.cleared ? 9 : 0);
       if (kind === 'dalgin') v = 0.05 + rng() * 0.1;

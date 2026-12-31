@@ -17,7 +17,7 @@ export function blankSave() {
     up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])),
     tree: Object.fromEntries(TREE.map(u => [u.id, 0])),
     cd: Object.fromEntries(SKILLS.map(s => [s.id, 0])),
-    mutator: null, pendingMut: null, runEarned: 0, runTime: 0, anger: 0, bestLayer: 0, bestWin: 0,
+    mutator: null, pendingMut: null, runEarned: 0, runTime: 0, anger: 0, bestLayer: 0, vent: 0, bestWin: 0,
     ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '', n: 0 }, relics: [],
     deep: '', // the museum below layer 100, see packDeep in deep.js
     big: null, // amounts past 1e250: { u, m, r } money and earnings of the run in units of 10^u, { e, s } essence in units of 10^e. The plain fields then hold the closest number a double can, for older copies of the game
@@ -59,6 +59,7 @@ export function sanitize(raw) {
   s.runTime = num(raw.runTime, 0);
   s.anger = num(raw.anger, 0, 0, 0.95);
   s.bestLayer = Math.max(s.layer, int(raw.bestLayer, 0, 0, DEEPEST));
+  s.vent = Math.min(s.bestLayer, int(raw.vent, s.bestLayer, 0, DEEPEST)); // the record at the last eruption; saves from before the pressure start without any
   s.bestWin = num(raw.bestWin, 0);
   if (Array.isArray(raw.ach)) s.ach = [...new Set(raw.ach.filter(a => typeof a === 'string'))].slice(0, 1024);
   if (Array.isArray(raw.relics)) s.relics = [...new Set(raw.relics.filter(i => Number.isInteger(i) && i >= 0 && i < COUNT))].sort((a, b) => a - b);

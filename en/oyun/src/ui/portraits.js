@@ -1,4 +1,6 @@
 // The ten forms of the machine as drawings: flat facets and thick outlines like the logo, so they stay sharp at every size. No text in here.
+import { DRAWN, lookOf, shapeOf, wornBy, ranksOf } from '../evrim.js';
+
 const O = '#16060f';
 const p = (d, f, x = '') => `<path d="${d}" fill="${f}"${x}/>`;
 const n = ' stroke="none"';
@@ -71,6 +73,20 @@ ${p('M80 106C64 94 56 84 58 73 60 62 74 61 80 71 86 61 100 62 102 73 104 84 96 9
 <g fill="none"><path d="M80 12C34 36 34 124 80 148M80 12C126 36 126 124 80 148M37 80H56M104 80H123" stroke-width="10"/><path d="M80 12C34 36 34 124 80 148M80 12C126 36 126 124 80 148M37 80H56M104 80H123" stroke="#ffdc5a" stroke-width="5"/><path d="M78 15C36 40 36 120 78 145" stroke="#fffbe0" stroke-width="1.800"/></g>
 ${p('M66 3H94L89 23H71Z', '#ffcf3a')}${p('M66 3H80V23H71Z', '#fff3b0', n)}${p('M66 134H94L80 149Z', '#ffcf3a')}${p('M66 134H80V149Z', '#fff3b0', n)}</g>`,
 ];
-export const FORM_COLORS = [['#ff9a2e', '#7480a6'], ['#ff5a1a', '#5a1c2a'], ['#ffd23a', '#a85a10'], ['#ff4a16', '#3a1830'], ['#3fe08e', '#0c5a44'], ['#5cc8ff', '#3a3f7a'], ['#a8ecff', '#2a5ab0'], ['#8f9bff', '#262e7a'], ['#c06bff', '#2a1458'], ['#ffd84a', '#b8481a']];
-const made = [];
-export const portrait = i => (made[i] ??= `<svg class="pt" viewBox="0 0 160 150" aria-hidden="true" focusable="false"><g stroke="${O}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${F[Math.max(0, Math.min(9, i | 0))]()}</g></svg>`);
+const FORM_COLORS = [['#ff9a2e', '#7480a6'], ['#ff5a1a', '#5a1c2a'], ['#ffd23a', '#a85a10'], ['#ff4a16', '#3a1830'], ['#3fe08e', '#0c5a44'], ['#5cc8ff', '#3a3f7a'], ['#a8ecff', '#2a5ab0'], ['#8f9bff', '#262e7a'], ['#c06bff', '#2a1458'], ['#ffd84a', '#b8481a']];
+// Forms after the tenth wear one of the ten bodies in their own colours; ranks add an orbit each and small stars.
+const turn = (a, b) => { const h = (x) => { const v = [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), m = Math.max(...v), d = m - Math.min(...v) || 1; return 60 * (m === v[0] ? (v[1] - v[2]) / d : m === v[1] ? 2 + (v[2] - v[0]) / d : 4 + (v[0] - v[1]) / d); }; return Math.round(((h(b) - h(a)) % 360 + 360) % 360); };
+export const formColors = (n) => { if (n < DRAWN) return FORM_COLORS[Math.max(0, n | 0)]; const L = lookOf(n); return [L.a, L.b]; };
+function worn(n, rank) {
+  const k = wornBy(n, rank).length, L = lookOf(n); if (!k) return ['', '']; let back = '', front = '';
+  for (let i = 0; i < Math.min(3, Math.ceil(k / 2)); i++) { const q = [-20, 24, 3][i], c = i & 1 ? L.a2 : L.a, rx = 74 + i * 2, ry = 20 + i * 5, A = (f) => `<g transform="rotate(${q} 80 78)" fill="none"><path d="M${80 - rx} 78A${rx} ${ry} 0 0 ${f} ${80 + rx} 78" stroke-width="9"/><path d="M${80 - rx} 78A${rx} ${ry} 0 0 ${f} ${80 + rx} 78" stroke="${c}" stroke-width="4"/></g>`; back += A(1); front += A(0); }
+  for (let i = 0; i < k; i++) { const a = 2.6 + i * 1.35; front += star(80 + Math.cos(a) * 68, 76 + Math.sin(a) * 60, 9 - i % 2 * 2, i & 1 ? L.a2 : '#fff'); }
+  return [back, front];
+}
+const made = new Map();
+export function portrait(n, rank = 0) {
+  n = Math.max(0, n | 0); rank = Math.min(rank | 0, ranksOf(n)); const key = n * 10 + rank; let s = made.get(key); if (s) return s;
+  const i = shapeOf(n), [back, front] = worn(n, rank), dye = n < DRAWN ? '' : ` style="filter:hue-rotate(${turn(FORM_COLORS[i][0], lookOf(n).a)}deg) saturate(1.25)"`;
+  s = `<svg class="pt" viewBox="0 0 160 150" aria-hidden="true" focusable="false"><g stroke="${O}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${back}<g${dye}>${F[i]()}</g>${front}</g></svg>`;
+  made.set(key, s); if (made.size > 80) made.delete(made.keys().next().value); return s;
+}
