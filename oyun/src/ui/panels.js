@@ -1,4 +1,4 @@
-import { MUTATORS, layerAt } from '../config.js';
+import { layerAt } from '../config.js';
 import { el, txt, cls, bar, esc } from './dom.js';
 import { icon } from './icons.js';
 import { openTree } from './tree.js';
@@ -203,12 +203,12 @@ export function createPanels(ctx, modals, open) {
   }
 
   function mutators(list, cb) {
-    list = (list || []).map((m) => (typeof m === 'string' ? MUTATORS.find((x) => x.id === m) : m)).filter(Boolean);
+    list = (list || []).filter(Boolean);
     modals.open({ id: 'mut', title: 'Yeni volkan, yeni kural', cls: 'wide mutm', closable: false, build(b, m) {
       b.append(el('p', 'lead', 'Birini seç, bu volkan boyunca seninle.'));
       const g = el('div', 'muts');
       list.forEach((d, i) => {
-        const c = el('button', 'mcard mc-' + d.id, `<span class="mc-ic">${icon(d.id)}</span><b>${esc(d.name)}</b><span class="mc-g">${icon('plus')}<span>${esc(d.good)}</span></span><span class="mc-b">${icon('minus')}<span>${esc(d.bad)}</span></span><span class="mc-go">Bunu seç</span>`);
+        const c = el('button', 'mcard mc-' + d.id, `<span class="mc-ic">${icon(d.ic || d.id)}</span><b>${esc(d.name)}</b><span class="mc-g">${icon('plus')}<span>${esc(d.good)}</span></span><span class="mc-b">${icon('minus')}<span>${esc(d.bad)}</span></span><span class="mc-go">Bunu seç</span>`);
         if (!ctx.reduced) c.animate?.([{ transform: 'translateY(60px) rotate(' + (i - 1) * 5 + 'deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: 90 * i, fill: 'backwards', easing: 'cubic-bezier(.2,1.2,.4,1)' });
         c.addEventListener('click', () => { ctx.click(); m.close(true); cb?.(d.id); if (Object.values(getState().tree || {}).some((x) => x.can)) tree(); });
         g.append(c);

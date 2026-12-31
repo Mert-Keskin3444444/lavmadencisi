@@ -167,21 +167,4 @@ export const TREE = [
   { id: 'dream', name: 'Uykuda Kazanç', desc: 'Sen yokken kazanç +%25', cost: 2, growth: 1.8, from: 4, late: 2.4 },
 ];
 
-export const MUTATORS = [
-  { id: 'rush', name: 'Altına Hücum', good: 'Kazanç x1,8', bad: 'Volkan iki kat çabuk kızar' },
-  { id: 'giant', name: 'Dev Kepçe', good: 'Kapasite x1,7', bad: 'Vinç %30 yavaş' },
-  { id: 'ember', name: 'Kor Gibi', good: 'Damar kazancı x4', bad: 'Kepçe %40 hızlı ısınır' },
-  { id: 'swarm', name: 'Robot Bayramı', good: 'Robotlar x2,5 taşır', bad: 'Elle taşıdığın yük -%35' },
-  { id: 'glass', name: 'Cam Kepçe', good: 'Kusursuz ödülü x7', bad: 'Vurulursan kombo da gider, yük de' },
-  { id: 'storm', name: 'Fırtına Avcısı', good: 'Vurulmadan atlatma ödülü x4', bad: 'Lav bombaları %60 fazla' },
-];
-
-// what a treasure chest can hold; seconds
-export const BOOSTS = [
-  { id: 'gold', name: 'Altın Dokunuş', desc: 'Elle taşıdığın her yük 2 kat para eder', time: 25 },
-  { id: 'breeze', name: 'Serin Rüzgâr', desc: 'Kepçe neredeyse hiç ısınmaz', time: 25 },
-  { id: 'turbo', name: 'Turbo Ekip', desc: 'Robotlar 3 kat hızlı', time: 30 },
-  { id: 'fire', name: 'Anka Ateşi', desc: 'Bütün kazancın 3 kat', time: 20, bird: true }, // only from the phoenix, never from a chest
-];
-
 export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement', 'ultReady', 'milestone', 'ult', 'nova', 'evolve', 'evolveDone', 'phoenix', 'phoenixHit', 'treasure', 'bossIn', 'bossHurt', 'bossDown', 'arrive', 'slam', 'roar', 'rage', 'step', 'ignite', 'wing', 'omen', 'supernova', 'warp'];

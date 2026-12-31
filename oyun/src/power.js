@@ -119,7 +119,7 @@ export function createPower(g) {
   const T = { on: false, x: 0, y: 0, z: 0, top: 0, k: 0, color: '#ffffff' }; let worn = 0, flown = 0; // the newest looks (fx/looks.js) the player was told about: the storm, the phoenix
   function charge(v) {
     if (u.on || state.phase !== 'play' || L.deliveries < ULT.from) return;
-    const was = u.k; u.k = Math.min(1, u.k + v * g.W.charge * (L.ults ? 1 : ULT.first) * (state.auto ? ULT.auto : 1));
+    const was = u.k; u.k = Math.min(1, u.k + v * g.W.charge * g.R.charge * (L.ults ? 1 : ULT.first) * (state.auto ? ULT.auto : 1));
     if (u.k >= 1 && was < 1) audio.sfx('ultReady');
   }
   function use() {
@@ -183,7 +183,7 @@ export function createPower(g) {
     B.ry = Math.atan2(vx, 0.25 * Math.cos(b.t * 0.7)); B.roll = clamp(-0.06 * vy, -0.25, 0.25); B.hurt *= Math.exp(-3.5 * dt);
     B.k = clamp(Math.min(b.t / 0.8, (BIRD.time - b.t) / 0.8), 0, 1) * (b.out > 0 ? clamp(1 - b.out / 0.8, 0, 1) : 1); B.on = true;
     if ((b.wing -= dt) <= 0) { b.wing = 1.15; audio.sfx('wing', { v: 0.5 }); }
-    if (b.t >= BIRD.time || b.out > 0.85 || (state.phase !== 'play' && state.phase !== 'done')) { bird = null; B.on = false; B.k = 0; state.bird = null; birdT = (BIRD.gap[0] + (BIRD.gap[1] - BIRD.gap[0]) * rng()) / g.W.birds; }
+    if (b.t >= BIRD.time || b.out > 0.85 || (state.phase !== 'play' && state.phase !== 'done')) { bird = null; B.on = false; B.k = 0; state.bird = null; birdT = (BIRD.gap[0] + (BIRD.gap[1] - BIRD.gap[0]) * rng()) / (g.W.birds * g.R.birds); }
   }
   function tap(sx, sy, touch) {
     const b = state.bird; if (!b || !bird || bird.out > 0 || Math.hypot(sx - b.x, sy - b.y) > b.r * (touch ? 1.35 : 1.15)) return false;
@@ -192,7 +192,7 @@ export function createPower(g) {
     if (!last) { g.bonus(BIRD.tap, P.x, P.y, P.z, g.D.lgBird); return true; }
     bird.out = 0.001; L.birds++; state.bird = null; audio.sfx('treasure'); audio.sfx('ignite'); fx.nova?.(P.x, P.y - 1, P.z, W.phoenix?.look?.tint || '#ffb030', 0.6); W.flash?.(W.phoenix?.look?.tint || '#ffcf70', 0.4); slow(0.3, 0.3); W.miner.cheer();
     g.bonus(BIRD.sec, P.x, P.y, P.z, g.D.lgBird); g.boost('fire'); audio.setFever?.(0.6); W.fever?.(0.5); charge(0.2);
-    g.UI().banner(t('ANKA ATEŞİ!', 'PHOENIX FIRE!'), t('20 saniye boyunca her şey 3 kat para eder', 'Everything pays triple for 20 seconds'), 'win', 2.8); g.save();
+    g.UI().banner(t('ANKA ATEŞİ!', 'PHOENIX FIRE!'), t(`${Math.round(g.B.fire.time)} saniye boyunca: ${g.B.fire.desc.toLocaleLowerCase('tr')}`, `For ${Math.round(g.B.fire.time)} seconds: ${g.B.fire.desc.toLowerCase()}`), 'win', 2.8); g.save();
     return true;
   }
 
