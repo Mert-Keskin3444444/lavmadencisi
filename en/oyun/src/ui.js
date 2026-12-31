@@ -32,8 +32,8 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
   const hostShow = (v) => { if (host && host.style.visibility !== v) host.style.visibility = v; };
   ctx.exit = () => (host && window.parent.document.documentElement.classList.contains('tam') ? () => { hostShow(''); host.click(); } : null);
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
-  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), birdL = lay('bird-l'), floatL = lay('float-l');
-  const juiceL = el('div', 'juice-l'), juice = ctx.juice = createJuice(ctx, juiceL);
+  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), birdL = lay('bird-l'), starL = lay('float-l'), floatL = lay('float-l'); // the stars lie under the words, or they hide them
+  const juiceL = el('div', 'juice-l'), juice = ctx.juice = createJuice(ctx, juiceL, starL);
   const open = { forms: () => openForms(ctx, modals), atlas: () => openAtlas(ctx, modals), road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
   const ring = createRing(ctx, ringL);
   const pops = createFloats(ctx, floatL, juice), float = (x, y, text, kind) => { text = String(text); if (text[0] === '+') hud.gain(text); pops(x, y, text, kind); };
