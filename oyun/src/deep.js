@@ -109,7 +109,7 @@ const zones = new Map();
 export function zoneAt(k) {
   let z = zones.get(k); if (z) return z; if (zones.size > 60) zones.clear();
   const a = mod(k * 7 + 3, 19), b = mod(a + 1 + Math.floor(dice(k, 1) * 18), 19), c = COLOURS[k % N], variant = mod(Math.floor(k / 19), 3);
-  z = { k, a, b, ...c, name: join(c.name, PLACES[a][0][variant], Math.floor(k / (57 * N))), sky: 1 + mod(k * 5 + Math.floor(k / SKIES) * 5 + 4, SKIES), lake: mod(k * 7 + Math.floor(k / LAKES) * 4 + 2, LAKES), wind: mod(k * 5 + Math.floor(k / 14) * 3, 14), base: mod(k * 11 + Math.floor(k / BASES) * 5, BASES), law: LAWS[mod(k * 5 + Math.floor(k / LAWS.length) * 2 + 1, LAWS.length)] };
+  z = { k, a, b, ...c, name: join(c.name, PLACES[a][0][variant], Math.floor(k / (57 * N))), sky: 1 + mod(k * 5 + Math.floor(k / SKIES) * 5 + 4, SKIES), lake: mod(k * 7 + Math.floor(k / LAKES) * 4 + 2, LAKES), wind: mod(k * 5 + Math.floor(k / 14) * 3, 14), wonder: mod(k * 5 + Math.floor(k / 13) * 3 + 2, 13), base: mod(k * 11 + Math.floor(k / BASES) * 5, BASES), law: LAWS[mod(k * 5 + Math.floor(k / LAWS.length) * 2 + 1, LAWS.length)] };
   zones.set(k, z); return z;
 }
 export const zoneOf = i => zoneAt(Math.floor(i / 10) - FROM / 10);
