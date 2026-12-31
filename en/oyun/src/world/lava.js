@@ -3,6 +3,7 @@ import { U, MAP, LIT_PARS } from './lit.js';
 import { FALLS, fallGeo, fallX } from './terrain.js';
 import { POS } from '../config.js';
 import { ST } from './regions/stage.js';
+import { SKIN } from './eruption.js';
 
 const PARS = LIT_PARS + /* glsl */`
 uniform sampler2D uNoise,uMound;uniform float uFlow,uMoundOn;uniform vec3 uLavaA,uLavaB,uLavaC;uniform vec4 uFallP[3];
@@ -166,9 +167,9 @@ void main(){float x=vUv2.x,y=vUv2.y;
 
   const colG = new T.CylinderGeometry(1, 1.5, 1, 48, 44, true); { const p = colG.attributes.position, u = colG.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + .5, a = u.getX(i); u.setXY(i, a * 7.2, y * 26); const f = 1 + Math.pow(1 - y, 5) * 1.1 + Math.pow(y, 6) * .9; p.setXYZ(i, p.getX(i) * f, y, p.getZ(i) * f); } }
   const col = new T.Mesh(colG, new T.ShaderMaterial({
-    uniforms: { ...uniforms, uSpd: { value: 5 } }, side: T.DoubleSide,
+    uniforms: { ...uniforms, uSpd: { value: 5 }, uE: { value: new T.Vector4() }, uE2: { value: new T.Color() } }, side: T.DoubleSide, // uE: skin, how much, arms, turn (world/eruption.js)
     vertexShader: VERT.replace('WAVE', 'p.xz*=1.+.14*sin(p.y*17.+uFlow*2.4+atan(p.x,p.z)*3.)+.07*sin(uFlow*5.+p.y*40.);'),
-    fragmentShader: FALLF(true).replace('float e=abs(x);', 'float e=0.;'),
+    fragmentShader: FALLF(true).replace('float e=abs(x);', 'float e=0.;').replace('uniform float uSpd', 'uniform vec4 uE;uniform vec3 uE2;uniform float uSpd').replace(' float fz=', SKIN + '\n float fz='),
   })); col.position.set(POS.field.cx, -.5, POS.field.cz); col.visible = false; col.frustumCulled = false; scene.add(col);
   return { lake, falls, col, uFallP, lakeMat, fallMat: fm };
 }

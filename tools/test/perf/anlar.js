@@ -24,6 +24,7 @@ const { open } = require('./lib.js'); const [, , q = 'high', only = ''] = proces
     for (let r = 1; r < 6; r++) await T('robot ' + r, 1, () => W.robots.setModel?.(r)); for (let r = 1; r < 5; r++) await T('rafineri ' + r, 1, () => W.refinery.setLevel?.(r));
     for (const [n, s] of [['evolve', 3], ['bossIn', 2.8], ['bossDown', 2.6], ['ult', 1.2], ['arrive', 3.4]]) await T('kamera ' + n, s, () => W.cam?.play(n, { x: -2, y: 4, z: 0 }, undefined, () => { }));
     for (let l = 9; l < 100; l += 10) { W.regions?.prepare?.(l + 1); for (let i = 0; i < 90; i++) { m.step(dt); if (i % 6 === 0) await nap(8); } await nap(400); for (let i = 0; i < 30; i++) m.step(dt); await T('bölge ' + ((l + 1) / 10 % 10 + 1), 2.5, () => W.setTheme(l + 1, false)); }
+    for (const n of [0, 1, 2, 4, 40]) await T('patlama ' + n, 5, () => { W.eruptFinale(() => { }, n); F.erupt?.(n); });
     // below layer 100: places made from the number, guardians that came back
     if (!only || 'derin yıldızlı'.includes(only.split(' ')[0])) {
       const { bossAt } = await import('/src/atlas.js');

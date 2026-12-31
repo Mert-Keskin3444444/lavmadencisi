@@ -1055,13 +1055,14 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     state.essence = Math.min(TOP, state.essence + v);
     if (!unit.E && L.lgEssence < 299) { L.essenceTotal += v; L.lgEssence = Math.max(0, lg(L.essenceTotal)); } else { L.lgEssence = lgAdd(L.lgEssence, lg(v) + unit.E); L.essenceTotal = pow(L.lgEssence); }
   }
+  const goesOff = () => fx.erupt?.(state.runs, state.settings.reducedMotion); // every eruption looks different (world/eruption.js, fx/erupt.js)
   function prestige() {
     preview();
     if (!state.canPrestige || (state.phase !== 'play' && state.phase !== 'done')) { deny(); return false; }
     if (state.load > 0) deliver();
     settleAll(); clearHazards(); preview();
     state.phase = 'cinematic'; pw.quit(); sfx('prestige'); audio.setCalm(true);
-    cinematic(cb => world.eruptFinale(cb), 4, 0.6, () => {
+    cinematic(cb => { world.eruptFinale(cb, state.runs); goesOff(); }, 4, 0.6, () => {
       giveEssence(state.essenceGain); state.runs++; state.vent = deep; if (nova.n) nova.lg = lgAdd(nova.lg, lg(runEarned) + unit.U);
       const pool = MUTATORS.map(m => m.id);
       pendingMut = []; while (pendingMut.length < 3) pendingMut.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
@@ -1093,7 +1094,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     settleAll(); clearHazards();
     state.phase = 'cinematic'; pw.quit(); sfx(world.space?.enter ? 'omen' : 'prestige'); audio.setCalm(true);
     // the scene (world/nova.js): the volcano erupts for 3 s, out of the white comes the old world, cracks and bursts. Everything is taken back behind that burst; the nebula stands 2 s later. A scene that never calls back is cut short.
-    const own = !!world.nova; cinematic(cb => (own ? world.nova(cb, offered(nova.n + 1)[1], () => sfx('supernova')) : world.eruptFinale(cb)), own ? 10 : 4, own ? 2.2 : 0.6, () => {
+    const own = !!world.nova; cinematic(cb => { goesOff(); return own ? world.nova(cb, offered(nova.n + 1)[1], () => sfx('supernova'), state.runs) : world.eruptFinale(cb, state.runs); }, own ? 10 : 4, own ? 2.2 : 0.6, () => {
       nova = { n: nova.n + 1, u: nova.u, dust: newDust(), lg: 0, from: bestLayer, best: 0, laws: [], pick: drawLaws(rng, nova.laws) }; W = lawFx(); deep = 0; state.vent = 0; clearTree(); state.essence = 0; unit.E = 0;
       resetRun(); applyLayer(1, true); pw.look(true); refresh(); fit(); preview(); showLaws(); checkAch(); save();
     }, chooseUniverse);

@@ -51,15 +51,17 @@ export function createShow({ glow, rings, camera, num, now }) {
   }
   const letters = text => { const dots = []; let ox = 0; for (const ch of text) { const f = FONT[ch]; if (!f) continue; f.split(' ').forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '1') dots.push([ox + i, 6 - j]); }); ox += 6; } const w = max(1, ox - 1); for (const p of dots) { p[0] = (p[0] - (w - 1) / 2) / 3.2; p[1] = (p[1] - 3) / 3.2; } return dots; };
 
+  // path(i, n, dice) -> [time, x, y, z]: shells without rockets on a way of their own, eyes: the plane they are drawn in (right, up, towards the player). For the flight of an eruption.
   // seed: any whole number. n: how many shells (1..9). word: digits and x, written in stars. tint: 0..1, the colour the show is built around
-  return function show(seed, { n = 3, word = '', tint, size = 1, delay = 0 } = {}) {
+  return function show(seed, { n = 3, word = '', tint, size = 1, delay = 0, path, eyes } = {}) {
     const d = dice(seed | 0), base = tint ?? d(), step = [0.5, 0.33, 0.12, 0.618][floor(d() * 4)], t0 = now() + delay, wide = min(1, camera.aspect / 1.3), first = floor(d() * SHAPES.length), hop = 1 + floor(d() * (SHAPES.length - 1)), order = floor(d() * 3);
-    camera.updateMatrixWorld(); const e = camera.matrixWorld.elements;
+    camera.updateMatrixWorld(); const e = eyes || camera.matrixWorld.elements;
     n = max(1, min(9, n));
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < 3; k++) q[k] = d();
       const f = n > 1 ? i / (n - 1) * 2 - 1 : 0, side = order === 0 ? f : order === 1 ? (i % 2 ? 1 : -1) * (0.25 + 0.75 * i / n) : d() * 2 - 1; // left to right, from the middle outwards, or anywhere
       const x = 1 + side * 9.5 * wide, y = 6.4 + d() * 2.8 - Math.abs(side), z = -1 + d() * 3, T = 0.5 + d() * 0.2, t = t0 + i * (0.16 + d() * 0.1), c = hue(base + i * step), c2 = hue(base + i * step + 0.12, 0.7);
+      if (path) { const p = path(i, n, d); shell(p[0], p[1], p[2], p[3], size * (2.5 + d() * 1.3), SHAPES[(first + i * hop) % SHAPES.length], num(54), c, c2, 0.9, d, e); continue; }
       rocket(t, x + (d() - 0.5), 0.6, y, z, T, c); shell(t + T, x, y, z, size * (2.5 + d() * 1.3), SHAPES[(first + i * hop) % SHAPES.length], num(54), c, c2, 1.45, d, e);
     }
     if (word) {

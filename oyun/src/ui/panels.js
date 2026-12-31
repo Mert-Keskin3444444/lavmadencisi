@@ -1,3 +1,4 @@
+import { ruleArt } from './ruleart.js';
 import { MUTATORS, layerAt } from '../config.js';
 import { el, txt, cls, bar, esc } from './dom.js';
 import { icon } from './icons.js';
@@ -208,7 +209,8 @@ export function createPanels(ctx, modals, open) {
       b.append(el('p', 'lead', 'Birini seç, bu volkan boyunca seninle.'));
       const g = el('div', 'muts');
       list.forEach((d, i) => {
-        const c = el('button', 'mcard mc-' + d.id, `<span class="mc-ic">${icon(d.id)}</span><b>${esc(d.name)}</b><span class="mc-g">${icon('plus')}<span>${esc(d.good)}</span></span><span class="mc-b">${icon('minus')}<span>${esc(d.bad)}</span></span><span class="mc-go">Bunu seç</span>`);
+        const rank = d.rank | 0, c = el('button', 'mcard mc-' + d.id + (rank ? ' rk' : ''), `${rank ? `<canvas class="mc-cv" aria-hidden="true"></canvas><span class="mc-rk">${icon('star')}${rank}</span>` : ''}${d.isNew ? '<span class="mc-new">YENİ</span>' : ''}<span class="mc-ic">${icon(d.icon || d.id)}</span><b>${esc(d.name)}</b><span class="mc-g">${icon('plus')}<span>${esc(d.good)}</span></span><span class="mc-b">${icon('minus')}<span>${esc(d.bad)}</span></span><span class="mc-go">Bunu seç</span>`);
+        if (rank) { const o = ruleArt(c.querySelector('.mc-cv'), d.icon || d.id, rank, ctx.reduced); c.style.setProperty('--c1', o.c1, 'important'); c.style.setProperty('--c2', o.c2, 'important'); }
         if (!ctx.reduced) c.animate?.([{ transform: 'translateY(60px) rotate(' + (i - 1) * 5 + 'deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: 90 * i, fill: 'backwards', easing: 'cubic-bezier(.2,1.2,.4,1)' });
         c.addEventListener('click', () => { ctx.click(); m.close(true); cb?.(d.id); if (Object.values(getState().tree || {}).some((x) => x.can)) tree(); });
         g.append(c);

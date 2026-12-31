@@ -1,7 +1,7 @@
 // Effects. Extras beyond the contract: flush(), clear(), clearBomb(id), setLavaLevel(y), setTheme(layerIndex, instant), pending(), stats().
 // stream(): opts.time = flight seconds of one gem, opts.stagger = seconds between first and last arrival; returns seconds until the last arrival.
 import * as THREE from 'three';
-import { TIERS, lavaRamp, U, col, rnd, clamp01 } from './fx/common.js';
+import { TIERS, lavaRamp, rampOf, U, col, rnd, clamp01 } from './fx/common.js';
 import { createParticles, GLOW } from './fx/particles.js';
 import { Streams } from './fx/streams.js';
 import { Rings, Warnings, RING } from './fx/decals.js';
@@ -11,6 +11,8 @@ import { Tornado } from './fx/tornado.js';
 import { Blasts, BLAST, Aura, Fountains, makeFeathers, makeShards } from './fx/blast.js';
 import { createShow, makeDusk } from './fx/show.js';
 import { createBirth } from './fx/birth.js';
+import { createErupt } from './fx/erupt.js';
+import { hsl } from './evren.js';
 
 const EPOCH = 1024, R = Math.random, TAU = Math.PI * 2;
 const COIN = ['#ffc62e', '#ffd95a', '#ffb01f'], PARTY = ['#ff3f6e', '#ffd23a', '#3fd8ff', '#8f5bff', '#4be88a', '#ff8a2e'];
@@ -55,12 +57,15 @@ export function createFX({ scene, camera, quality = 'high' }) {
   }
 
   const show = createShow({ glow, rings, camera, num, now: () => now }), dusk = makeDusk(); let duskT = 0, duskW = 3; rare.add(dusk);
+  const erupt = createErupt({ glow, rings, blasts, show, camera, num, now: () => now, ground }); let own = null; // own: lava colours of an eruption, until the next layer sets its own
   const birth = createBirth({ glow, rings, blasts, camera, num, now: () => now, ground });
 
   const api = {
     root,
     // fireworks from a number: the same number is always the same show, and no two numbers look alike. o: { n shells, word (digits and x), tint 0..1, size, delay }
     show(seed, o) { duskT = Math.max(duskT, show(seed, o)); },
+    // the volcano goes off: n = eruptions so far
+    erupt(n, calm) { const o = erupt(n, calm); if (!o) return; own = rampOf(hsl(o.h, 1, 0.52)); themeT = 0.9; },
     // a part of the mine gets stronger: a column of light, a ring, stars that wind up around it
     power(x, y, z, color, s = 1) {
       const c = col(color || '#ffb02e'), l = Math.max(c.r, c.g, c.b, 0.3), r = c.r / l, g = c.g / l, b = c.b / l, fl = Math.max(0, Math.min(y, ground(x, z)));
@@ -78,7 +83,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
         streams.rebase(d); warns.rebase(d); bombs.rebase(d); geysers.rebase(d);
       }
       u.uTime.value = now;
-      if (themeT > 0) { const q = Math.min(1, dt / themeT); themeT = Math.max(0, themeT - dt); for (let i = 0; i < 5; i++) { const a = lavaRamp(theme)[i], v = lv[i]; v.x += (a[0] - v.x) * q; v.y += (a[1] - v.y) * q; v.z += (a[2] - v.z) * q; } }
+      if (themeT > 0) { const q = Math.min(1, dt / themeT); themeT = Math.max(0, themeT - dt); for (let i = 0; i < 5; i++) { const a = (own || lavaRamp(theme))[i], v = lv[i]; v.x += (a[0] - v.x) * q; v.y += (a[1] - v.y) * q; v.z += (a[2] - v.z) * q; } }
       u.uAnger.value += (angerT - u.uAnger.value) * Math.min(1, dt * 2.5);
       u.uAmb.value = (u.uAmb.value + dt * (1 + u.uAnger.value * 1.3)) % 240;
       for (const p of pools) p.now = now;
@@ -133,7 +138,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
     setHeightFn(fn) { if (typeof fn === 'function') heightFn = fn; },
     setLavaLevel(y) { lavaY = warns.floor = Math.max(0, y || 0); },
     // Lava colour of splashes, geysers, drips and embers; same 1.5 s blend as world.setTheme.
-    setTheme(i, instant) { theme = i; const w = lavaRamp(i)[2]; ctx.fire = i < 3 || (i > 4 && w[0] > 0.9 && w[2] < 0.5) ? 1 : 0; themeT = 1.5; if (instant) { themeT = 0; for (let j = 0; j < 5; j++) lv[j].fromArray(lavaRamp(theme)[j]); } },
+    setTheme(i, instant) { theme = i; own = null; const w = lavaRamp(i)[2]; ctx.fire = i < 3 || (i > 4 && w[0] > 0.9 && w[2] < 0.5) ? 1 : 0; themeT = 1.5; if (instant) { themeT = 0; for (let j = 0; j < 5; j++) lv[j].fromArray(lavaRamp(theme)[j]); } },
     setAnger(a) { angerT = clamp01(a || 0); },
 
     stream(from, to, color, count, opts) { return streams.start(now, from, to, color, count, opts); },

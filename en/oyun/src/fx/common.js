@@ -18,9 +18,9 @@ export const LAVA = [HOT, HOT, HOT,
 // deeper layers: the same ramp built from the lava colour of the theme
 export function lavaRamp(i) {
   if (LAVA[i]) return LAVA[i];
-  const c = new THREE.Color(lavaOf(i)), m = (k, w) => [c.r * k + w, c.g * k + w, c.b * k + w];
-  return (LAVA[i] = [m(.06, .004), m(.5, 0), m(1.35, .02), m(1.5, .3), m(1.1, 1.15)]);
+  return (LAVA[i] = rampOf(lavaOf(i)));
 }
+export function rampOf(color) { const c = new THREE.Color(color), m = (k, w) => [c.r * k + w, c.g * k + w, c.b * k + w]; return [m(.06, .004), m(.5, 0), m(1.35, .02), m(1.5, .3), m(1.1, 1.15)]; }
 
 // Uniform objects shared by reference between every fx material.
 export const U = () => ({

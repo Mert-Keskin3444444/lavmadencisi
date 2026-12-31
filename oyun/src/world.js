@@ -21,6 +21,7 @@ import { createPost } from './world/post.js';
 import { createRig } from './world/rig.js';
 import { createWarmer } from './world/warm.js';
 import { createNova } from './world/nova.js';
+import { createEruption } from './world/eruption.js';
 export { litMaterial };
 
 function envMap(renderer) {
@@ -42,6 +43,7 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
   const nova = post.over = createNova(renderer);
   const themes = createThemes({ sun, hemi, scene, post });
   const terrain = createTerrain(scene), lava = createLava(scene), props = createProps(scene, terrain), crane = createCrane(scene, terrain), robots = createRobots(scene), miner = createMiner(scene), atmos = createAtmos(scene, terrain), sig = createSignature(scene, terrain), chest = createChest(scene), actors = createActors(scene), rig = createRig(camera, post, lava);
+  const eruption = createEruption(U, lava.col);
   const bosses = createBosses(scene), phoenix = createPhoenix(scene), regions = createRegions(scene, { terrain, lava, atmos, themes }), extras = [bosses, phoenix, regions]; // each one: update(dt, t), warm(on), setQuality(q), setTheme(layer, instant)
   let q = quality, every = 2, frame = 0, anger = 0, angerT = 0, frost = 0, frostT = 0, lvl = 0, lvlT = 0, pool = 0, time = 0, field = null, row = 0, wide = 1.6;
 
@@ -83,7 +85,7 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
       time += dt; const a = Math.max(angerT, rig.angerBoost); anger = damp(anger, a, 2.5, dt); frost = damp(frost, frostT, 3.2, dt); if (frostT === 0 && frost < .004) frost = 0; lvl = damp(lvl, lvlT, 1.6, dt);
       U.uTime.value = time % 3600; U.uFlow.value += dt * (1 + anger * 1.9) * (1 - frost * .97); U.uAnger.value = anger * (1 - frost * .8); U.uFrost.value = frost; const y = POS.lavaY + lvl + rig.lavaBoost + Math.sin(time * .8) * .025 * (1 - frost); U.uLavaY.value = y; lava.lake.position.y = y;
       post.frost.value = frost; post.anger.value = U.uAnger.value;
-      const flick = 1 + Math.sin(time * 3.1) * .03 + Math.sin(time * 7.7) * .02 * (1 + anger * 2); themes.update(dt, U.uAnger.value, frost, flick);
+      const flick = 1 + Math.sin(time * 3.1) * .03 + Math.sin(time * 7.7) * .02 * (1 + anger * 2); themes.update(dt, U.uAnger.value, frost, flick); eruption.paint(rig.eruptK);
       const Sc = U.uScoop.value; Sc.w = damp(Sc.w, pool, 8, dt);
       crane.update(dt, time); props.update(dt, time); robots.update(dt, time); sig.update(time); chest.update(dt, time); actors.update(dt, time); each('update', dt, time); miner.update(dt, time, crane.pos, anger); rig.update(dt, time, anger > .55 ? (anger - .55) * 2.2 : 0); nova.update(dt); if (rig.inPit) scene.background.setRGB(.02, .004, .012); // falling down the shaft one can look past the edge of the place
       if (field) sampleMound();
@@ -100,9 +102,10 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
     crane: { __proto__: crane, set(s) { pool = 1; crane.set(s); } }, robots, miner,
     chest, actors, bosses, phoenix, regions, cam: rig.cam, fever: post.fever, flash: post.hit, refinery: props.refinery, belt: props.belt, hopper: props.hopper,
     setAnger(a) { angerT = clamp(a); }, setFrost(f) { frostT = clamp(f); }, setLavaLevel(v) { lvlT = clamp(v, 0, .9); },
-    shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale: rig.finale, get cinematic() { return rig.busy || nova.on; }, space: nova,
+    shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale(cb, n) { rig.finale(cb, eruption.set(n)); }, // n: eruptions so far, each looks different (world/eruption.js)
+    get cinematic() { return rig.busy || nova.on; }, space: nova,
     // the eruption that does not stop: when the light fades we are out in space (world/nova.js)
-    nova(boom, n, white) { nova.warm(); rig.finale(() => { white?.(); nova.play(boom, null, n); }); },
+    nova(boom, n, white, runs) { nova.warm(); rig.finale(() => { white?.(); nova.play(boom, null, n); }, eruption.set(runs)); },
     // optional extras: attachField(field) adds the lava rim around the mound, warmup() pre-compiles everything in the scene
     attachField(f) { field = f; U.uMoundOn.value = f ? 1 : 0; if (f) { for (row = 0; ;) { sampleMound(); if (row === 0) break; } mt.needsUpdate = true; } }, uniforms: U,
     async warmup(onProgress) { if (warmer.parallel) return quick(onProgress); await warmer.prepare(q, 30, onProgress); warm(); }, get settled() { return !later && warmer.ready(q); }, prepare: warmer.prepare, ready: warmer.ready,

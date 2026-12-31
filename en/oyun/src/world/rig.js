@@ -113,7 +113,7 @@ export function createRig(camera, post, lava) {
     },
     pointer(x, y) { px = clamp(x, -1, 1); py = clamp(y, -1, 1); },
     shake(p) { trauma = Math.min(1.2, trauma + p); }, setShake(k) { allow = k; },
-    descend(cb) { start(0, 2.2, cb); }, finale(cb) { start(1, 3, cb); },
+    descend(cb) { start(0, 2.2, cb); }, finale(cb, white) { start(1, 3, cb); cine.w = white; }, get eruptK() { return cine && cine.k === 1 && cine.t < 3 ? ss(.08, .95, cine.t) : 0; }, // how far the look of the eruption lies over the lava
     get busy() { return !!cine || !!shot && shot.name !== 'ult'; },
     update(dt, t, rumble) {
       age = t; sx += (px - sx) * Math.min(1, dt * 3); sy += (py - sy) * Math.min(1, dt * 3); trauma = Math.max(0, trauma - dt * 1.5);
@@ -135,7 +135,7 @@ export function createRig(camera, post, lava) {
             if (e >= 1) cine = null;
           }
         } else { // the mountain goes off: it takes the camera with it, up the throat and out into the light
-          if (calm) C.set(.028, .007, .004, 0); else C.set(1, .96, .86, 0); // reduced motion: a dim ember fade, no white-out
+          if (calm) C.set(.028, .007, .004, 0); else if (cine.w) C.set(cine.w.r, cine.w.g, cine.w.b, 0); else C.set(1, .96, .86, 0); // reduced motion: a dim ember fade, no white-out
           if (u < 3) {
             const a = io(0, 1.05, u), up = clamp((u - 1.02) / 1.98), rise = up * up * (1.9 - .9 * up); trauma = Math.max(trauma, (a * .5 + ss(1, 1.1, u) * .45 * (1 - up * .5)) * c); api.angerBoost = a; api.lavaBoost = a * .85;
             P.lerp(v.set(1.5, 6.2, 18.5), a * .72 * c); L.lerp(v.set(F.cx, 2.4, F.cz - 1), a * c); f -= a * 6 * c;
