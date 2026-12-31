@@ -1,9 +1,12 @@
-import { TREE, MUTATORS, LAYERS } from '../config.js';
+import { TREE, MUTATORS, layerAt } from '../config.js';
 import { el, txt, cls, bar, esc } from './dom.js';
 import { icon } from './icons.js';
 import { fmt, clock } from './format.js';
+import { decodeSave } from '../save.js';
+import { NEWS, newsLang, newsSeen, VERSION } from '../news.js';
+import { canWrite, sendNote, NOTE_MAX } from '../gorus.js';
 
-const FOCUS = 'button:not([disabled]),input,[tabindex="0"]';
+const FOCUS = 'button:not([disabled]),input,textarea,[tabindex="0"]';
 
 export function createModals(ctx, parent, onChange) {
   const stack = [];
@@ -92,8 +95,63 @@ export function createPanels(ctx, modals) {
       };
       tog('shake', 'Kamera sarsıntısı', true); tog('reducedMotion', 'Azaltılmış hareket', false, 'Arayüz animasyonlarını sadeleştirir');
       const f = el('div', 'md-f left');
-      f.append(btn('İlerlemeyi sıfırla', 'ghost dangerish', () => confirm({ title: 'Her şey silinsin mi?', text: 'Paran, yükseltmelerin, Magma Özü ağacın ve başarımların tamamen silinir. Bunu geri alamazsın.', yes: 'Evet, sil', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
+      f.append(btn('Kaydı taşı', 'ghost', saveCode), btn('İlerlemeyi sıfırla', 'ghost dangerish', () => confirm({ title: 'Her şey silinsin mi?', text: 'Paran, yükseltmelerin, Magma Özü ağacın ve başarımların tamamen silinir. Bunu geri alamazsın.', yes: 'Evet, sil', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
       b.append(f);
+    } });
+  }
+
+  // ---- save code
+  function saveCode() {
+    modals.open({ id: 'code', title: 'Kaydı taşı', ic: 'move', cls: 'mid', build(b, m) {
+      b.append(el('p', 'lead', 'Bu kod ilerlemenin tamamını taşır. Başka bir tarayıcıda ya da sitede aynı ekrana yapıştır.'));
+      const area = (label, ro) => { const t = el('textarea', 'code'), l = el('label', 'code-l', label); t.id = l.htmlFor = 'code-' + (ro ? 'out' : 'in'); t.rows = 3; t.readOnly = !!ro; t.spellcheck = false; t.autocomplete = 'off'; b.append(l, t); return t; };
+      const out = area('Senin kodun', true); out.value = actions.exportCode?.() ?? ''; out.addEventListener('focus', () => out.select());
+      const f1 = el('div', 'md-f'); f1.append(btn('Kodu kopyala', 'go', async (x) => { let ok = true; try { await navigator.clipboard.writeText(out.value); } catch { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } txt(x.firstChild, ok ? 'Kopyalandı' : 'Kodu elle seçip kopyala'); setTimeout(() => txt(x.firstChild, 'Kodu kopyala'), 2200); })); b.append(f1);
+      const inp = area('Başka yerden getirdiğin kod'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'alert'); inp.placeholder = 'LM1.';
+      const f2 = el('div', 'md-f'); f2.append(btn('Kodu yükle', 'ghost', () => {
+        const s = decodeSave(inp.value); if (!s) { txt(msg, 'Bu kod eksik ya da hatalı. Tamamını kopyaladığından emin ol.'); return; }
+        txt(msg, ''); const st = getState();
+        confirm({ title: 'Bu kayıt yüklensin mi?', text: `Koddaki kayıt: Katman ${s.layer + 1}, ${fmt(s.money)} para, ${s.runs} volkan patlatma. Buradaki kaydın (Katman ${(st.layer || 0) + 1}, ${fmt(st.money || 0)} para) silinir ve yerine bu gelir.`, yes: 'Evet, yükle', danger: true, onYes: () => {
+          const title = st.phase === 'title'; modals.closeAll(); if (actions.loadCode?.(s)) { if (title) ctx.afterReset?.(); else actions.start?.(); ctx.toast('Kaydın yüklendi', 'win'); } } });
+      })); b.append(msg, f2);
+    } });
+  }
+
+  // ---- daily tasks
+  function daily() {
+    let list, foot, last = '';
+    const upd = (s) => {
+      const d = s.daily, key = JSON.stringify(d); if (key === last || !list) return; last = key;
+      list.innerHTML = d.tasks.map((t) => `<li class="${t.done ? 'done' : ''}"><span class="a-ic">${icon(t.done ? 'check' : 'daily')}</span><div><b>${esc(t.text)}</b><div class="track"><div class="fillb" style="transform:translate3d(${(t.have / t.goal - 1) * 100}%,0,0)"></div></div></div><span class="dy-n">${t.have} / ${t.goal}</span></li>`).join('');
+      txt(foot, d.all ? `Bugünlük bitti. Yarın 3 yeni görev var${d.streak > 1 ? `, serin ${d.streak} gün` : ''}.` : `Üçünü de bitir: +${d.reward} Magma Özü${d.streak > 0 ? `. Serin ${d.streak} gün` : ''}.`);
+    };
+    modals.open({ id: 'daily', title: 'Günün görevleri', ic: 'daily', cls: 'mid', build(b) {
+      list = el('ul', 'ach dy'); foot = el('p', 'lead'); b.append(list, foot, el('p', 'note', 'Her görev para kazandırır. Üst üste 3 gün bitirirsen günlük ödül 2, 7 gün bitirirsen 3 Magma Özü olur.')); upd(getState());
+    }, update: upd });
+  }
+
+  // ---- what's new
+  function news() {
+    newsSeen(); const lang = newsLang(), day = (d) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    modals.open({ id: 'news', title: 'Yenilikler', ic: 'news', cls: 'mid', build(b) {
+      for (const n of NEWS) b.append(el('section', 'nw', `<h3>${esc('Sürüm ' + n.v)}<small>${esc(day(n.d))}</small></h3><ul>${n[lang].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`));
+    } });
+  }
+
+  // ---- feedback
+  function feedback() {
+    modals.open({ id: 'note', title: 'Görüş bildir', ic: 'chat', cls: 'mid', build(b, m) {
+      const l = el('label', 'code-l', 'Neyi sevdin, ne eksik, nerede takıldın?'), t = el('textarea', 'code note-t'), n = el('span', 'nt-n'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'status');
+      t.id = l.htmlFor = 'note-in'; t.rows = 5; t.maxLength = NOTE_MAX; const count = () => txt(n, `${t.value.length} / ${NOTE_MAX}`); t.addEventListener('input', count); count();
+      const go = btn('Gönder', 'go', async () => {
+        if (go.disabled) return; go.disabled = true; t.readOnly = true; txt(go.firstChild, 'Gönderiliyor'); txt(msg, '');
+        const why = await sendNote(t.value, { v: VERSION, l: (getState().bestLayer || 0) + 1, k: newsLang(), c: ctx.touch ? 1 : 0 });
+        t.readOnly = false; go.disabled = false; txt(go.firstChild, 'Gönder');
+        if (!why) { m.close(); ctx.toast('Görüşün iletildi, teşekkürler!', 'win'); return; }
+        txt(msg, why === 'short' ? 'Birkaç kelime yaz.' : why === 'wait' ? 'Az önce yazdın. Bir dakika sonra yeniden gönderebilirsin.' : 'Gönderilemedi. İnternetini kontrol edip tekrar dene, yazdığın burada duruyor.');
+      });
+      const f = el('div', 'md-f'); f.append(btn('Vazgeç', 'ghost', () => m.close()), go);
+      b.append(l, t, n, msg, el('p', 'note', 'Şifreli gider, yalnızca oyunu yapan okur. Yanına oyun sürümü, ulaştığın katman, dil ve dokunmatik ekran bilgisi eklenir. Cevap gönderemeyiz, kişisel bilgi yazma.'), f);
     } });
   }
 
@@ -115,12 +173,12 @@ export function createPanels(ctx, modals) {
     if (modals.stack.some((m) => m.id === 'pause')) return;
     actions.pause?.(true);
     modals.open({ id: 'pause', title: 'Mola', ic: 'pause', cls: 'small', onGone: () => actions.pause?.(false), build(b, m) {
-      const s = getState(), L = LAYERS[s.layer] || LAYERS[0];
+      const s = getState(), L = layerAt(s.layer);
       b.append(el('p', 'lead', `Volkan seni bekliyor. ${esc(L.name)} %${Math.floor((s.progress || 0) * 100)} temizlendi.`));
       const c = el('div', 'menu');
       c.append(btn('Devam et', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
-      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree]]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
+      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
       c.append(g); b.append(c);
     } });
   }
@@ -132,7 +190,7 @@ export function createPanels(ctx, modals) {
       const p = el('div', 'tr-p'); gain = el('span', 'tr-g'); pb = btn('Volkanı patlat', 'go', () => prestige()); p.append(gain, pb); h.append(p);
       const t = el('div', 'tree-g');
       TREE.forEach((d, i) => {
-        const pips = d.max <= 8 ? `<span class="pips">${'<i></i>'.repeat(d.max)}</span>` : '<span class="pips bar"><u class="fillb"></u></span>';
+        const pips = d.max > 100 ? '<span class="pips none"></span>' : d.max <= 8 ? `<span class="pips">${'<i></i>'.repeat(d.max)}</span>` : '<span class="pips bar"><u class="fillb"></u></span>';
         const n = el('button', 'node', `<span class="nd-ic">${icon(d.id)}</span><b class="nd-n">${esc(d.name)}</b><small>${esc(d.desc).replace(/[+-]%?\d+/g, '<span class="nb">$&</span>')}</small>${pips}<span class="nd-f"><span class="nd-l"></span><span class="nd-c">${icon('essence')}<b></b></span></span>`);
         n.style.setProperty('--i', i);
         n.addEventListener('click', () => { const st = getState().tree?.[d.id]; if (st?.can) { actions.buyTree?.(d.id); if (!ctx.reduced) n.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 220 }); } else { actions.buyTree?.(d.id); if (!ctx.reduced) n.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 180 }); } });
@@ -149,7 +207,7 @@ export function createPanels(ctx, modals) {
       for (const id in nodes) {
         const o = nodes[id], st = s.tree?.[id]; if (!st) continue;
         const max = st.level >= (st.max ?? o.d.max);
-        txt(o.l, max ? 'En üst' : `${st.level} / ${st.max ?? o.d.max}`); txt(o.c, max ? 'Tamam' : fmt(st.cost));
+        txt(o.l, max ? 'En üst' : o.d.max > 100 ? `Sv. ${st.level}` : `${st.level} / ${st.max ?? o.d.max}`); txt(o.c, max ? 'Tamam' : fmt(st.cost));
         o.p.forEach((p, i) => cls(p, 'on', i < st.level)); if (o.u) bar(o.u, st.level / o.d.max);
         cls(o.n, 'can', st.can); cls(o.n, 'max', max); cls(o.n, 'own', st.level > 0);
       }
@@ -208,7 +266,7 @@ export function createPanels(ctx, modals) {
 
   function layerDone(info, cb, stay) {
     info = info || {};
-    const s = getState(), i = info.layer ?? s.layer ?? 0, L = LAYERS[i] || LAYERS[0], N = LAYERS[i + 1];
+    const s = getState(), i = info.layer ?? s.layer ?? 0, L = layerAt(i), N = layerAt(i + 1);
     let nb, warn, go;
     const needOf = (st) => (N && (st.upgrades?.armor?.level ?? 0) < N.armor ? N.armor : 0);
     const upd = (st) => {
@@ -239,19 +297,23 @@ export function createPanels(ctx, modals) {
     } });
   }
 
-  function win(info, cb) {
-    info = info || {};
-    modals.open({ id: 'win', title: 'Volkanın Kalbi artık senin!', ic: 'trophy', cls: 'mid win', onClose: () => cb?.(), build(b, m) {
+  // the Heart is the finish line for the speed ranking, and the door to the endless part
+  function win(info, cb, stay) {
+    info = info || {}; const i = info.layer ?? getState().layer ?? 4, N = layerAt(i + 1); let lead, nb;
+    const needOf = (st) => ((st.upgrades?.armor?.level ?? 0) < N.armor ? N.armor : 0);
+    const upd = (st) => { const need = needOf(st); txt(lead, `Beş katmanı da temizledin, helal olsun! Ama maden burada bitmiyor: aşağıda ${N.name} ve sonsuz derinlik var.${need ? ` İnmek için Isı Zırhı Sv. ${need} gerekli.` : ''}`); nb.style.display = need ? 'none' : ''; };
+    modals.open({ id: 'win', title: 'Volkanın Kalbi artık senin!', ic: 'trophy', cls: 'mid win', onClose: () => (stay || cb)?.(), build(b, m) {
       b.append(el('div', 'gems huge', `<div class="burst"></div>${icon('essence')}${icon('volcano')}${icon('essence')}`));
-      b.append(el('p', 'lead', 'Beş katmanı da temizledin, helal olsun. Volkanı patlatıp Magma Özü ile çok daha güçlü başlayabilirsin.'));
+      lead = el('p', 'lead'); b.append(lead);
       const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
-      const f = el('div', 'md-f'); const pr = info.canPrestige ?? getState().canPrestige;
-      f.append(btn('Kazmaya devam et', pr ? 'ghost' : 'go big', () => m.close(), !pr));
+      const f = el('div', 'md-f'), pr = info.canPrestige ?? getState().canPrestige, need = needOf(getState());
+      f.append(btn('Kazmaya devam et', need ? 'go big' : 'ghost', () => m.close(), !!need));
       const sh = share(info.time ? `Lav Madencisi: Volkanın Kalbi benim! Bitirme sürem ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : 'Lav Madencisi: Volkanın Kalbi benim! Sen yapabilir misin?'); if (sh) f.append(sh);
-      if (pr) f.append(btn('Volkanı patlat', 'go big', () => { m.close(); prestige(); }, true));
-      b.append(f);
-    } });
+      if (pr) f.append(btn('Volkanı patlat', 'ghost', () => { m.close(); prestige(); }));
+      nb = btn('Aşağı in', 'go big', () => { m.close(true); cb?.(); }, !need); f.append(nb);
+      b.append(f); upd(getState());
+    }, update: upd });
   }
 
-  return { settings, achievements, stats, pause, tree, prestige, mutators, layerDone, offline, win, confirm };
+  return { settings, daily, news, feedback, achievements, stats, pause, tree, prestige, mutators, layerDone, offline, win, confirm };
 }

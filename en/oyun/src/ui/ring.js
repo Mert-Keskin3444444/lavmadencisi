@@ -8,7 +8,7 @@ const HA = Math.PI * 0.86, HB = Math.PI * 0.14, SEG = 14;
 export function createRing(ctx, parent) {
   const box = el('div', 'ring'), cv = el('canvas'), g = cv.getContext('2d');
   const heatIc = el('span', 'r-flame', icon('flame'));
-  const call = el('div', 'r-call'), hot = el('div', 'r-hot', 'SICAK!');
+  const call = el('div', 'r-call'), hot = el('div', 'r-hot', 'HOT!');
   const combo = el('div', 'r-combo');
   box.append(cv, heatIc, call, hot, combo);
   parent.append(box);

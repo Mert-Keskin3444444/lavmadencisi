@@ -1,10 +1,10 @@
 import { el, txt } from './dom.js';
 import { icon } from './icons.js';
 import { fmt, clock } from './format.js';
-import { LAYERS } from '../config.js';
+import { layerAt } from '../config.js';
 import { NAME_MAX } from '../rank.js';
 
-const TABS = [['earned', 'Toplam kazanç'], ['speed', 'En hızlı bitiriş']];
+const TABS = [['earned', 'Toplam kazanç'], ['deep', 'En derin'], ['speed', 'En hızlı bitiriş']];
 
 export function createRankPanel(ctx, modals) {
   const rank = ctx.rank; let out, tab = 'earned', drawn = -1, edit = !rank.state.name, me, list, note = '', wait = false, meKey = '';
@@ -29,7 +29,7 @@ export function createRankPanel(ctx, modals) {
   }
   function row(r, place) {
     const li = el('li', (place <= 3 ? 'p' + place : '') + (r.id === rank.state.id ? ' me' : '')), p = el('span', 'rk-p'), w = el('span', 'rk-w'), b = el('b'), sm = el('small'), v = el('span', 'rk-v');
-    p.textContent = place; b.textContent = r.name; b.dir = 'auto'; sm.textContent = tab === 'speed' ? `${fmt(r.earned)} kazanç` : r.best ? 'Volkanı fethetti' : LAYERS[r.layer].name; v.textContent = tab === 'speed' ? clock(r.best) : fmt(r.earned);
+    p.textContent = place; b.textContent = r.name; b.dir = 'auto'; sm.textContent = tab === 'speed' ? `${fmt(r.earned)} kazanç` : layerAt(r.deep).name; v.textContent = tab === 'speed' ? clock(r.best) : tab === 'deep' ? `Katman ${r.deep + 1}` : fmt(r.earned);
     w.append(b, sm); li.append(p, w, v); return li;
   }
   function drawList() {

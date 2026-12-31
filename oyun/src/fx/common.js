@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lavaOf } from '../world/themes.js';
 
 export const TIERS = {
   low:    { k: 0.45, puff: 150,  glow: 200,  gem: 120, blob: 90,  coin: 40,  confetti: 80,  spike: 28, stream: 160, perStream: 22, ambient: 60,  trail: true },
@@ -13,6 +14,13 @@ export const LAVA = [HOT, HOT, HOT,
   [[0.01, 0.05, 0.02], [0.03, 0.34, 0.02], [0.12, 1.1, 0.04], [0.8, 1.7, 0.12], [1.9, 2.25, 0.8]],
   [[0.11, 0.0, 0.07], [0.62, 0.01, 0.2], [1.5, 0.05, 0.42], [1.9, 0.66, 0.24], [2.3, 1.6, 0.85]],
 ];
+
+// deeper layers: the same ramp built from the lava colour of the theme
+export function lavaRamp(i) {
+  if (LAVA[i]) return LAVA[i];
+  const c = new THREE.Color(lavaOf(i)), m = (k, w) => [c.r * k + w, c.g * k + w, c.b * k + w];
+  return (LAVA[i] = [m(.06, .004), m(.5, 0), m(1.35, .02), m(1.5, .3), m(1.1, 1.15)]);
+}
 
 // Uniform objects shared by reference between every fx material.
 export const U = () => ({

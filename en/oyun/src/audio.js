@@ -1,4 +1,5 @@
 // Lav Madencisi 3D: all sound is synthesised here, no files. Every public call is safe with no, blocked or broken WebAudio.
+import { styleOf } from './config.js';
 import { clamp, makeRng } from './audio/util.js';
 import { DEFS, data, put } from './audio/bank.js';
 import { createEngine } from './audio/engine.js';
@@ -77,7 +78,7 @@ export function createAudio(opts = {}) {
     setMusic: guard(v => { v = clamp(num(v, 0), 0, 1); if (v === mv) return; mv = v; if (e) e.setMusic(v); }),
     setSfx: guard(v => { v = clamp(num(v, 0), 0, 1); if (v === sv) return; sv = v; if (e) e.setSfx(v); }),
     setAnger: guard(a => { anger = clamp(num(a, 0), 0, 1); if (music) music.anger = anger; }),
-    setLayer: guard(i => { i = clamp(num(i, 0) | 0, 0, 4); if (i === layer) return; layer = i; if (music) music.setLayer(i); else th.set(i); }),
+    setLayer: guard(i => { i = styleOf(Math.max(0, num(i, 0) | 0)); if (i === layer) return; layer = i; if (music) music.setLayer(i); else th.set(i); }),
     setCalm: guard(b => { calm = !!b; if (music) music.calm = calm; }),
     suspend: guard(() => { held = true; suspendCtx(); }),
     resume: guard(() => { held = false; resumeCtx(); }),

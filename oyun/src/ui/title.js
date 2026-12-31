@@ -1,7 +1,8 @@
 import { el } from './dom.js';
 import { icon } from './icons.js';
 import { logoSVG } from './logo.js';
-import { LAYERS } from '../config.js';
+import { layerAt } from '../config.js';
+import { VERSION, newsUnseen } from '../news.js';
 
 export function createTitle(ctx, parent, open) {
   let box = null, again = null;
@@ -10,7 +11,7 @@ export function createTitle(ctx, parent, open) {
     start(cb) {
       again = cb;
       const s = ctx.getState(), old = s.runs > 0 || s.runTime > 5 || s.money > 0;
-      box = el('div', 'title', `<div class="ti-shade"></div><div class="ti-logo">${logoSVG()}</div><div class="ti-b"><p class="ti-s">${old ? `Katman ${(s.layer || 0) + 1}: ${LAYERS[s.layer || 0].name}` : 'Kepçeyi doldur, tam zamanında bırak.'}</p></div>`);
+      box = el('div', 'title', `<div class="ti-shade"></div><div class="ti-logo">${logoSVG()}</div><div class="ti-b"><p class="ti-s">${old ? `Katman ${(s.layer || 0) + 1}: ${layerAt(s.layer || 0).name}` : 'Kepçeyi doldur, tam zamanında bırak.'}</p></div>`);
       const b = box.querySelector('.ti-b');
       const play = el('button', 'btn go play', `${icon('play')}<span>${old ? 'Devam et' : 'Oyna'}</span>`);
       const row = el('div', 'ti-r');
@@ -18,8 +19,10 @@ export function createTitle(ctx, parent, open) {
       set.addEventListener('click', () => { ctx.click(); open.settings(); });
       if (ctx.rank) { const r = el('button', 'btn ghost', `${icon('rank')}<span>Sıralama</span>`); r.addEventListener('click', () => { ctx.click(); open.rank(); }); row.append(r); }
       row.append(set);
-      if (old) { const a = el('button', 'btn ghost', `${icon('trophy')}<span>Başarımlar</span>`); a.addEventListener('click', () => { ctx.click(); open.achievements(); }); row.append(a); }
-      b.append(play, row);
+      if (old) for (const [ic, l, fn] of [['daily', 'Görevler', open.daily], ['trophy', 'Başarımlar', open.achievements]]) { const a = el('button', 'btn ghost', `${icon(ic)}<span>${l}</span>`); a.addEventListener('click', () => { ctx.click(); fn(); }); row.append(a); }
+      const nw = el('button', 'ti-v', `<span>Sürüm ${VERSION}</span><b>Yenilikler</b>`); if (old && newsUnseen()) nw.classList.add('dot');
+      nw.addEventListener('click', () => { ctx.click(); nw.classList.remove('dot'); open.news(); });
+      b.append(play, row, nw);
       parent.append(box);
       play.addEventListener('click', () => {
         if (!box) return;

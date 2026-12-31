@@ -1,4 +1,4 @@
-import { UPGRADES, SKILLS, LAYERS, MUTATORS } from '../config.js';
+import { UPGRADES, SKILLS, MUTATORS, BOOSTS, layerAt } from '../config.js';
 import { el, txt, cls, attr, bar } from './dom.js';
 import { icon, VOLCANO_FACE } from './icons.js';
 import { fmt, pct } from './format.js';
@@ -24,17 +24,20 @@ export function createHud(ctx, parent, open) {
 
   // ---- top centre
   const tc = el('div', 'tc');
-  const layer = el('div', 'panel layer', `<div class="ly-h"><span class="ly-n"></span><span class="ly-p"></span></div><div class="track big"><div class="fillb"></div></div><div class="ly-d">${LAYERS.map(() => '<i></i>').join('')}</div>`);
+  const boost = el('div', 'boost', '<span class="bo-ic"></span><span class="bo-t"></span><div class="track"><div class="fillb"></div></div>');
+  const boI = boost.querySelector('.bo-ic'), boT = boost.querySelector('.bo-t'), boB = boost.querySelector('.fillb');
+  const layer = el('div', 'panel layer', `<div class="ly-h"><span class="ly-n"></span><span class="ly-p"></span></div><div class="track big"><div class="fillb"></div></div><div class="ly-d">${'<i></i>'.repeat(5)}</div>`);
   const lyN = layer.querySelector('.ly-n'), lyP = layer.querySelector('.ly-p'), lyB = layer.querySelector('.fillb'), lyD = [...layer.querySelectorAll('.ly-d i')];
   const anger = el('div', 'anger', `<div class="an-face">${VOLCANO_FACE}</div><div class="an-b"><div class="an-h"><span class="an-t"></span><span class="an-p"></span></div><div class="track"><div class="fillb"></div><i class="an-notch"></i></div></div><div class="an-c"></div>`);
   const anT = anger.querySelector('.an-t'), anP = anger.querySelector('.an-p'), anB = anger.querySelector('.fillb'), anC = anger.querySelector('.an-c');
   const descend = el('button', 'btn go descend', '');
-  tc.append(layer, anger, descend);
+  tc.append(layer, anger, descend, boost);
 
   // ---- top right
   const tr = el('div', 'tr');
   const mk = (ic, label, fn, c = '') => { const b = el('button', 'ibtn ' + c, icon(ic)); b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', () => { ctx.click(); fn(); }); tr.append(b); return b; };
   if (ctx.rank) mk('rank', 'Sıralama', () => open.rank());
+  const dl = mk('daily', 'Günün görevleri', () => open.daily(), 'wide day'), dlN = el('b', 'dl-n'); dl.append(dlN);
   mk('trophy', 'Başarımlar', () => open.achievements(), 'wide');
   mk('stats', 'İstatistikler', () => open.stats(), 'wide');
   mk('gear', 'Ayarlar', () => open.settings(), 'wide');
@@ -129,6 +132,7 @@ export function createHud(ctx, parent, open) {
   }
 
   function updSlow(s) {
+    txt(dlN, s.daily.all ? '✓' : `${s.daily.done}/${s.daily.tasks.length}`); cls(dl, 'alldone', s.daily.all);
     txt(mS, s.moneyPerSec > 0 ? `+${fmt(s.moneyPerSec)} / sn` : 'Kaz ve kazan');
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
     txt(essB, fmt(s.essence || 0));
@@ -137,11 +141,11 @@ export function createHud(ctx, parent, open) {
       mut._m = s.mutator; const m = MUTATORS.find((x) => x.id === s.mutator);
       cls(mut, 'show', !!m); if (m) { mutIc.innerHTML = icon(m.id); mutL.textContent = m.name; }
     }
-    const L = LAYERS[s.layer] || LAYERS[0];
+    const L = layerAt(s.layer);
     txt(lyN, `Katman ${(s.layer || 0) + 1}: ${L.name}`);
     txt(lyP, s.progress >= 1 ? 'Temizlendi!' : `${pct(s.progress || 0)} temizlendi`);
-    lyD.forEach((d, i) => { cls(d, 'done', i < s.layer || (i === s.layer && s.phase === 'done')); cls(d, 'cur', i === s.layer); });
-    const done = s.cleared && s.phase === 'play' && s.layer < LAYERS.length - 1;
+    lyD.forEach((d, i) => { const k = s.layer % 5; cls(d, 'done', i < k || (i === k && s.phase === 'done')); cls(d, 'cur', i === k); }); // five dots, one set for every five layers
+    const done = s.cleared && s.phase === 'play';
     cls(descend, 'show', done);
     cls(descend, 'locked', !!s.armorNeed); cls(ctx.root, 'dsc', done);
     if (done) txt(descend, s.armorNeed ? `Isı Zırhı Sv. ${s.armorNeed} gerekli` : 'Sonraki katmana in');
@@ -230,21 +234,30 @@ export function createHud(ctx, parent, open) {
     lastCombo = c;
   }
 
+  function updBoost(s) {
+    if (boost._b !== s.boost) {
+      boost._b = s.boost; const b = BOOSTS.find((x) => x.id === s.boost); cls(boost, 'on', !!b); cls(ctx.root, 'bst', !!b);
+      if (b) { boI.innerHTML = icon(b.id); boT.textContent = b.name; boost._t = b.time; }
+    }
+    if (s.boost) bar(boB, s.boostLeft / boost._t, 200);
+  }
+
   setMode(0);
   return {
     hud, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres,
     stopHold() { hold = null; },
     key(e) {
-      const k = e.key.toLowerCase(), n = +e.key;
+      // the letter comes first, then the place of the key, so Cyrillic, Arabic and French keyboards work too
+      const k = e.key.toLowerCase(), code = e.code || '', n = /^[0-9]$/.test(e.key) ? +e.key : +(/^(?:Digit|Numpad)(\d)$/.exec(code)?.[1] ?? 0);
       if (n >= 1 && n <= UPGRADES.length) { buy(UPGRADES[n - 1].id, e.repeat); return true; }
       if (e.repeat) return false;
-      const d = SKILLS.find((x) => x.key.toLowerCase() === k);
+      const d = SKILLS.find((x) => x.key.toLowerCase() === k) || (k !== 'x' && SKILLS.find((x) => 'Key' + x.key === code));
       if (d) { fire(d.id); return true; }
-      if (k === 'x') { setMode((modeI + 1) % 3); return true; }
+      if (k === 'x' || code === 'KeyX') { setMode((modeI + 1) % 3); return true; }
       return false;
     },
     update(s, dt) {
-      updMoney(s, dt); updAnger(s); updCombo(s); updSkills(s);
+      updMoney(s, dt); updAnger(s); updCombo(s); updSkills(s); updBoost(s);
       bar(lyB, s.progress, 500);
       if (hold && (holdT -= dt) <= 0) { holdN++; holdT = Math.max(0.045, 0.13 - holdN * 0.006); slow = 1; updSlow(s); if (hold) buy(hold, true); }
       if ((slow += dt) > 0.12) { slow = 0; updSlow(s); }

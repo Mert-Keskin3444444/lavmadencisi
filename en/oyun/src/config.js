@@ -16,15 +16,47 @@ export const LAYERS = [
   { id: 'diamond', name: 'Diamond Cave', depth: 300, mass: 86000, value: 16, heatRate: 0.95, geyser: 0.1, bombs: 11, armor: 7, colors: ['#7fe9ff', '#3fa8ff', '#f4fbff'], gem: '#ff5fd0' },
   { id: 'obsidian', name: 'Obsidian Crater', depth: 400, mass: 730000, value: 64, heatRate: 1.2, geyser: 0.15, bombs: 14, armor: 12, colors: ['#5a3a9a', '#2c1f4a', '#c08bff'], gem: '#9dff5a' },
   { id: 'heart', name: 'Heart of the Volcano', depth: 500, mass: 4000000, value: 256, heatRate: 1.5, geyser: 0.22, bombs: 17, armor: 17, colors: ['#ff4fd8', '#a020f0', '#ffe27a'], gem: '#ffffff' },
+  { id: 'ruby', name: 'Ruby Furnace', colors: ['#ff4a5e', '#b3122f', '#ffc2b0'], gem: '#ffd24a' },
+  { id: 'emerald', name: 'Emerald Garden', colors: ['#35e08a', '#0f8a55', '#d2ffd0'], gem: '#ff7ad8' },
+  { id: 'storm', name: 'Storm Well', colors: ['#6a8cff', '#2f3fb8', '#e6efff'], gem: '#ffe94a' },
+  { id: 'star', name: 'Star Mine', colors: ['#c9b6ff', '#5b3fc4', '#fff6cf'], gem: '#5cf2ff' },
+  { id: 'core', name: 'Core of the Earth', colors: ['#fff0b8', '#ffb02e', '#ffffff'], gem: '#ff5a2a' },
 ];
+export const HEART = 4; // clearing this layer is the "finish" that the speed ranking measures; the mine goes on below it
+export const NAMED = LAYERS.length;
+
+// Everything below the Heart follows one rule, so the mine never ends. Checked with tools/denge.mjs.
+export const DEEP = { first: 0.6, mass: 2.15, value: 3, armor: 3 };
+for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
+function deepNumbers(i) {
+  const n = i - HEART, H = LAYERS[HEART], armor = H.armor + DEEP.armor * n;
+  return { depth: (i + 1) * 100, mass: H.mass * DEEP.first * DEEP.mass ** n, value: H.value * DEEP.value ** n, armor, heatRate: 0.55 * (1 + 0.1 * armor) * Math.min(1.25, 1 + 0.02 * n), geyser: Math.min(0.32, 0.22 + 0.01 * n), bombs: Math.min(26, 17 + n) };
+}
+
+// Layers without a name of their own: the name, the colours and the landmark come from the number, the same for every player.
+const FIRST = ['Lost', 'Ancient', 'Whispering', 'Forgotten', 'Deep', 'Silent', 'Hidden', 'Shining', 'Trembling', 'Endless'];
+const SECOND = ['Abyss', 'Passage', 'Cistern', 'Labyrinth', 'Rift', 'Palace', 'Whirlpool', 'Forest', 'Throne'];
+const hsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+export const MAX_LAYER = 249; // far beyond what can be reached; keeps every number finite
+const made = new Map();
+export function layerAt(i) {
+  i = Math.max(0, Math.min(MAX_LAYER, i | 0)); if (i < NAMED) return LAYERS[i];
+  let L = made.get(i); if (L) return L;
+  const k = i - NAMED, hue = (0.03 + k * 0.381966) % 1;
+  L = { id: 'deep', name: FIRST[k % 10] + ' ' + SECOND[(k + Math.floor(k / 10)) % 9], ...deepNumbers(i), hue, colors: [hsl(hue, 0.85, 0.62), hsl(hue + 0.04, 0.7, 0.4), hsl(hue - 0.05, 0.9, 0.86)], gem: hsl(hue + 0.45, 0.95, 0.64) };
+  made.set(i, L); return L;
+}
+// which of the ten hills and landmarks, and which of the five musical styles a layer uses
+export const lookOf = i => (i < NAMED ? i : (i * 3 + 1) % NAMED);
+export const styleOf = i => (i < NAMED ? i % 5 : (i * 2 + 1) % 5);
 
 export const UPGRADES = [
-  { id: 'scoop', name: 'Scoop', cost: 20, growth: 1.6, max: 60 },
+  { id: 'scoop', name: 'Scoop', cost: 20, growth: 1.6, max: 999 },
   { id: 'crane', name: 'Crane', cost: 45, growth: 1.95, max: 40 },
-  { id: 'armor', name: 'Heat Armor', cost: 70, growth: 2.0, max: 30 },
+  { id: 'armor', name: 'Heat Armor', cost: 70, growth: 2.0, max: 1600 },
   { id: 'robots', name: 'Robots', cost: 220, growth: 3, max: 12 },
-  { id: 'belt', name: 'Robot Motor', cost: 300, growth: 1.8, max: 45 },
-  { id: 'refinery', name: 'Refinery', cost: 130, growth: 1.75, max: 50 },
+  { id: 'belt', name: 'Robot Motor', cost: 300, growth: 1.8, max: 999 },
+  { id: 'refinery', name: 'Refinery', cost: 130, growth: 1.75, max: 999 },
 ];
 
 export const SKILLS = [
@@ -34,7 +66,7 @@ export const SKILLS = [
 ];
 
 export const TREE = [
-  { id: 'might', name: 'Magma Might', desc: 'All income +40% per level', max: 20, cost: 1, growth: 1.35 },
+  { id: 'might', name: 'Magma Might', desc: 'All income +40% per level', max: 200, cost: 1, growth: 1.35 },
   { id: 'swift', name: 'Steel Cable', desc: 'Crane speed +8% per level', max: 8, cost: 2, growth: 1.5 },
   { id: 'cool', name: 'Cool Head', desc: 'Heating -7% per level', max: 6, cost: 2, growth: 1.6 },
   { id: 'crew', name: 'Loyal Crew', desc: 'Start every run with +1 robot', max: 5, cost: 3, growth: 1.8 },
@@ -51,6 +83,13 @@ export const MUTATORS = [
   { id: 'swarm', name: 'Robot Party', good: 'Robots carry x2.5', bad: 'Manual income -35%' },
   { id: 'glass', name: 'Glass Scoop', good: 'Perfect bonus x7', bad: 'A hit resets your combo and spills the load' },
   { id: 'storm', name: 'Storm Chaser', good: 'Untouched eruption bonus x4', bad: '60% more lava bombs' },
+];
+
+// what a treasure chest can hold; seconds
+export const BOOSTS = [
+  { id: 'gold', name: 'Golden Touch', desc: 'Every load you carry pays double', time: 25 },
+  { id: 'breeze', name: 'Cool Breeze', desc: 'The scoop barely heats up', time: 25 },
+  { id: 'turbo', name: 'Turbo Crew', desc: 'Robots are 3 times faster', time: 30 },
 ];
 
 export const SFX = ['dig', 'clink', 'full', 'perfect', 'unload', 'coin', 'buy', 'deny', 'click', 'hot', 'overheat', 'warn', 'bomb', 'hit', 'geyser', 'frost', 'magnet', 'dynamite', 'vein', 'combo', 'comboLost', 'angry', 'survive', 'layerDone', 'prestige', 'robotDown', 'robotFix', 'achievement'];

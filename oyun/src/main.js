@@ -10,7 +10,9 @@ import { POS } from './config.js';
 import { createRank } from './rank.js';
 import { startLive } from './live.js';
 import { createAdapter } from './quality.js';
+import { newsSeen, newsUnseen } from './news.js';
 
+window.__lmStarted = true; // index.html watches for this: without it the files never arrived
 const $ = id => document.getElementById(id);
 const canvas = $('c'), boot = $('boot');
 const stage = k => { $('bootBar').style.transform = `scaleX(${k})`; return new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; requestAnimationFrame(() => c.port2.postMessage(0)); setTimeout(r, 120); }); };
@@ -27,11 +29,15 @@ function firstTier(renderer) {
   return 'high';
 }
 
+// a throwaway canvas, so that a refusal can be told apart from any other failure
+function webgl2() { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch { return false; } }
+
 async function main() {
   const saved = readSave(), hot = window.claude?.hot;
   const want = saved?.settings?.quality ?? 'auto';
   await stage(0.15);
   const coarse = matchMedia('(pointer:coarse)').matches;
+  if (!canvas.getContext || !webgl2()) throw Object.assign(new Error('WebGL 2 is not available'), { no3d: true });
   const renderer = new T.WebGLRenderer({ canvas, antialias: want === 'low' || coarse, powerPreference: 'high-performance', stencil: false });
   let tier = TIERS.includes(want) ? want : firstTier(renderer), auto = want === 'auto', scale = 1;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(POS.camera.fov, innerWidth / innerHeight, 0.1, 200);
@@ -124,8 +130,15 @@ async function main() {
   addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true);
   addEventListener('resize', () => { resize(); adapter.pause(0.5); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); fx.flush?.(); audio.suspend(); } else { if (!inAd) audio.resume(); last = performance.now(); adapter.pause(1); } });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); game.actions.pause(true); });
-  canvas.addEventListener('webglcontextrestored', () => { resize(); game.actions.pause(false); });
+  // the graphics card can drop the picture (long sleep, driver reset, low memory): save, say so, and offer a fresh start
+  let fault = null;
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); game.actions.pause(true); if (fault) return;
+    fault = document.createElement('div'); fault.className = 'fault'; fault.setAttribute('role', 'alert');
+    const p = document.createElement('p'), b = document.createElement('button'); p.textContent = 'Ekran kartı görüntüyü bıraktı. İlerlemen kayıtlı, oyunu yeniden açman yeterli.'; b.type = 'button'; b.textContent = 'Yeniden aç'; b.onclick = () => location.reload();
+    fault.append(p, b); document.body.append(fault); b.focus();
+  });
+  canvas.addEventListener('webglcontextrestored', () => { fault?.remove(); fault = null; resize(); game.actions.pause(false); });
 
   // Portal builds (tools/gamemonetize.mjs) define window.PORTAL before this module; on our own site it is absent and nothing changes.
   // Ads only at natural breaks: after Play, on reaching a new layer and after a volcano restart.
@@ -134,7 +147,7 @@ async function main() {
   portal?.bind({ pause() { inAd = true; drop(); audio.suspend(); clearTimeout(adGuard); adGuard = setTimeout(adEnd, 120000); }, resume: adEnd });
   const adBreak = () => { const p = state.runs + '/' + state.layer; if (!portal || state.phase !== 'play' || p === place) return; place = p; portal.adBreak(); };
 
-  startLive(() => state.phase !== 'title');
+  startLive(() => state.phase !== 'title', () => state.bestLayer + 1);
   let last = performance.now(), t = 0, invited = false, mark = '';
   setInterval(() => {
     if (document.hidden || state.phase === 'title') return;
@@ -163,7 +176,8 @@ async function main() {
     step(Math.min(raw, 0.05));
   };
   if (/[?&]test\b/.test(location.search)) window.__lm = { rank, game, world, field, fx, ui, audio, step, setTier, renderer, camera, manual: false, get adapter() { return adapter; }, get tier() { return [tier, scale]; }, pick(x, y) { const a = mx, b = my, l = lift, py = planeY, P = { ...game.pointer }; mx = x; my = y; lift = 0; planeY = null; const R = restX; restX = -99; aim(); restX = R; const r = { x: game.pointer.x, z: game.pointer.z }; mx = a; my = b; lift = l; planeY = py; Object.assign(game.pointer, P); return r; }, liftAt(x, y) { const a = mx, b = my; mx = x; my = y; const l = fingerLift(); mx = a; my = b; return l; } };
-  if (playing) game.start(); else ui.start(() => { audio.unlock(); game.start(); });
+  const old = !!saved && (saved.runs > 0 || saved.runTime > 5);
+  if (playing) game.start(); else ui.start(() => { audio.unlock(); game.start(); if (old && newsUnseen()) ui.toast('Oyun güncellendi: yeni katmanlar, sandıklar ve günlük görevler geldi', 'win'); newsSeen(); });
   if (!/[?&]manual\b/.test(location.search)) requestAnimationFrame(loop);
   // the shaders of the lowest tier are compiled in the background, so a later drop never hitches
   if (auto && tier !== 'low') setTimeout(() => world.prepare('low'), 2500);
@@ -172,6 +186,5 @@ async function main() {
 
 main().catch(e => {
   console.error(e);
-  $('bootText').textContent = 'Oyun açılamadı. Tarayıcında 3D (WebGL) desteği kapalı olabilir. Tarayıcıyı güncelleyip tekrar dene.';
-  $('bootBar').parentElement.style.display = 'none';
+  window.__lmFail?.(e?.no3d || /webgl/i.test(e?.message || '') ? '3d' : 'other');
 });

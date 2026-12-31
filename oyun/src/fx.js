@@ -1,7 +1,7 @@
 // Effects. Extras beyond the contract: flush(), clear(), clearBomb(id), setLavaLevel(y), setTheme(layerIndex, instant), pending(), stats().
 // stream(): opts.time = flight seconds of one gem, opts.stagger = seconds between first and last arrival; returns seconds until the last arrival.
 import * as THREE from 'three';
-import { TIERS, LAVA, U, col, rnd, clamp01 } from './fx/common.js';
+import { TIERS, lavaRamp, U, col, rnd, clamp01 } from './fx/common.js';
 import { createParticles, GLOW } from './fx/particles.js';
 import { Streams } from './fx/streams.js';
 import { Rings, Warnings, RING } from './fx/decals.js';
@@ -23,10 +23,10 @@ export function createFX({ scene, camera, quality = 'high' }) {
     glow.add(x + rnd(-0.3, 0.3), y + rnd(0, 0.4), z + rnd(-0.3, 0.3), now, 0, 0.6, 0, 0.28, r * 1.3 + 0.35, g * 1.3 + 0.35, b * 1.3 + 0.35, 0.95, rnd(0.45, 0.75), 0.2, 0, 1, R(), 0, 0, GLOW.STAR, true);
     if (R() < 0.6) glow.add(x, y, z, now, rnd(-3, 3), rnd(2, 5), rnd(-3, 3), 0.35, r * 1.5 + 0.2, g * 1.5 + 0.2, b * 1.5 + 0.2, 1, 0.1, 0.04, 12, 1, R(), 0, 0, GLOW.STREAK, true);
   });
-  const beam = veinBeam(u), mag = magnetField(u);
+  const beam = veinBeam(u), chestBeam = veinBeam(u), mag = magnetField(u);
   const pools = [glow, puff, gem, blob, coin, conf, spike, rings, bombs.pool, geysers.pool];
   for (const p of pools) { root.add(p.mesh); for (const f of p.followers) root.add(f); }
-  root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, dyn.mesh, loops.mesh, beam, mag);
+  root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, dyn.mesh, loops.mesh, beam, chestBeam, mag);
   const vU = beam.userData.uni, mU = mag.userData.uni, lU = loops.uni;
   lU.uVPos = vU.uPos; lU.uVCol = vU.uCol; lU.uMPos = mU.uPos; lU.uMTop = mU.uTop;
 
@@ -37,6 +37,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
   const num = v => Math.ceil(v * k);
 
   const vein = { on: false, x: 0, y: 0, z: 0, r: 1.4, c: col('#ffd23a'), show: 0, drawn: 0, moved: false, tgt: 1.4 };
+  const chest = { on: false, x: 0, y: 0, z: 0, show: 0 };
   const magnet = { on: false, x: 0, y: 4, z: 0, r: 3, show: 0, gy: 0 };
   const drip = { x: 0, y: 0, z: 0, rate: 0, acc: 0, smoke: 0 };
 
@@ -58,7 +59,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
         streams.rebase(d); warns.rebase(d); bombs.rebase(d); geysers.rebase(d);
       }
       u.uTime.value = now;
-      if (themeT > 0) { const q = Math.min(1, dt / themeT); themeT = Math.max(0, themeT - dt); for (let i = 0; i < 5; i++) { const a = LAVA[theme][i], v = lv[i]; v.x += (a[0] - v.x) * q; v.y += (a[1] - v.y) * q; v.z += (a[2] - v.z) * q; } }
+      if (themeT > 0) { const q = Math.min(1, dt / themeT); themeT = Math.max(0, themeT - dt); for (let i = 0; i < 5; i++) { const a = lavaRamp(theme)[i], v = lv[i]; v.x += (a[0] - v.x) * q; v.y += (a[1] - v.y) * q; v.z += (a[2] - v.z) * q; } }
       u.uAnger.value += (angerT - u.uAnger.value) * Math.min(1, dt * 2.5);
       u.uAmb.value = (u.uAmb.value + dt * (1 + u.uAnger.value * 1.3)) % 240;
       for (const p of pools) p.now = now;
@@ -78,7 +79,9 @@ export function createFX({ scene, camera, quality = 'high' }) {
       const ms = magnet.show < 0.004 ? 0 : magnet.show, gy = ground(magnet.x, magnet.z) * 0.55;
       magnet.gy += (gy - magnet.gy) * Math.min(1, dt * 10);
       mU.uPos.value.set(magnet.x, magnet.gy, magnet.z, magnet.r); mU.uTop.value.set(Math.max(magnet.y, magnet.gy + 1.6), 0, 1.15, ms);
-      beam.visible = vs > 0 || warm > 0; mag.visible = ms > 0 || warm > 0; if (warm > 0) warm--;
+      beam.visible = vs > 0 || warm > 0; mag.visible = ms > 0 || warm > 0;
+      chest.show += ((chest.on ? 1 : 0) - chest.show) * Math.min(1, dt * 6); chestBeam.visible = chest.show > 0.004 || warm > 0; chestBeam.userData.uni.uPos.value.set(chest.x, chest.y, chest.z, 1.55); chestBeam.userData.uni.uCol.value.set(0.25, 1.1, 0.55, chest.show < 0.004 ? 0 : chest.show);
+      if (warm > 0) warm--;
       // drip
       const rate = clamp01(drip.rate);
       if (rate > 0.02) {
@@ -109,7 +112,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
     setHeightFn(fn) { if (typeof fn === 'function') heightFn = fn; },
     setLavaLevel(y) { lavaY = warns.floor = Math.max(0, y || 0); },
     // Lava colour of splashes, geysers, drips and embers; same 1.5 s blend as world.setTheme.
-    setTheme(i, instant) { theme = LAVA[i] ? i : 1; ctx.fire = theme > 2 ? 0 : 1; themeT = 1.5; if (instant) { themeT = 0; for (let j = 0; j < 5; j++) lv[j].fromArray(LAVA[theme][j]); } },
+    setTheme(i, instant) { theme = i; const w = lavaRamp(i)[2]; ctx.fire = i < 3 || (i > 4 && w[0] > 0.9 && w[2] < 0.5) ? 1 : 0; themeT = 1.5; if (instant) { themeT = 0; for (let j = 0; j < 5; j++) lv[j].fromArray(lavaRamp(theme)[j]); } },
     setAnger(a) { angerT = clamp01(a || 0); },
 
     stream(from, to, color, count, opts) { return streams.start(now, from, to, color, count, opts); },
@@ -210,6 +213,8 @@ export function createFX({ scene, camera, quality = 'high' }) {
         }
       },
     },
+
+    chest: { set(o) { chest.on = o.on; if (o.on) { chest.x = o.x; chest.y = o.y; chest.z = o.z; } } },
 
     frostWave(x, z) {
       const life = 1.5, far = 17;

@@ -1,7 +1,7 @@
 // Mineral mound: CPU sand heightfield (field/sim.js) drawn by instanced grains that read the surface from a small texture.
 import * as THREE from 'three';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
-import { LAYERS, POS } from './config.js';
+import { layerAt, lookOf, NAMED, POS } from './config.js';
 import { createSim, makeRng, N, CELL, OX, OZ, SINK, RX, RZ } from './field/sim.js';
 import { VERT_PARS, GRAIN_MAIN, LOAD_MAIN, BASE_MAIN, FRAG_PARS, FRAG } from './field/shaders.js';
 
@@ -17,6 +17,8 @@ const NMAX = 22000, LMAX = 560, SHARE = [.83, .145, .025];
 const STYLE = [[.55, .26, .42, 1.2], [.6, .24, .36, 1.2], [.1, .07, .5, 1.5], [.22, .1, .75, 1.6], [.32, .17, .28, 1.3]];
 // look-only tweaks on top of LAYERS colours: patina tint + share, and richer grain colours where the shared palette reads dull in bulk
 const PATINA = [['#2fd9b4', .85], ['#fff', 0], ['#fff', 0], ['#fff', 0], ['#fff', 0]];
+// layers below the Heart: polished metal, leaf-like glass, wet stone, soft glow, hot gold
+const DEEP_STYLE = [[.3, .12, .55, 1.4], [.15, .1, .5, 1.4], [.35, .16, .5, 1.6], [.2, .12, .55, 1.6], [.55, .2, .5, 1.4]];
 const LOOKS = { 0: ['#ff9250', '#d9602c', '#ffd9ae'], 3: ['#7a4ae0', '#3a2486', '#d2a4ff'] };
 
 function hull(points) {
@@ -81,7 +83,7 @@ export function createField({ scene, quality = 'high', litMaterial = null, seed 
     tA: { value: tA }, tB: { value: tB }, uMap: { value: new THREE.Vector4(OX, OZ, POS.field.size, N) }, uT: { value: 0 }, uLava: { value: 0 },
     uGrow: { value: tier.grow }, uCol: { value: [0, 1, 2, 3].map(() => new THREE.Color()) }, uStyle: { value: new THREE.Vector4() }, uPatina: { value: new THREE.Vector4() },
   };
-  const pc = new THREE.Color(), setPalette = (u, i) => { const L = LAYERS[i], P = PATINA[i]; pc.set(P[0]); u.uPatina.value.set(pc.r, pc.g, pc.b, P[1]); (LOOKS[i] || L.colors).forEach((c, k) => u.uCol.value[k].set(c)); u.uCol.value[3].set(L.gem); u.uStyle.value.fromArray(STYLE[i]); };
+  const pc = new THREE.Color(), setPalette = (u, i) => { const L = layerAt(i), P = PATINA[i] || PATINA[1]; pc.set(P[0]); u.uPatina.value.set(pc.r, pc.g, pc.b, P[1]); (LOOKS[i] || L.colors).forEach((c, k) => u.uCol.value[k].set(c)); u.uCol.value[3].set(L.gem); u.uStyle.value.fromArray(STYLE[i] || DEEP_STYLE[lookOf(i) % 5]); };
   const surfMat = (defines, main, u) => { const m = new THREE.MeshStandardMaterial({ color: '#fff', flatShading: !('FIELD_BASE' in defines) }); m.defines = { ...m.defines, ...defines }; return patch(m, main, u, litMaterial); };
   const depthMat = (defines, main, u) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.defines = { ...defines }; return patch(m, main, u); };
 
@@ -203,7 +205,7 @@ export function createField({ scene, quality = 'high', litMaterial = null, seed 
     });
     let target = 0, shown = 0, li = -1, jig = 0;
     const self = {
-      set(fill, layerIndex = layer) { target = Math.max(0, Math.min(1.25, fill || 0)); if (layerIndex !== li && LAYERS[layerIndex]) { li = layerIndex; setPalette(u, li); } },
+      set(fill, layerIndex = layer) { target = Math.max(0, Math.min(1.25, fill || 0)); if (layerIndex !== li) { li = layerIndex; setPalette(u, li); } },
       jiggle(power = 1) { jig = Math.min(1.2, jig + power * .5); },
       tick(dt) {
         const d = target - shown; if (Math.abs(d) < 5e-4) shown = target; else shown += d * (1 - Math.exp(-(d > 0 ? 14 : 9) * dt));
@@ -218,7 +220,7 @@ export function createField({ scene, quality = 'high', litMaterial = null, seed 
 
   let molding = true;
   function setLayer(i, remaining = 1) {
-    layer = Math.max(0, Math.min(LAYERS.length - 1, i | 0)); sim.rebuild(layer, remaining); setPalette(U, layer); sim.update(0); writeTextures(true);
+    layer = Math.max(0, i | 0); sim.rebuild(lookOf(layer), remaining); setPalette(U, layer); sim.update(0); writeTextures(true);
   }
 
   applyTier(); setPalette(U, 0);
@@ -226,9 +228,9 @@ export function createField({ scene, quality = 'high', litMaterial = null, seed 
     setLayer, dig: sim.dig, suck: sim.suck, blast: sim.blast, takeAnywhere: sim.takeAnywhere, heightAt: sim.heightAt,
     topPoint: sim.topPoint, randomPoint: sim.randomPoint, edgePoint: sim.edgePoint, createLoad,
     get remaining() { return sim.remaining; },
-    update(dt) { if (molding && time > 2 && dt < .04) molding = sim.prebuild(LAYERS.length, .8); time = (time + dt) % 3600; U.uT.value = time; if (sim.update(dt) || pending) writeTextures(); for (let i = 0; i < loads.length; i++) loads[i].tick(dt); },
+    update(dt) { if (molding && time > 2 && dt < .04) molding = sim.prebuild(NAMED, .8); time = (time + dt) % 3600; U.uT.value = time; if (sim.update(dt) || pending) writeTextures(); for (let i = 0; i < loads.length; i++) loads[i].tick(dt); },
     setQuality(q) { if (TIERS[q]) { tier = TIERS[q]; applyTier(); } },
-    pickColor() { const L = LAYERS[layer], r = Math.random(); return r < .56 ? L.colors[0] : r < .76 ? L.colors[1] : r < .92 ? L.colors[2] : L.gem; },
+    pickColor() { const L = layerAt(layer), r = Math.random(); return r < .56 ? L.colors[0] : r < .76 ? L.colors[1] : r < .92 ? L.colors[2] : L.gem; },
     // optional extra: floating crumbs follow a raised lava surface
     setLavaLevel(y) { U.uLava.value = y || 0; },
     root, sim,

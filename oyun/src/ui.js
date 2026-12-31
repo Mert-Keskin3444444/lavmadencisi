@@ -22,7 +22,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
   };
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
   const danger = lay('edge e-danger'), frost = lay('edge e-frost'), ringL = lay('ring-l'), floatL = lay('float-l');
-  const open = { rank: () => createRankPanel(ctx, modals), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
+  const open = { rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
   const ring = createRing(ctx, ringL);
   const float = createFloats(ctx, floatL);
   const hud = createHud(ctx, root, open);
@@ -57,8 +57,8 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') { e.preventDefault(); if (!modals.escape() && !title.on && canPause()) panels.pause(); return; }
     if (title.on && !modals.stack.length && (e.key === 'Enter' || e.key === ' ') && e.target?.tagName !== 'BUTTON') { e.preventDefault(); title.enter(); return; }
-    if (modals.stack.length || title.on || e.target?.tagName === 'INPUT') return;
-    if (e.key === 'p' || e.key === 'P') { if (canPause()) panels.pause(); return; }
+    if (modals.stack.length || title.on || /^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) return;
+    if (e.key === 'p' || e.key === 'P' || (e.code === 'KeyP' && !/^[a-z]$/i.test(e.key))) { if (canPause()) panels.pause(); return; }
     if (getState().phase === 'cinematic') return;
     if (hud.key(e)) e.preventDefault();
   });

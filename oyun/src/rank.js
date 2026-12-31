@@ -18,6 +18,9 @@ export function nameProblem(s) {
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
 // what a record may claim for its play time; far above real play, it only drops nonsense
 const roof = p => 1e4 * (1 + p / 60) ** 6;
+// below the Heart the numbers outgrow that limit. Copies of the first version (other sites host some) drop a record with a layer over 4
+// or earnings over the roof, so l and e are cut to what they accept, and d (layer) and g (log10 of the earnings) carry the real values.
+const OLD_LAYER = 4, deepOk = (d, p) => d <= OLD_LAYER + 1 + p / 60, goodLog = (g, d) => g <= 13 + 1.15 * d;
 export function readRecord(ev, now = Date.now() / 1000) {
   if (!ev || ev.kind !== KIND || !HEX64.test(ev.pubkey) || !HEX64.test(ev.id) || !HEX128.test(ev.sig) || !Number.isInteger(ev.created_at) || ev.created_at > now + 600) return null;
   if (typeof ev.content !== 'string' || ev.content.length > 400 || !Array.isArray(ev.tags) || ev.tags.length > 8 || !ev.tags.some(t => t?.[0] === 'd' && t[1] === D)) return null;
@@ -28,7 +31,9 @@ export function readRecord(ev, now = Date.now() / 1000) {
   const p = num(c.p, 0, 1e9), e = num(c.e, 0, 1e30), l = num(c.l, 0, 4), b = num(c.b ?? 0, 0, 1e7);
   if (p === null || e === null || l === null || b === null || e > roof(p) || b > p + 5 || (b > 0 && b < 180)) return null;
   r.name = nameProblem(c.n) ? 'Gizli Madenci' : cleanName(c.n);
-  r.earned = e; r.layer = Math.floor(l); r.best = b; r.play = p;
+  r.earned = e; r.layer = Math.floor(l); r.best = b; r.play = p; r.deep = r.layer;
+  const d = num(c.d, 0, 1e4), g = num(c.g, 0, 299);
+  if (d !== null && r.layer === OLD_LAYER && d >= OLD_LAYER && deepOk(d, p)) { r.deep = Math.floor(d); if (g !== null && 10 ** g > e && goodLog(g, r.deep)) r.earned = 10 ** g; }
   return r;
 }
 
@@ -41,7 +46,7 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
   function load() {
     let d = null; try { d = JSON.parse(store()?.getItem(KEY)); } catch { /* unreadable: start over */ }
     const ok = d && HEX64.test(d.sk) && HEX64.test(d.id);
-    return { sk: ok ? d.sk : '', id: ok ? d.id : '', name: ok && !nameProblem(d.name) ? cleanName(d.name) : '', at: num(d?.at, 0, 1e11) ?? 0, e: num(d?.e, 0, 1e30) ?? 0, l: num(d?.l, 0, 4) ?? 0, b: num(d?.b, 0, 1e7) ?? 0, p: num(d?.p, 0, 1e9) ?? 0, last: typeof d?.last === 'string' ? d.last : '' };
+    return { sk: ok ? d.sk : '', id: ok ? d.id : '', name: ok && !nameProblem(d.name) ? cleanName(d.name) : '', at: num(d?.at, 0, 1e11) ?? 0, e: num(d?.e, 0, 1e300) ?? 0, l: num(d?.l, 0, 1e4) ?? 0, b: num(d?.b, 0, 1e7) ?? 0, p: num(d?.p, 0, 1e9) ?? 0, last: typeof d?.last === 'string' ? d.last : '' };
   }
   const save = () => { try { store()?.setItem(KEY, JSON.stringify(me)); } catch { /* storage blocked: the name lasts for this visit */ } };
   const crypto2 = async () => (lib ??= await import('../vendor/noble/secp256k1.js'));
@@ -79,7 +84,7 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
   }
 
   const take = r => { const o = seen.get(r.id); if (!o || r.at > o.at || (r.at === o.at && r.ev.id < o.ev.id)) { seen.set(r.id, r); return true; } return false; };
-  const order = { earned: (a, b) => b.earned - a.earned || a.at - b.at, speed: (a, b) => a.best - b.best || a.at - b.at };
+  const order = { earned: (a, b) => b.earned - a.earned || a.at - b.at, speed: (a, b) => a.best - b.best || a.at - b.at, deep: (a, b) => b.deep - a.deep || b.earned - a.earned || a.at - b.at };
   function sorted(tab) { return [...seen.values()].filter(r => !r.gone && !r.bad && (tab !== 'speed' || r.best > 0)).sort(order[tab]); }
   function board(tab) {
     const all = sorted(tab), mine = all.findIndex(r => r.id === me.id);
@@ -114,7 +119,7 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
   }
   // records are signed, so any player can carry the best ones to a relay that lost them
   function heal(res, has) {
-    const best = [...new Set([...sorted('earned').slice(0, 30), ...sorted('speed').slice(0, 15)])];
+    const best = [...new Set([...sorted('earned').slice(0, 30), ...sorted('speed').slice(0, 15), ...sorted('deep').slice(0, 15)])];
     for (const r of res) {
       const n = healed.get(r.url) ?? 0; if (n >= 6 || r.got.length >= 450) continue;
       const miss = best.filter(b => !has.get(r.url).has(b.ev.id)).slice(0, 6 - n).map(b => b.ev);
@@ -124,10 +129,14 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
 
   function mergeScore() {
     const s = getScore() || {};
-    me.e = Math.max(me.e, num(s.earned, 0, 1e30) ?? 0); me.l = Math.max(me.l, num(s.layer, 0, 4) ?? 0); me.p = Math.max(me.p, num(s.play, 0, 1e9) ?? 0);
+    me.e = Math.max(me.e, num(s.earned, 0, 1e300) ?? 0); me.l = Math.max(me.l, num(s.layer, 0, 1e4) ?? 0); me.p = Math.max(me.p, num(s.play, 0, 1e9) ?? 0);
     const b = num(s.best, 1, 1e7); if (b) me.b = me.b ? Math.min(me.b, b) : b;
   }
-  const content = () => JSON.stringify({ n: me.name, e: Math.floor(me.e), l: me.l, p: Math.floor(me.p), b: Math.floor(me.b) });
+  const content = () => {
+    const p = Math.floor(me.p), l = Math.floor(me.l), e = Math.floor(Math.min(me.e, 1e30, roof(p) * 0.999)), c = { n: me.name, e, l: Math.min(l, OLD_LAYER), p, b: Math.floor(me.b) };
+    if (l > OLD_LAYER) { c.d = l; if (me.e > e * 1.01) c.g = Math.round(Math.log10(me.e) * 1e4) / 1e4; }
+    return JSON.stringify(c);
+  };
   async function push(body, extra) {
     const at = Math.max(Math.floor(clock()), me.at + 1), ev = await sign(KIND, [['d', D], ['t', TAG]], body, at), events = [ev];
     if (extra) events.push(await sign(5, [['a', `${KIND}:${me.id}:${D}`]], '', at));

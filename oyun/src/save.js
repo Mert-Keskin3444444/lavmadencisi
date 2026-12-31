@@ -1,4 +1,6 @@
-import { LAYERS, UPGRADES, TREE, MUTATORS, SKILLS } from './config.js';
+import { MAX_LAYER, UPGRADES, TREE, MUTATORS, SKILLS } from './config.js';
+
+import { DAILY_IDS } from './daily.js';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'lav-madencisi-3d';
@@ -13,7 +15,7 @@ export function blankSave() {
     tree: Object.fromEntries(TREE.map(u => [u.id, 0])),
     cd: Object.fromEntries(SKILLS.map(s => [s.id, 0])),
     mutator: null, pendingMut: null, runEarned: 0, runTime: 0, anger: 0, bestLayer: 0, bestWin: 0,
-    ach: [], life: {}, settings: defaultSettings(), tut: 0,
+    ach: [], life: {}, settings: defaultSettings(), tut: 0, daily: { d: '', t: [], streak: 0, last: '' },
   };
 }
 
@@ -30,7 +32,7 @@ export function sanitize(raw) {
   s.money = num(raw.money, 0);
   s.essence = int(raw.essence, 0);
   s.runs = int(raw.runs, 0, 0, 1e6);
-  s.layer = int(raw.layer, 0, 0, LAYERS.length - 1);
+  s.layer = int(raw.layer, 0, 0, MAX_LAYER);
   s.remaining = num(raw.remaining, 1, 0, 1);
   s.cleared = raw.cleared === true;
   s.won = raw.won === true;
@@ -46,7 +48,7 @@ export function sanitize(raw) {
   s.runEarned = num(raw.runEarned, 0);
   s.runTime = num(raw.runTime, 0);
   s.anger = num(raw.anger, 0, 0, 0.95);
-  s.bestLayer = Math.max(s.layer, int(raw.bestLayer, 0, 0, LAYERS.length - 1));
+  s.bestLayer = Math.max(s.layer, int(raw.bestLayer, 0, 0, MAX_LAYER));
   s.bestWin = num(raw.bestWin, 0);
   if (Array.isArray(raw.ach)) s.ach = [...new Set(raw.ach.filter(a => typeof a === 'string'))].slice(0, 64);
   for (const k of Object.keys(life).slice(0, 64)) s.life[k] = num(life[k], 0);
@@ -56,6 +58,9 @@ export function sanitize(raw) {
   if (typeof set.shake === 'boolean') s.settings.shake = set.shake;
   if (typeof set.reducedMotion === 'boolean') s.settings.reducedMotion = set.reducedMotion;
   s.tut = int(raw.tut, 0, 0, 99);
+  const dl = obj(raw.daily), day = v => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '');
+  const tasks = (Array.isArray(dl.t) ? dl.t : []).map(obj).filter(t => typeof t.id === 'string' && DAILY_IDS.includes(t.id)).slice(0, 3).map(t => ({ id: t.id, goal: int(t.goal, 1, 1, 1e6), base: num(t.base, 0), done: t.done === true }));
+  if (tasks.length === 3) s.daily = { d: day(dl.d), t: tasks, streak: int(dl.streak, 0, 0, 1e5), last: day(dl.last) };
   return s;
 }
 
@@ -68,3 +73,15 @@ export function writeSave(data) {
   try { store()?.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch { return false; }
 }
 export function clearSave() { try { store()?.removeItem(SAVE_KEY); } catch { /* storage blocked */ } }
+
+// ---------- save code: carries progress to another browser or site ----------
+const sum = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); };
+export function encodeSave(data) {
+  const { settings, ...rest } = data, body = btoa(JSON.stringify(rest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); // plain ASCII: ids and numbers only
+  return `LM1.${body}.${sum(body)}`;
+}
+// null when the text is not a whole, unchanged code
+export function decodeSave(text) {
+  const m = /LM1\.([\w-]+)\.([0-9a-z]+)/.exec(String(text ?? '').replace(/\s+/g, '')); if (!m || sum(m[1]) !== m[2]) return null;
+  try { return sanitize(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return null; }
+}

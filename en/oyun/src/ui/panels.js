@@ -1,9 +1,12 @@
-import { TREE, MUTATORS, LAYERS } from '../config.js';
+import { TREE, MUTATORS, layerAt } from '../config.js';
 import { el, txt, cls, bar, esc } from './dom.js';
 import { icon } from './icons.js';
 import { fmt, clock } from './format.js';
+import { decodeSave } from '../save.js';
+import { NEWS, newsLang, newsSeen, VERSION } from '../news.js';
+import { canWrite, sendNote, NOTE_MAX } from '../gorus.js';
 
-const FOCUS = 'button:not([disabled]),input,[tabindex="0"]';
+const FOCUS = 'button:not([disabled]),input,textarea,[tabindex="0"]';
 
 export function createModals(ctx, parent, onChange) {
   const stack = [];
@@ -92,8 +95,63 @@ export function createPanels(ctx, modals) {
       };
       tog('shake', 'Camera shake', true); tog('reducedMotion', 'Reduced motion', false, 'Simplifies interface animations');
       const f = el('div', 'md-f left');
-      f.append(btn('Reset progress', 'ghost dangerish', () => confirm({ title: 'Delete everything?', text: 'Your money, upgrades, Magma Essence tree and achievements will be erased. This cannot be undone.', yes: 'Yes, delete', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
+      f.append(btn('Move your save', 'ghost', saveCode), btn('Reset progress', 'ghost dangerish', () => confirm({ title: 'Delete everything?', text: 'Your money, upgrades, Magma Essence tree and achievements will be erased. This cannot be undone.', yes: 'Yes, delete', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
       b.append(f);
+    } });
+  }
+
+  // ---- save code
+  function saveCode() {
+    modals.open({ id: 'code', title: 'Move your save', ic: 'move', cls: 'mid', build(b, m) {
+      b.append(el('p', 'lead', 'This code carries all of your progress. Paste it on this same screen in another browser or site.'));
+      const area = (label, ro) => { const t = el('textarea', 'code'), l = el('label', 'code-l', label); t.id = l.htmlFor = 'code-' + (ro ? 'out' : 'in'); t.rows = 3; t.readOnly = !!ro; t.spellcheck = false; t.autocomplete = 'off'; b.append(l, t); return t; };
+      const out = area('Your code', true); out.value = actions.exportCode?.() ?? ''; out.addEventListener('focus', () => out.select());
+      const f1 = el('div', 'md-f'); f1.append(btn('Copy code', 'go', async (x) => { let ok = true; try { await navigator.clipboard.writeText(out.value); } catch { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } txt(x.firstChild, ok ? 'Copied' : 'Select and copy it by hand'); setTimeout(() => txt(x.firstChild, 'Copy code'), 2200); })); b.append(f1);
+      const inp = area('A code from somewhere else'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'alert'); inp.placeholder = 'LM1.';
+      const f2 = el('div', 'md-f'); f2.append(btn('Load code', 'ghost', () => {
+        const s = decodeSave(inp.value); if (!s) { txt(msg, 'This code is incomplete or damaged. Make sure you copied all of it.'); return; }
+        txt(msg, ''); const st = getState();
+        confirm({ title: 'Load this save?', text: `The save in the code: Layer ${s.layer + 1}, ${fmt(s.money)} money, ${s.runs} volcano resets. It replaces your save here (Layer ${(st.layer || 0) + 1}, ${fmt(st.money || 0)} money), which is deleted.`, yes: 'Yes, load it', danger: true, onYes: () => {
+          const title = st.phase === 'title'; modals.closeAll(); if (actions.loadCode?.(s)) { if (title) ctx.afterReset?.(); else actions.start?.(); ctx.toast('Your save is loaded', 'win'); } } });
+      })); b.append(msg, f2);
+    } });
+  }
+
+  // ---- daily tasks
+  function daily() {
+    let list, foot, last = '';
+    const upd = (s) => {
+      const d = s.daily, key = JSON.stringify(d); if (key === last || !list) return; last = key;
+      list.innerHTML = d.tasks.map((t) => `<li class="${t.done ? 'done' : ''}"><span class="a-ic">${icon(t.done ? 'check' : 'daily')}</span><div><b>${esc(t.text)}</b><div class="track"><div class="fillb" style="transform:translate3d(${(t.have / t.goal - 1) * 100}%,0,0)"></div></div></div><span class="dy-n">${t.have} / ${t.goal}</span></li>`).join('');
+      txt(foot, d.all ? `All done for today. 3 new tasks tomorrow${d.streak > 1 ? `, your streak is ${d.streak} days` : ''}.` : `Finish all three: +${d.reward} Magma Essence${d.streak > 0 ? `. Your streak: ${d.streak} day${d.streak > 1 ? 's' : ''}` : ''}.`);
+    };
+    modals.open({ id: 'daily', title: 'Daily tasks', ic: 'daily', cls: 'mid', build(b) {
+      list = el('ul', 'ach dy'); foot = el('p', 'lead'); b.append(list, foot, el('p', 'note', 'Every task pays money. Finish them 3 days in a row and the daily reward becomes 2 Magma Essence, 7 days in a row and it becomes 3.')); upd(getState());
+    }, update: upd });
+  }
+
+  // ---- what's new
+  function news() {
+    newsSeen(); const lang = newsLang(), day = (d) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    modals.open({ id: 'news', title: 'What’s new', ic: 'news', cls: 'mid', build(b) {
+      for (const n of NEWS) b.append(el('section', 'nw', `<h3>${esc('Version ' + n.v)}<small>${esc(day(n.d))}</small></h3><ul>${n[lang].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`));
+    } });
+  }
+
+  // ---- feedback
+  function feedback() {
+    modals.open({ id: 'note', title: 'Send feedback', ic: 'chat', cls: 'mid', build(b, m) {
+      const l = el('label', 'code-l', 'What did you like, what is missing, where did you get stuck?'), t = el('textarea', 'code note-t'), n = el('span', 'nt-n'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'status');
+      t.id = l.htmlFor = 'note-in'; t.rows = 5; t.maxLength = NOTE_MAX; const count = () => txt(n, `${t.value.length} / ${NOTE_MAX}`); t.addEventListener('input', count); count();
+      const go = btn('Send', 'go', async () => {
+        if (go.disabled) return; go.disabled = true; t.readOnly = true; txt(go.firstChild, 'Sending'); txt(msg, '');
+        const why = await sendNote(t.value, { v: VERSION, l: (getState().bestLayer || 0) + 1, k: newsLang(), c: ctx.touch ? 1 : 0 });
+        t.readOnly = false; go.disabled = false; txt(go.firstChild, 'Send');
+        if (!why) { m.close(); ctx.toast('Your feedback was sent, thank you!', 'win'); return; }
+        txt(msg, why === 'short' ? 'Write a few words.' : why === 'wait' ? 'You just wrote to us. You can send again in a minute.' : 'It could not be sent. Check your connection and try again, your text is still here.');
+      });
+      const f = el('div', 'md-f'); f.append(btn('Cancel', 'ghost', () => m.close()), go);
+      b.append(l, t, n, msg, el('p', 'note', 'It is encrypted and only the maker of the game can read it. The game version, your deepest layer, the language and whether you use a touch screen are added. We cannot reply, so do not include personal details.'), f);
     } });
   }
 
@@ -115,12 +173,12 @@ export function createPanels(ctx, modals) {
     if (modals.stack.some((m) => m.id === 'pause')) return;
     actions.pause?.(true);
     modals.open({ id: 'pause', title: 'Paused', ic: 'pause', cls: 'small', onGone: () => actions.pause?.(false), build(b, m) {
-      const s = getState(), L = LAYERS[s.layer] || LAYERS[0];
+      const s = getState(), L = layerAt(s.layer);
       b.append(el('p', 'lead', `The volcano is waiting. ${esc(L.name)} is ${Math.floor((s.progress || 0) * 100)}% cleared.`));
       const c = el('div', 'menu');
       c.append(btn('Continue', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
-      for (const [ic, l, fn] of [['gear', 'Settings', settings], ['trophy', 'Achievements', achievements], ['stats', 'Statistics', stats], ['essence', 'Magma Essence', tree]]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
+      for (const [ic, l, fn] of [['gear', 'Settings', settings], ['daily', 'Tasks', daily], ['trophy', 'Achievements', achievements], ['stats', 'Statistics', stats], ['essence', 'Magma Essence', tree], ['news', 'What’s new', news], ...(canWrite() ? [['chat', 'Send feedback', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
       c.append(g); b.append(c);
     } });
   }
@@ -132,7 +190,7 @@ export function createPanels(ctx, modals) {
       const p = el('div', 'tr-p'); gain = el('span', 'tr-g'); pb = btn('Erupt the volcano', 'go', () => prestige()); p.append(gain, pb); h.append(p);
       const t = el('div', 'tree-g');
       TREE.forEach((d, i) => {
-        const pips = d.max <= 8 ? `<span class="pips">${'<i></i>'.repeat(d.max)}</span>` : '<span class="pips bar"><u class="fillb"></u></span>';
+        const pips = d.max > 100 ? '<span class="pips none"></span>' : d.max <= 8 ? `<span class="pips">${'<i></i>'.repeat(d.max)}</span>` : '<span class="pips bar"><u class="fillb"></u></span>';
         const n = el('button', 'node', `<span class="nd-ic">${icon(d.id)}</span><b class="nd-n">${esc(d.name)}</b><small>${esc(d.desc).replace(/[+-]\d+%?/g, '<span class="nb">$&</span>')}</small>${pips}<span class="nd-f"><span class="nd-l"></span><span class="nd-c">${icon('essence')}<b></b></span></span>`);
         n.style.setProperty('--i', i);
         n.addEventListener('click', () => { const st = getState().tree?.[d.id]; if (st?.can) { actions.buyTree?.(d.id); if (!ctx.reduced) n.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 220 }); } else { actions.buyTree?.(d.id); if (!ctx.reduced) n.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 180 }); } });
@@ -149,7 +207,7 @@ export function createPanels(ctx, modals) {
       for (const id in nodes) {
         const o = nodes[id], st = s.tree?.[id]; if (!st) continue;
         const max = st.level >= (st.max ?? o.d.max);
-        txt(o.l, max ? 'Max' : `${st.level} / ${st.max ?? o.d.max}`); txt(o.c, max ? 'Done' : fmt(st.cost));
+        txt(o.l, max ? 'Max' : o.d.max > 100 ? `Lv. ${st.level}` : `${st.level} / ${st.max ?? o.d.max}`); txt(o.c, max ? 'Done' : fmt(st.cost));
         o.p.forEach((p, i) => cls(p, 'on', i < st.level)); if (o.u) bar(o.u, st.level / o.d.max);
         cls(o.n, 'can', st.can); cls(o.n, 'max', max); cls(o.n, 'own', st.level > 0);
       }
@@ -208,7 +266,7 @@ export function createPanels(ctx, modals) {
 
   function layerDone(info, cb, stay) {
     info = info || {};
-    const s = getState(), i = info.layer ?? s.layer ?? 0, L = LAYERS[i] || LAYERS[0], N = LAYERS[i + 1];
+    const s = getState(), i = info.layer ?? s.layer ?? 0, L = layerAt(i), N = layerAt(i + 1);
     let nb, warn, go;
     const needOf = (st) => (N && (st.upgrades?.armor?.level ?? 0) < N.armor ? N.armor : 0);
     const upd = (st) => {
@@ -239,19 +297,23 @@ export function createPanels(ctx, modals) {
     } });
   }
 
-  function win(info, cb) {
-    info = info || {};
-    modals.open({ id: 'win', title: 'The Heart of the Volcano is yours!', ic: 'trophy', cls: 'mid win', onClose: () => cb?.(), build(b, m) {
+  // the Heart is the finish line for the speed ranking, and the door to the endless part
+  function win(info, cb, stay) {
+    info = info || {}; const i = info.layer ?? getState().layer ?? 4, N = layerAt(i + 1); let lead, nb;
+    const needOf = (st) => ((st.upgrades?.armor?.level ?? 0) < N.armor ? N.armor : 0);
+    const upd = (st) => { const need = needOf(st); txt(lead, `You cleared all five layers, well done! But the mine does not end here: ${N.name} and endless depths lie below.${need ? ` You need Heat Armor Lv. ${need} to descend.` : ''}`); nb.style.display = need ? 'none' : ''; };
+    modals.open({ id: 'win', title: 'The Heart of the Volcano is yours!', ic: 'trophy', cls: 'mid win', onClose: () => (stay || cb)?.(), build(b, m) {
       b.append(el('div', 'gems huge', `<div class="burst"></div>${icon('essence')}${icon('volcano')}${icon('essence')}`));
-      b.append(el('p', 'lead', 'You cleared all five layers, well done. Erupt the volcano for Magma Essence and start again far stronger.'));
+      lead = el('p', 'lead'); b.append(lead);
       const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
-      const f = el('div', 'md-f'); const pr = info.canPrestige ?? getState().canPrestige;
-      f.append(btn('Keep digging', pr ? 'ghost' : 'go big', () => m.close(), !pr));
+      const f = el('div', 'md-f'), pr = info.canPrestige ?? getState().canPrestige, need = needOf(getState());
+      f.append(btn('Keep digging', need ? 'go big' : 'ghost', () => m.close(), !!need));
       const sh = share(info.time ? `Lava Miner: the Heart of the Volcano is mine! My finish time: ${typeof info.time === 'number' ? clock(info.time) : info.time}. Can you beat it?` : 'Lava Miner: the Heart of the Volcano is mine! Can you do it?'); if (sh) f.append(sh);
-      if (pr) f.append(btn('Erupt the volcano', 'go big', () => { m.close(); prestige(); }, true));
-      b.append(f);
-    } });
+      if (pr) f.append(btn('Erupt the volcano', 'ghost', () => { m.close(); prestige(); }));
+      nb = btn('Descend', 'go big', () => { m.close(true); cb?.(); }, !need); f.append(nb);
+      b.append(f); upd(getState());
+    }, update: upd });
   }
 
-  return { settings, achievements, stats, pause, tree, prestige, mutators, layerDone, offline, win, confirm };
+  return { settings, daily, news, feedback, achievements, stats, pause, tree, prestige, mutators, layerDone, offline, win, confirm };
 }

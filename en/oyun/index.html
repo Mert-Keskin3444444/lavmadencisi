@@ -15,13 +15,38 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a0a1e;color-scheme:d
 #boot i{display:block;width:220px;height:12px;border-radius:6px;background:#3a1630;overflow:hidden}
 #boot b{display:block;height:100%;border-radius:6px;background:linear-gradient(#ffe574,#ff7a1f);transform-origin:0 0;transform:scaleX(.08);transition:transform .3s}
 #boot.off{opacity:0;pointer-events:none}
+#bootText{max-width:34em;line-height:1.35}
+#bootBtn,.fault button{font:800 20px "Baloo 2",sans-serif;color:#431005;background:linear-gradient(#ffdc6a,#ff9a28 50%,#f0601a);border:0;border-radius:16px;padding:14px 28px 12px;cursor:pointer}
+#bootBtn[hidden]{display:none}
+.fault{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:rgba(20,6,15,.9);color:#ffe9cf;font:700 20px/1.35 "Baloo 2",sans-serif}.fault p{margin:0;max-width:26em}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="c" tabindex="-1" aria-label="Volcano mine"></canvas>
 <div id="ui"></div>
-<div id="boot" role="status"><span id="bootText">The volcano is heating up</span><i><b id="bootBar"></b></i></div>
+<div id="boot" role="status"><span id="bootText">The volcano is heating up</span><i><b id="bootBar"></b></i><button id="bootBtn" type="button" hidden onclick="location.reload()">Try again</button></div>
+<script>
+// Runs without the game's own files, so it can also report that they did not arrive.
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  window.__lmFail = function (why) {
+    if (!$('boot')) return;
+    $('bootText').textContent = why === '3d' ? 'Your browser has no 3D (WebGL 2) support, or it is turned off. Update your browser, turn on hardware acceleration, or try the game in another browser.'
+      : why === 'net' ? 'The game files could not be loaded. Check your connection and try again.' : 'Something went wrong while opening the game. Your progress is safe, try again.';
+    $('bootBar').parentElement.style.display = 'none'; $('bootBtn').hidden = false;
+  };
+  // Right after an update the browser may hold half of the old files: fetch them all afresh and open again, once.
+  function fresh() {
+    try { if (!window.fetch || !window.Promise || sessionStorage.getItem('lm-taze')) return false; sessionStorage.setItem('lm-taze', '1'); } catch (e) { return false; }
+    var all = [].map.call(document.querySelectorAll('link[rel=modulepreload]'), function (l) { return fetch(l.href, { cache: 'reload' }); });
+    Promise.all(all).then(function () { location.reload(); }, function () { window.__lmFail('net'); }); return true;
+  }
+  var gone = false;
+  addEventListener('error', function (e) { if (gone || window.__lmStarted || !(e.target === window || (e.target && e.target.tagName === 'SCRIPT'))) return; gone = true; if (!fresh()) window.__lmFail('net'); }, true);
+  setTimeout(function () { if (!window.__lmStarted && $('bootBtn').hidden) { $('bootText').textContent = 'This is taking long, your connection may be slow'; $('bootBtn').hidden = false; } }, 25000);
+})();
+</script>
 <script type="module" src="src/main.js"></script>
 <link rel="modulepreload" href="src/audio/bank.js">
 <link rel="modulepreload" href="src/audio/engine.js">
@@ -32,6 +57,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a0a1e;color-scheme:d
 <link rel="modulepreload" href="src/audio/util.js">
 <link rel="modulepreload" href="src/audio.js">
 <link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/daily.js">
 <link rel="modulepreload" href="src/field/shaders.js">
 <link rel="modulepreload" href="src/field/sim.js">
 <link rel="modulepreload" href="src/field.js">
@@ -43,9 +69,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a0a1e;color-scheme:d
 <link rel="modulepreload" href="src/fx/streams.js">
 <link rel="modulepreload" href="src/fx.js">
 <link rel="modulepreload" href="src/game.js">
+<link rel="modulepreload" href="src/gorus.js">
 <link rel="modulepreload" href="src/live.js">
 <link rel="modulepreload" href="src/playtime.js">
 <link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/news.js">
 <link rel="modulepreload" href="src/quality.js">
 <link rel="modulepreload" href="src/rank.js">
 <link rel="modulepreload" href="src/save.js">
@@ -62,6 +90,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a0a1e;color-scheme:d
 <link rel="modulepreload" href="src/ui/tutorial.js">
 <link rel="modulepreload" href="src/ui.js">
 <link rel="modulepreload" href="src/world/atmos.js">
+<link rel="modulepreload" href="src/world/chest.js">
 <link rel="modulepreload" href="src/world/crane.js">
 <link rel="modulepreload" href="src/world/crew.js">
 <link rel="modulepreload" href="src/world/lava.js">

@@ -22,9 +22,9 @@ async function send(body) {
   if (!body.x && !on) return; last = body.x ? null : m;
   for (const w of open.values()) if (w.readyState === 1) w.send(m);
 }
-async function time({ k, d, m }) {
+async function time({ k, d, m, l }) {
   const t = { k, m, at: Math.max(Math.floor(Date.now() / 1000 + await off), (times.get(k)?.at ?? 0) + 1) }; if (m < (times.get(k)?.m ?? 0)) return; times.set(k, t);
-  const ev = await seal(lib, { w: 't', m, d }, t.at, STAT, [['d', STAT_D], ['t', STAT_TAG]], lib.etc.hexToBytes(k));
+  const ev = await seal(lib, l > 0 ? { w: 't', m, d, l } : { w: 't', m, d }, t.at, STAT, [['d', STAT_D], ['t', STAT_TAG]], lib.etc.hexToBytes(k));
   t.id = ev.id; t.msg = JSON.stringify(['EVENT', ev]); if (times.get(k) !== t) return;
   for (const w of open.values()) if (w.readyState === 1) w.send(t.msg);
   if (!on) { dial(); hang(9000); }
