@@ -21,6 +21,7 @@ export function createRig(camera, post, lava) {
     shake(p) { trauma = Math.min(1.2, trauma + p); }, setShake(k) { allow = k; },
     descend(cb) { cine = { k: 0, t: 0, d: 2.2, cb, f: false }; }, finale(cb) { cine = { k: 1, t: 0, d: 3, cb, f: false }; },
     get busy() { return !!cine; },
+    cam: { boss() {}, play(name, at, sec, done) { done?.(); }, punch() {}, get playing() { return null; } },
     update(dt, t, rumble) {
       sx += (px - sx) * Math.min(1, dt * 3); sy += (py - sy) * Math.min(1, dt * 3); trauma = Math.max(0, trauma - dt * 1.5);
       P.copy(pos); L.copy(look); const s = api.dist / 37; P.x += Math.sin(t * .13) * .45 * s + sx * .9 * s; P.y += Math.sin(t * .17 + 1) * .28 * s - sy * .5 * s; L.x += sx * .28; let f = fov, fl = 0, z = 0; api.lavaBoost = 0; api.angerBoost = 0; lava.col.visible = false;

@@ -51,6 +51,7 @@ async function main() {
   const game = createGame({ world, fx, field, audio });
   const state = game.state;
   world.actors.attach(game.debug.ev.view, (x, z) => Math.max(0, field.heightAt(x, z)));
+  world.bosses.attach(game.debug.ev.view, (x, z) => Math.max(0, field.heightAt(x, z)));
   game.loadView = field.createLoad(world.crane.bucket);
   world.attachField?.(field);
   fx.setHeightFn((x, z) => Math.max(field.heightAt(x, z), world.heightAt(x, z)));
