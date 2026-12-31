@@ -2,6 +2,9 @@
 //   import { NEWS } from './oyun/src/news.js'
 // Add an entry only for what is really live. Both languages stay side by side here, so this file is copied to en/ as it is.
 export const NEWS = [
+  { v: '2.6', d: '2026-12-31',
+    tr: ['Volkanı her patlatışında başka bir patlama: buz, altın, yıldızlı gece, gökkuşağı ve daha fazlası, sonu yok', 'Altı volkan kuralının yanına 132 yeni kural geldi, her patlamada üçü daha açılıyor. Seçtiğin kural her seçişte güçleniyor', 'Sandıktan çıkan güçler sandık açtıkça büyüyor'],
+    en: ['Every eruption of the volcano is a different one: ice, gold, starry night, rainbow and more, without an end', '132 new volcano rules join the first six, three more open with every eruption. A rule grows each time you pick it', 'The powers from treasure chests grow with every chest you open'] },
   { v: '2.5', d: '2026-12-31',
     tr: ['Lav Hortumu her yıldızda yeniden doğuyor: buz, altın, şimşek, yan hortumlar ve daha fazlası, sonu yok', 'Yakaladığın her 10 Anka\'da bambaşka bir Anka geliyor: yeni renkler, 4 ya da 6 kanat, yanında yavruları'],
     en: ['The Lava Tornado is reborn at every star: ice, gold, lightning, side funnels and more, without an end', 'Every 10 phoenixes you catch, a completely different one arrives: new colors, 4 or 6 wings, young ones at its side'] },
