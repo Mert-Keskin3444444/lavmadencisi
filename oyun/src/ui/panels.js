@@ -197,7 +197,7 @@ export function createPanels(ctx, modals, open) {
       const c = el('div', 'menu');
       c.append(btn('Devam et', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
-      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['map', 'Müze', () => open.atlas()], ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
+      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['map', 'Müze', () => open.atlas()], ...(getState().forms?.length ? [['evolve', 'Evrim', () => open.forms()]] : []), ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
       c.append(g); const exit = ctx.exit?.(); if (exit) c.append(btn('Oyundan çık', 'ghost', exit)); b.append(c);
     } });
   }
@@ -284,6 +284,19 @@ export function createPanels(ctx, modals, open) {
     });
   }
 
+  // ---------- the festive windows: an emblem in a turning light, the prize counting up, the rest as small tiles
+  const crown = (ic, side) => el('div', 'fs-c', `<div class="burst"></div><span class="fs-l">${icon(side)}</span><span class="fs-m">${icon(ic)}</span><span class="fs-l r">${icon(side)}</span>`);
+  function prize(amount, shown, label, ic = 'gem') {
+    const e = el('div', 'fs-p', `${label ? `<small>${label}</small>` : ''}<div>${icon(ic)}<b></b></div>`), b = e.querySelector('b'), text = '+' + (shown ?? fmt(amount)); txt(b, text);
+    if (ctx.reduced || typeof amount !== 'number' || !(amount > 0)) return e;
+    const t0 = performance.now() + 260, tick = (now) => { const k = Math.min(1, Math.max(0, (now - t0) / 800)), q = 1 - (1 - k) ** 3; txt(b, k < 1 ? '+' + fmt(amount * q) : text); if (k < 1 && (b.isConnected || now < t0)) requestAnimationFrame(tick); else b.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); };
+    requestAnimationFrame(tick); return e;
+  }
+  const tiles = (list) => { const e = el('dl', 'fs-t', list.map(([a, b]) => `<div class="${String(b).length > 16 ? 'w' : ''}"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')); if (!ctx.reduced) [...e.children].forEach((x, i) => x.animate?.([{ transform: 'translateY(40%) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: 220 + i * 70, fill: 'backwards', easing: 'cubic-bezier(.2,1.3,.4,1)' })); return e; };
+  const party = () => { if (modals.stack.length) setTimeout(() => ctx.juice?.confetti(), 120); };
+  // where the way leads: number, name and colour of the next layer
+  const road2 = (i) => { const N = layerAt(i), e = el('div', 'fs-n', `<i>${i + 1}</i><div><b>${esc(N.name)}</b><p></p></div>`); e.style.setProperty('--a', N.colors[0]); e.style.setProperty('--b', N.colors[1]); return e; };
+
   function layerDone(info, cb, stay) {
     info = info || {};
     const s = getState(), i = info.layer ?? s.layer ?? 0, L = layerAt(i), N = layerAt(i + 1);
@@ -293,26 +306,29 @@ export function createPanels(ctx, modals, open) {
       const need = needOf(st);
       txt(warn, need ? `${N.name} çok daha sıcak: Isı Zırhı Sv. ${need} olmadan inemeyiz. Zırhın şu an Sv. ${st.upgrades?.armor?.level ?? 0}.` : N ? `Sırada ${N.name} var, ${N.depth} metre derinlikte.` : '');
       cls(warn, 'hotw', need); nb.style.display = need ? 'none' : ''; txt(go, need ? 'Kazmaya devam et' : 'Önce güçleneyim');
-      cls(go.parentNode, 'go', need); cls(go.parentNode, 'ghost', !need);
+      cls(go.parentNode, 'go', need); cls(go.parentNode, 'big', need); cls(go.parentNode, 'ghost', !need);
     };
     const next = () => (cb ? cb() : actions.nextLayer?.());
-    modals.open({ id: 'done', title: `${L.name} temizlendi!`, ic: 'trophy', cls: 'mid win', onClose: () => (stay || next)(), build(b, m) {
-      b.append(el('div', 'gems', `<div class="burst"></div>${icon('gem')}${icon('trophy')}${icon('gem')}`));
-      const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
-      warn = el('p', 'lead'); b.append(warn);
+    modals.open({ id: 'done', title: `${L.name} temizlendi!`, cls: 'mid win fest', onClose: () => (stay || next)(), build(b, m) {
+      b.append(crown('trophy', 'gem'));
+      if (info.reward) b.append(prize(info.reward, info.rewardText, 'Temizlik ödülü'));
+      const r = infoRows({ ...info, reward: 0 }); if (r.length) b.append(tiles(r));
+      const way = road2(i + 1); warn = way.querySelector('p'); b.append(way);
       const f = el('div', 'md-f'), g = btn('', '', () => m.close()); go = g.firstChild;
       nb = btn('Aşağı in', 'go big', () => { m.close(true); next(); }, true);
       const sh = share(info.time ? `Lav Madencisi: ${L.name} temizlendi, süre ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : `Lav Madencisi: ${L.name} temizlendi. Sen yapabilir misin?`);
-      f.append(g, ...(sh ? [sh] : []), nb); b.append(f);
+      f.append(nb, g, ...(sh ? [sh] : [])); b.append(f);
       upd(s);
     }, update: upd });
+    party();
   }
 
   function offline(amount, cb, seconds) {
     const a = typeof amount === 'object' && amount ? amount : { amount, seconds };
-    modals.open({ id: 'offline', title: 'Robotlar boş durmadı', ic: 'robots', cls: 'small win', onClose: () => cb?.(), build(b, m) {
+    modals.open({ id: 'offline', title: 'Robotlar boş durmadı', cls: 'small win fest', onClose: () => cb?.(), build(b, m) {
+      b.append(crown('robots', 'gem'));
       b.append(el('p', 'lead', a.seconds || a.time ? `Sen yokken ${clock(a.seconds ?? a.time)} boyunca kazdılar.` : 'Sen yokken kazmaya devam ettiler.'));
-      b.append(el('div', 'bigwin', `${icon('gem')}<b>+${typeof a.amount === 'number' ? fmt(a.amount) : esc(a.amount)}</b>`));
+      b.append(prize(a.amount, typeof a.amount === 'number' ? null : a.amount));
       const f = el('div', 'md-f'); f.append(btn('Topla', 'go big', () => m.close(), true)); b.append(f);
     } });
   }
@@ -322,17 +338,19 @@ export function createPanels(ctx, modals, open) {
     info = info || {}; const i = info.layer ?? getState().layer ?? 4, N = layerAt(i + 1); let lead, nb;
     const needOf = (st) => ((st.upgrades?.armor?.level ?? 0) < N.armor ? N.armor : 0);
     const upd = (st) => { const need = needOf(st); txt(lead, `Beş katmanı da temizledin, helal olsun! Ama maden burada bitmiyor: aşağıda ${N.name} ve sonsuz derinlik var.${need ? ` İnmek için Isı Zırhı Sv. ${need} gerekli.` : ''}`); nb.style.display = need ? 'none' : ''; };
-    modals.open({ id: 'win', title: 'Volkanın Kalbi artık senin!', ic: 'trophy', cls: 'mid win', onClose: () => (stay || cb)?.(), build(b, m) {
-      b.append(el('div', 'gems huge', `<div class="burst"></div>${icon('essence')}${icon('volcano')}${icon('essence')}`));
+    modals.open({ id: 'win', title: 'Volkanın Kalbi artık senin!', cls: 'mid win fest heart', onClose: () => (stay || cb)?.(), build(b, m) {
+      b.append(crown('volcano', 'essence'));
+      if (info.reward) b.append(prize(info.reward, info.rewardText, 'Temizlik ödülü'));
+      const r = infoRows({ ...info, reward: 0 }); if (r.length) b.append(tiles(r));
       lead = el('p', 'lead'); b.append(lead);
-      const r = infoRows(info); if (r.length) b.append(el('div', '', rows(r)));
       const f = el('div', 'md-f'), pr = info.canPrestige ?? getState().canPrestige, need = needOf(getState());
-      f.append(btn('Kazmaya devam et', need ? 'go big' : 'ghost', () => m.close(), !!need));
-      const sh = share(info.time ? `Lav Madencisi: Volkanın Kalbi benim! Bitirme sürem ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : 'Lav Madencisi: Volkanın Kalbi benim! Sen yapabilir misin?'); if (sh) f.append(sh);
-      if (pr) f.append(btn('Volkanı patlat', 'ghost', () => { m.close(); prestige(); }));
       nb = btn('Aşağı in', 'go big', () => { m.close(true); cb?.(); }, !need); f.append(nb);
+      f.append(btn('Kazmaya devam et', need ? 'go big' : 'ghost', () => m.close(), !!need));
+      if (pr) f.append(btn('Volkanı patlat', 'ghost', () => { m.close(); prestige(); }));
+      const sh = share(info.time ? `Lav Madencisi: Volkanın Kalbi benim! Bitirme sürem ${typeof info.time === 'number' ? clock(info.time) : info.time}. Sen geçebilir misin?` : 'Lav Madencisi: Volkanın Kalbi benim! Sen yapabilir misin?'); if (sh) f.append(sh);
       b.append(f); upd(getState());
     }, update: upd });
+    party();
   }
 
   return { road, settings, daily, news, feedback, achievements, stats, pause, tree, prestige, mutators, layerDone, offline, win, confirm };

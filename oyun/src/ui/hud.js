@@ -3,24 +3,29 @@ import { el, txt, cls, attr, bar } from './dom.js';
 import { icon, VOLCANO_FACE } from './icons.js';
 import { fmt, pct } from './format.js';
 import { zeros } from '../numbers.js';
+import { createOrb } from './orb.js';
+import { createBossBar } from './boss.js';
+import { createFlame, FIRE } from './flame.js';
+import { portrait } from './portraits.js';
 
 const MODES = [1, 10, 'max'];
 
-export function createHud(ctx, parent, open) {
+export function createHud(ctx, parent, open, juice) {
   const { actions } = ctx;
+  ctx.shake = shake; ctx.pop = pop;
   const hud = el('div', 'hud'); parent.append(hud);
 
   // ---- top left
   const tl = el('div', 'tl');
-  const money = el('button', 'panel money', `<span class="m-ic">${icon('gem')}</span><div class="m-col"><div class="m-n" aria-label="Para"></div><div class="m-s"></div></div><span class="m-z"></span>`);
-  const mN = money.querySelector('.m-n'), mS = money.querySelector('.m-s'), mIc = money.querySelector('.m-ic'), mZ = money.querySelector('.m-z');
+  const money = el('button', 'panel money', `<span class="m-ic">${icon('gem')}</span><div class="m-col"><div class="m-n" aria-label="Para"></div><div class="m-s"></div></div><span class="m-z"></span><span class="m-f"></span><span class="m-g"></span><span class="m-c"></span>`);
+  const mN = money.querySelector('.m-n'), mS = money.querySelector('.m-s'), mIc = money.querySelector('.m-ic'), mZ = money.querySelector('.m-z'), mF = money.querySelector('.m-f'), mG = money.querySelector('.m-g'), mC = money.querySelector('.m-c');
   money.setAttribute('aria-label', '100 sıfıra doğru'); money.addEventListener('click', () => { ctx.click(); open.road(); });
   const chips = el('div', 'chips');
   const ess = el('button', 'chip ess', `${icon('essence')}<span class="c-l">Magma Özü</span><b></b>`);
   const essB = ess.querySelector('b');
   const mut = el('button', 'chip mut'); mut.append(el('span', 'mu-ic'), el('span', 'c-l'));
   chips.append(ess, mut);
-  const combo = el('div', 'combo', '<div class="cb-l">KOMBO</div><div class="cb-n"></div><div class="cb-m"></div><div class="track"><div class="fillb"></div></div>');
+  const combo = el('div', 'combo', '<canvas></canvas><div class="cb-l">KOMBO</div><div class="cb-n"></div><div class="cb-m"></div><div class="track"><div class="fillb"></div></div>');
   const cbN = combo.querySelector('.cb-n'), cbM = combo.querySelector('.cb-m'), cbB = combo.querySelector('.fillb');
   tl.append(money, chips, combo);
 
@@ -35,6 +40,7 @@ export function createHud(ctx, parent, open) {
   const anT = anger.querySelector('.an-t'), anP = anger.querySelector('.an-p'), anB = anger.querySelector('.fillb'), anC = anger.querySelector('.an-c');
   const descend = el('button', 'btn go descend', '');
   tc.append(layer, anger, descend, boost);
+  const guardian = createBossBar(ctx, tc, juice);
 
   // ---- top right
   const tr = el('div', 'tr');
@@ -42,8 +48,7 @@ export function createHud(ctx, parent, open) {
   if (ctx.rank) mk('rank', 'Sıralama', () => open.rank());
   const dl = mk('daily', 'Günün görevleri', () => open.daily(), 'wide day'), dlN = el('b', 'dl-n'); dl.append(dlN);
   mk('trophy', 'Başarımlar', () => open.achievements(), 'wide');
-  mk('stats', 'İstatistikler', () => open.stats(), 'wide');
-  mk('gear', 'Ayarlar', () => open.settings(), 'wide').dataset.keep = 1;
+  const fmB = mk('evolve', 'Makinenin evrimi', () => open.forms(), 'form');
   mk('pause', 'Duraklat', () => open.pause());
 
   // ---- bottom
@@ -64,9 +69,11 @@ export function createHud(ctx, parent, open) {
     actions.skill?.(id);
   }
 
+  const orb = createOrb(ctx, juice); skills.append(orb.b);
+
   const mode = el('div', 'mode'); mode.setAttribute('role', 'group'); mode.setAttribute('aria-label', 'Alım miktarı');
   let modeI = 0;
-  const mb = MODES.map((m, i) => { const b = el('button', '', m === 'max' ? 'MAX' : 'x' + m); b.addEventListener('click', () => { ctx.click(); setMode(i); }); mode.append(b); return b; });
+  const mb = MODES.map((m, i) => { const b = el('button', '', m === 'max' ? 'MAX' : 'x' + m); b.addEventListener('click', () => { ctx.click(); setMode(ctx.tall && i === modeI ? (i + 1) % 3 : i); }); mode.append(b); return b; }); // a narrow screen shows only the chosen one, a tap moves on
   function setMode(i) { modeI = i; mb.forEach((b, j) => { cls(b, 'on', i === j); b.setAttribute('aria-pressed', i === j); }); slow = 1; }
 
   const auto = el('button', 'autob', `${icon('robots')}<span>Otopilot</span><i></i>`); let autoOn = false;
@@ -78,9 +85,9 @@ export function createHud(ctx, parent, open) {
   const cards = el('div', 'cards'), cd = {};
   let hold = null, holdT = 0, holdN = 0;
   UPGRADES.forEach((u, i) => {
-    const b = el('button', 'card', `<span class="cd-glow"></span><span class="cd-ic">${icon(u.id)}</span><span class="cd-tx"><span class="cd-nm">${u.name}</span><span class="cd-lv"></span></span><span class="cd-v"><span class="v0"></span>${icon('arrow')}<span class="v1"></span><span class="vu"></span></span><span class="cost"><span class="co-n"></span><span class="co-k"></span></span><kbd>${i + 1}</kbd><span class="need"></span>`);
+    const b = el('button', 'card', `<span class="cd-glow"></span><span class="cd-ic">${icon(u.id)}</span><span class="cd-tx"><span class="cd-nm">${u.name}</span><span class="cd-lv"></span></span><span class="cd-v"><span class="v0"></span>${icon('arrow')}<span class="v1"></span><span class="vu"></span></span><span class="cost"><span class="co-n"></span><span class="co-k"></span></span><kbd>${i + 1}</kbd><span class="need"></span><span class="cd-w"></span><span class="cd-up"></span>`);
     const q = (c) => b.querySelector(c);
-    cd[u.id] = { b, u, lv: q('.cd-lv'), v0: q('.v0'), v1: q('.v1'), vu: q('.vu'), v: q('.cd-v'), cn: q('.co-n'), ck: q('.co-k'), need: q('.need'), ic: q('.cd-ic'), level: -1, can: false };
+    cd[u.id] = { b, u, lv: q('.cd-lv'), v0: q('.v0'), v1: q('.v1'), vu: q('.vu'), v: q('.cd-v'), cn: q('.co-n'), ck: q('.co-k'), need: q('.need'), ic: q('.cd-ic'), w: q('.cd-w'), up: q('.cd-up'), level: -1, can: false };
     b.addEventListener('pointerdown', (e) => { if (e.button > 0) return; hold = u.id; holdT = 0.38; holdN = 0; buy(u.id); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (hold === u.id) hold = null; });
     b.addEventListener('click', (e) => { if (e.detail === 0) buy(u.id); });
@@ -90,7 +97,18 @@ export function createHud(ctx, parent, open) {
     const c = cd[id];
     slow = 1;
     if (!c.can) { if (!quiet) { shake(c.b); actions.buy?.(id, MODES[modeI]); } hold = null; return; }
-    actions.buy?.(id, MODES[modeI]);
+    const got = actions.buy?.(id, MODES[modeI]);
+    if (got) bought(c, got);
+  }
+  // shards from the card, the number of levels, and the price leaving the money box
+  let sparkT = 0;
+  function bought(c, got) {
+    const now = performance.now(), many = now - sparkT < 150; sparkT = now; if (ctx.reduced) return;
+    if (c.lay !== ctx.lay) { c.lay = ctx.lay; c.box = ctx.boxOf(c.b); }
+    const x = c.box.x - c.box.w * 0.5 + ctx.em * 2, y = c.box.y - c.box.h * 0.5 + ctx.em * 2;
+    if (!many) { juice.burst(x, y, 9, 1.25, 'mint'); juice.ring(x, y, ctx.em * 11, '#8dffc2', 380); }
+    c.w.animate?.([{ opacity: 0.8 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+    txt(c.up, '+' + (got === true ? 1 : got)); c.up.animate?.([{ transform: 'translateY(40%) scale(.4)', opacity: 0 }, { transform: 'translateY(-30%) scale(1.35)', opacity: 1, offset: 0.25 }, { transform: 'translateY(-50%) scale(1)', opacity: 1, offset: 0.65 }, { transform: 'translateY(-120%) scale(.9)', opacity: 0 }], { duration: 620, easing: 'ease-out' });
   }
 
   const pres = el('button', 'prestige', `<span class="cd-glow"></span><span class="cd-ic">${icon('volcano')}</span><span class="cd-tx"><span class="cd-nm">Volkanı Patlat</span><span class="cd-lv"></span></span><span class="cd-v"></span><span class="cost"><span class="co-n">PATLAT</span></span>`);
@@ -133,6 +151,7 @@ export function createHud(ctx, parent, open) {
   part(pres, (s, f) => f === Infinity);
   part(mode, (s, f) => f >= 1200);
   part(anger, (s, f) => f >= 45 || s.anger > 0.3);
+  part(fmB, (s, f) => f >= 400);
   for (const b of tr.querySelectorAll('.wide:not([data-keep])')) part(b, (s, f) => f >= 400);
   function updParts(s) {
     const f = s.fresh >= 0 ? s.fresh : Infinity;
@@ -143,7 +162,7 @@ export function createHud(ctx, parent, open) {
     }
   }
 
-  let shown = null, moneyT = 0, lastMoney = 0, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
+  let shown = null, moneyT = 0, lastMoney = 0, spent = 0, spentT = 0, formI = -2, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
   const mutIc = mut.querySelector('.mu-ic'), mutL = mut.querySelector('.c-l');
 
   function updMoney(s, dt) {
@@ -155,9 +174,20 @@ export function createHud(ctx, parent, open) {
       if (d < 0 && target < shown * 0.98) shown = target + (shown - target) * Math.max(0, 1 - dt * 14);
     }
     if ((moneyT -= dt) <= 0) { moneyT = 0.045; const t = fmt(shown, true); txt(mN, t); cls(money, 'long', t.length > 6); cls(money, 'xlong', t.length > 8); }
-    if (target > lastMoney * 1.004 + 0.5) { if (!mIc._a || mIc._a.playState === 'finished') mIc._a = ctx.reduced ? null : mIc.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.24) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 240 }); }
+    if (target < lastMoney) { spent += lastMoney - target; if (spentT <= 0) spentT = 0.18; }
+    if (spentT > 0 && (spentT -= dt) <= 0) { txt(mC, '-' + fmt(spent)); spent = 0; if (!ctx.reduced) mC.animate?.([{ transform: 'translateY(0) scale(.7)', opacity: 0 }, { transform: 'translateY(30%) scale(1.1)', opacity: 1, offset: 0.2 }, { transform: 'translateY(55%) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateY(130%) scale(.9)', opacity: 0 }], { duration: 760, easing: 'ease-out' }); }
     lastMoney = target;
   }
+  // the ore of a load lands in the box
+  juice.target = () => { const r = ctx.boxOf(mIc); return { x: r.x, y: r.y }; };
+  let gain = '', gainAt = 0;
+  juice.arrived = (last) => {
+    if (ctx.reduced) return;
+    mIc.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.42) rotate(-12deg)', offset: 0.35 }, { transform: 'scale(.94) rotate(4deg)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+    mN.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    mF.animate?.([{ opacity: 0.9 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+    if (gain && performance.now() - gainAt < 2500) { txt(mG, gain); gain = ''; mG.animate?.([{ transform: 'translateY(60%) scale(.4)', opacity: 0 }, { transform: 'translateY(-10%) scale(1.25)', opacity: 1, offset: 0.2 }, { transform: 'translateY(-10%) scale(1)', opacity: 1, offset: 0.75 }, { transform: 'translateY(-70%) scale(.9)', opacity: 0 }], { duration: 1150, easing: 'ease-out' }); }
+  };
 
   function updSlow(s) {
     updParts(s);
@@ -166,6 +196,7 @@ export function createHud(ctx, parent, open) {
     const z = zeros(s.earned || 0); cls(money, 'z', z >= 6); txt(mZ, `${z} sıfır`);
     if (autoOn !== !!s.settings.auto) { autoOn = !!s.settings.auto; cls(auto, 'on', autoOn); attr(auto, 'aria-checked', autoOn); }
     cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
+    if (formI !== (s.form ?? -1) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI); pop(fmB, 1.25); } }
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
     txt(essB, fmt(s.essence || 0));
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
@@ -244,8 +275,6 @@ export function createHud(ctx, parent, open) {
 
   function updAnger(s) {
     const er = !!s.erupting, a = s.anger || 0;
-    if (s.boss && !er) { cls(anger, 'erupt', false); cls(anger, 'gd', true); if (mood !== 2) { mood = 2; anger.dataset.m = 2; } bar(anB, s.boss.hp, 200); txt(anT, s.boss.name); txt(anP, pct(s.boss.hp)); txt(anC, ''); return; }
-    cls(anger, 'gd', false);
     if (er && !anger._c_erupt) eruptMax = Math.max(1, s.eruptLeft || 14);
     cls(anger, 'erupt', er);
     const m = er ? 3 : a > 0.88 ? 3 : a > 0.66 ? 2 : a > 0.36 ? 1 : 0;
@@ -254,17 +283,28 @@ export function createHud(ctx, parent, open) {
     else { bar(anB, a, 200); txt(anP, pct(a)); txt(anC, ''); txt(anT, m === 3 ? 'Patlamak üzere!' : m === 2 ? 'Volkan öfkelendi!' : m === 1 ? 'Volkan homurdanıyor' : 'Volkan uyukluyor'); }
   }
 
-  function updCombo(s) {
+  // ---- combo: from a glow to a fire that turns violet at the top
+  const cbC = combo.querySelector('canvas'), cbG = cbC.getContext('2d'), blaze = createFlame(48); let cbW = 0, cbH = 0, cbK = 0, cbA = 0, cbDpr = 1, cbLit = false;
+  const burn = (q) => { const f = Math.random(); q.x = cbW * (0.1 + 0.6 * f * (0.62 + 0.38 * cbK)); q.y = cbH * 0.84; q.u = (Math.random() - 0.5) * cbW * 0.12; q.v = -cbH * (0.5 + Math.random() * 0.6) * (0.6 + 0.5 * cbK); q.r = ctx.em * (0.8 + Math.random() * 0.6) * (0.65 + 0.6 * cbK); q.life = 0.42 + Math.random() * 0.32; };
+  function sizeCombo() { const em = parseFloat(getComputedStyle(combo).fontSize) || ctx.em; cbDpr = Math.min(2, window.devicePixelRatio || 1); cbW = em * 11; cbH = em * 7.6; cbC.width = Math.round(cbW * cbDpr); cbC.height = Math.round(cbH * cbDpr); cbC.style.width = cbW + 'px'; cbC.style.height = cbH + 'px'; }
+  function updCombo(s, dt) {
     const c = s.combo || 0;
     cls(combo, 'on', c > 0);
     if (c > 0) {
       bar(cbB, s.comboTime, 200); cls(combo, 'low', s.comboTime < 0.35); cls(combo, 'top', c >= s.comboMax);
       if (c !== lastCombo) {
+        cbK = Math.min(1, c / Math.max(1, s.comboMax)); const l = c >= s.comboMax ? 4 : cbK > 0.66 ? 3 : cbK > 0.33 ? 2 : c > 2 ? 1 : 0; if (combo._l !== l) { combo._l = l; combo.dataset.l = l; }
         txt(cbN, 'x' + c);
         const p = Math.round(((s.comboMult || 1) - 1) * 100);
         txt(cbM, c >= s.comboMax ? `En üst! +%${p}` : `+%${p} kazanç`);
-        if (c > lastCombo && !ctx.reduced) cbN.animate?.([{ transform: 'scale(1.9) rotate(-6deg)' }, { transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)' });
+        if (c > lastCombo && !ctx.reduced) cbN.animate?.([{ transform: `scale(${1.8 + cbK * 0.5}) rotate(-8deg)` }, { transform: 'scale(.86) rotate(3deg)', offset: 0.55 }, { transform: 'scale(1)' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' });
       }
+    }
+    // the fire burns down after the combo is lost
+    const lit = !ctx.reduced && s.phase === 'play' && !s.bars && c > 2;
+    if ((lit || cbLit) && (cbA += dt) > (ctx.touch ? 0.032 : 0.015)) {
+      blaze.step(cbA, lit ? 16 + 62 * cbK : 0, burn); cbA = 0; cbLit = blaze.live > 0;
+      cbG.setTransform(cbDpr, 0, 0, cbDpr, 0, 0); cbG.clearRect(0, 0, cbW, cbH); blaze.draw(cbG, combo._l === 4 ? FIRE.plasma : FIRE.ember, ctx.em * 0.16);
     }
     lastCombo = c;
   }
@@ -279,7 +319,9 @@ export function createHud(ctx, parent, open) {
 
   setMode(0);
   return {
-    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres,
+    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres, orb,
+    size() { orb.size(); sizeCombo(); },
+    gain(text) { gain = text; gainAt = performance.now(); },
     stopHold() { hold = null; },
     key(e) {
       // the letter comes first, then the place of the key, so Cyrillic, Arabic and French keyboards work too
@@ -288,12 +330,13 @@ export function createHud(ctx, parent, open) {
       if (e.repeat) return false;
       const d = SKILLS.find((x) => x.key.toLowerCase() === k) || (k !== 'x' && SKILLS.find((x) => 'Key' + x.key === code));
       if (d) { fire(d.id); return true; }
+      if (k === 'r' || code === 'KeyR') { if (!e.repeat) orb.press(); return true; }
       if (k === 'o' || code === 'KeyO') { flipAuto(); return true; }
       if (k === 'x' || code === 'KeyX') { setMode((modeI + 1) % 3); return true; }
       return false;
     },
     update(s, dt) {
-      updMoney(s, dt); updAnger(s); updCombo(s); updSkills(s); updBoost(s);
+      updMoney(s, dt); guardian.update(s, dt); cls(ctx.root, 'bossing', guardian.on); updAnger(s); updCombo(s, dt); updSkills(s); updBoost(s); orb.update(s, dt);
       bar(lyB, s.progress, 500);
       if (hold && (holdT -= dt) <= 0) { holdN++; holdT = Math.max(0.045, 0.13 - holdN * 0.006); slow = 1; updSlow(s); if (hold) buy(hold, true); }
       if ((slow += dt) > 0.12) { slow = 0; updSlow(s); }

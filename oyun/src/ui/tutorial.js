@@ -18,9 +18,10 @@ const T = {
   chest: ['Hazine sandığı', 'Üstünü kaz. İçinden para ve kısa süreli bir güç çıkar.', null, 'spot', 'ptr'],
   erupt: ['Halkalardan kaç!', 'Bomba halkanın ortasına düşer. Sıkışırsan Q ile Buz Dalgası her şeyi dondurur.', 'Bomba halkanın ortasına düşer. Sıkışırsan Buz Dalgasına dokun, her şey donar.', 'skill', 'ptr'],
   robot: ['Robot devrildi', 'Üstüne tıkla, hemen ayağa kalksın.', 'Üstüne dokun, hemen ayağa kalksın.', 'spot', 'ptr'],
+  ult: ['Lav Hortumu hazır!', 'Parlayan küreye tıkla ya da R tuşuna bas. Hortumu gezdir, yığını huniye savursun.', 'Parlayan küreye dokun. Hortumu parmağınla gezdir, yığını huniye savursun.', 'orb', 'ptr'],
 };
 
-const FIXED = { card: 1, anger: 1, skill: 1 };
+const FIXED = { card: 1, anger: 1, skill: 1, orb: 1 };
 
 export function createTutorial(ctx, parent, hud) {
   const tip = el('div', 'tut'), ptr = el('div', 'tut-p', '<div class="tp-in"></div>'), pin = ptr.firstChild;
@@ -30,7 +31,7 @@ export function createTutorial(ctx, parent, hud) {
   // Only called when the step or the window changes, never per frame.
   function place() {
     if (!d || !FIXED[d[3]]) return;
-    let t = d[3] === 'skill' ? hud.skills.frost.b : hud.anger;
+    let t = d[3] === 'skill' ? hud.skills.frost.b : d[3] === 'orb' ? hud.orb.b : hud.anger;
     if (d[3] === 'card') { const s = ctx.getState(); t = (Object.values(hud.cards).find((c) => s.upgrades?.[c.u.id]?.can) || hud.cards.scoop).b; }
     const r = t.getBoundingClientRect();
     fx = r.left + r.width / 2; fy = d[3] !== 'anger' ? r.top - 6 : r.bottom + 6; rot = d[3] !== 'anger' ? 90 : -90;
@@ -43,7 +44,7 @@ export function createTutorial(ctx, parent, hud) {
       if (id === 'move' && ctx.touch) id = 'dig'; // a finger moves and digs at once
       if (id === step) return;
       step = id; d = id ? T[id] : null; sx = -1;
-      cls(tip, 'on', !!d); cls(ptr, 'on', !!(d && d[3]));
+      cls(tip, 'on', !!d); cls(ctx.root, 'tut-on', !!d); const hi = d?.[3] === 'orb'; cls(tip, 'hi', hi); cls(ctx.root, 'tut-hi', hi); cls(ptr, 'on', !!(d && d[3]));
       if (!d) return;
       const body = ctx.touch && d[2] ? d[2] : d[1];
       tip.innerHTML = `<b>${d[0]}</b><span>${body}</span>`;
@@ -54,6 +55,7 @@ export function createTutorial(ctx, parent, hud) {
     },
     place,
     update(s) {
+      if (step === 'ult' && s.ult?.on) { this.show(null); return; }
       if (!d || !d[3] || FIXED[d[3]]) return;
       if (d[3] === 'gate') cls(ptr, 'on', s.lowered && s.fill < 0.9);
       if (d[3] === 'pile') cls(ptr, 'on', !s.lowered);
