@@ -74,6 +74,17 @@
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('tam') && !kucuk()) tam(false); });
 
+  // ---------- hız: sayfa boşa çıkınca oyunun dosyaları arkada iner, "Oyna" beklemeden açılır ----------
+  async function oyunuIndir() {
+    const h = navigator.connection;
+    if (cerceve || h?.saveData || /2g/.test(h?.effectiveType || '')) return;
+    const { files } = await (await fetch('oyun/surum.json', { priority: 'low' })).json();
+    const sira = Object.keys(files).filter(f => /\.(js|css|html|woff2)$/.test(f) && !/noble|worker/.test(f)).sort((a, b) => /three\.module/.test(b) - /three\.module/.test(a));
+    const al = async () => { for (let f; !cerceve && (f = sira.shift());) await (await fetch('oyun/' + f, { priority: 'low' })).arrayBuffer(); };
+    await Promise.all([al(), al(), al()]);
+  }
+  addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => oyunuIndir().catch(() => {}), window.requestIdleCallback ? { timeout: 4000 } : 1500));
+
   // ---------- yenilikler: sayfada henüz yazmayan sürümler oyunun kendi listesinden (oyun/src/news.js) eklenir ----------
   import(haberler).then(({ NEWS }) => {
     const kutu = $('yenilikler'), var_ = new Set([...kutu.querySelectorAll('[data-surum]')].map(a => a.dataset.surum));
