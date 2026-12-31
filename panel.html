@@ -9,37 +9,84 @@
 <style>
 @font-face { font-family: "Baloo 2"; src: url(fonts/baloo-2-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 400 800; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA; }
 @font-face { font-family: "Baloo 2"; src: url(fonts/baloo-2-latin-wght-normal.woff2) format("woff2"); font-weight: 400 800; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
-* { box-sizing: border-box; margin: 0; }
-body { min-height: 100svh; display: grid; place-content: center; justify-items: center; text-align: center; padding: 1.5rem; background: #1b0a18; color: #fff3e6; font: 600 1.1rem/1.4 "Baloo 2", system-ui, sans-serif; }
-#n { font-size: clamp(5rem, 24vw, 9rem); font-weight: 800; line-height: 1; color: #ffc83a; font-variant-numeric: tabular-nums; }
-#l { font-size: 1.6rem; font-weight: 700; }
-#p { margin-top: 1.4rem; color: #d9b8c8; }
-#s { margin-top: .3rem; color: #d9b8c8; font-size: 1rem; max-width: 30rem; }
-#st { margin-top: 2rem; width: min(34rem, 100%); }
-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-caption { text-align: left; font-size: 1.2rem; font-weight: 700; padding: 1.4rem 0 .3rem; }
-th, td { padding: .35rem .3rem; text-align: right; border-bottom: 1px solid #4a2540; }
+:root { color-scheme: dark; --bg: #1b0a18; --card: #2a1225; --line: #4a2540; --ink: #fff3e6; --dim: #d9b8c8; --gold: #ffc83a; --v: #c98500; --o: #3987e5; }
+* { box-sizing: border-box; margin: 0; min-width: 0; }
+body { min-height: 100svh; background: var(--bg); color: var(--ink); font: 600 1.05rem/1.4 "Baloo 2", system-ui, sans-serif; padding: 1rem 1rem 3rem; overflow-x: clip; }
+main { max-width: 46rem; margin: 0 auto; }
+section { margin-top: 2rem; }
+h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+.dim { color: var(--dim); font-size: .95rem; }
+#live { text-align: center; padding: 1.2rem 0 .4rem; }
+#n { font-size: clamp(5rem, 26vw, 8rem); font-weight: 800; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
+#l { font-size: 1.5rem; font-weight: 700; }
+#tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: .7rem; }
+#tiles div { background: var(--card); border-radius: 14px; padding: .8rem .9rem; }
+#tiles b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#tiles span { display: block; }
+@media (min-width: 640px) { #tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } #tiles b { font-size: 1.7rem; } }
+.key { display: flex; gap: 1.2rem; margin: .2rem 0 .6rem; }
+.key span::before { content: ""; display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; margin-right: .4rem; background: var(--v); }
+.key span + span::before { background: var(--o); }
+#chart { display: flex; height: 190px; border-bottom: 1px solid var(--line); }
+#chart button { flex: 1 1 0; max-width: 5rem; display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 100%; padding: 1.3rem 0 0; border: 0; border-radius: 8px 8px 0 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#chart button:hover, #chart button[aria-pressed=true] { background: var(--card); }
+#chart button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+#chart i { position: relative; width: 40%; max-width: 20px; border-radius: 4px 4px 0 0; background: var(--v); }
+#chart i::before { content: attr(data-v); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .85rem; font-style: normal; line-height: 1.3; color: var(--ink); }
+#chart i + i { background: var(--o); }
+#axis { display: flex; font-size: .82rem; color: var(--dim); }
+#axis span { flex: 1 1 0; max-width: 5rem; text-align: center; white-space: nowrap; }
+#pick { margin-top: .6rem; min-height: 1.5rem; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: .4rem; }
+th, td { padding: .4rem .25rem; text-align: right; border-bottom: 1px solid var(--line); font-weight: 600; }
 th:first-child, td:first-child { text-align: left; }
-thead th { color: #d9b8c8; font-size: .95rem; }
-#big td { font-size: clamp(1.05rem, 4.4vw, 1.5rem); font-weight: 800; color: #ffc83a; }
-#each { margin-top: .6rem; text-align: left; }
-#h { margin-top: .8rem; color: #d9b8c8; font-size: .95rem; text-align: left; }
+thead th { color: var(--dim); font-size: .88rem; line-height: 1.2; vertical-align: bottom; }
+details { margin-top: 1rem; }
+summary { cursor: pointer; padding: .7rem 0; min-height: 44px; font-weight: 700; }
+#top { list-style: none; padding: 0; margin-top: .5rem; }
+#top li { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr) auto; gap: .5rem; align-items: baseline; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+#top b { overflow-wrap: anywhere; }
+#top small { display: block; color: var(--dim); font-size: .88rem; }
+#top em { font-style: normal; font-weight: 800; text-align: right; }
+[hidden] { display: none !important; }
+@media (max-width: 420px) { table { font-size: .92rem; } }
 </style>
 </head>
 <body>
+<main>
+<section id="live">
 <div id="n" aria-live="polite">…</div>
 <div id="l">oyuncu şu an oynuyor</div>
-<div id="p"></div>
-<div id="s" role="status">Bağlanıyor</div>
+<div id="p" class="dim"></div>
+<div id="s" class="dim" role="status">Bağlanıyor</div>
+</section>
 <div id="st" hidden>
-<table id="big"><caption>Özet</caption><thead><tr><th></th><th>Ziyaretçi</th><th>Oynayan</th><th>Toplam süre</th><th>Kişi başı</th></tr></thead><tbody></tbody></table>
-<p id="each"></p>
-<table id="days"><caption>Son 30 gün</caption><thead><tr><th>Gün</th><th>Ziyaretçi</th><th>Oynayan</th><th>Yeni</th><th>Toplam süre</th><th>Kişi başı</th></tr></thead><tbody></tbody></table>
-<p id="h"></p>
+<section><h2>Bugün</h2><div id="tiles"></div><p id="each" class="dim" style="margin-top:.7rem"></p></section>
+<section>
+<h2>Gün gün</h2>
+<div class="key"><span>Ziyaretçi</span><span>Oynayan</span></div>
+<div id="chart"></div><div id="axis" aria-hidden="true"></div>
+<p id="pick" class="dim" role="status"></p>
+<details><summary>Son 30 günü tablo olarak göster</summary>
+<table id="days"><thead><tr><th scope="col">Gün</th><th scope="col">Ziyaretçi</th><th scope="col">Oynayan</th><th scope="col">Yeni</th><th scope="col">Süre</th></tr></thead><tbody></tbody></table></details>
+</section>
+<section><h2>Toplam</h2>
+<table id="big"><thead><tr><th></th><th scope="col">Ziyaretçi</th><th scope="col">Oynayan</th><th scope="col">Süre</th></tr></thead><tbody></tbody></table>
+</section>
+<section>
+<h2>Oyuncu sıralaması</h2>
+<p id="rs" class="dim" role="status">Yükleniyor</p>
+<ol id="top"></ol>
+</section>
+<section class="dim"><p id="h"></p></section>
 </div>
+</main>
 <script type="module">
 import * as lib from './oyun/vendor/noble/secp256k1.js';
 import { OWNER, RELAYS, KIND, TAG, GONE, STAT, STAT_TAG, dayOf, unseal, skew } from './oyun/src/live.common.js';
+import { createRank } from './oyun/src/rank.js';
+import { fmt, clock } from './oyun/src/ui/format.js';
+import { LAYERS } from './oyun/src/config.js';
 const $ = i => document.getElementById(i), K = 'lm-panel';
 const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } } };
 const right = k => { try { return /^[0-9a-f]{64}$/.test(k) && lib.etc.bytesToHex(lib.schnorr.getPublicKey(lib.etc.hexToBytes(k))) === OWNER; } catch { return false; } };
@@ -54,7 +101,7 @@ else {
     const n = [...players.values()].filter(p => !p.x && t - p.at < GONE).length, day = new Date().toLocaleDateString('tr-TR');
     if (peak.day !== day) peak = { day, n: 0 }; if (n > peak.n) { peak.n = n; mem.set(K + '-peak', JSON.stringify(peak)); }
     const settling = !n && Date.now() - start < 50000;
-    $('n').textContent = !up.size && !n ? '…' : n; document.title = `${n} oyuncu`; $('p').textContent = `Bugün panel açıkken en çok: ${peak.n}`;
+    $('n').textContent = !up.size && !n ? '…' : n; document.title = `${n} oyuncu`; $('p').textContent = `Bugün panel açıkken aynı anda en çok: ${peak.n}`;
     $('s').textContent = !up.size ? 'Bağlantı kurulamadı, yeniden deneniyor' : settling ? 'Sayılıyor, ilk sayı bir dakikaya kadar sürebilir' : 'Canlı, kendiliğinden yenilenir';
   };
   const dial = (u, wait = 2000) => {
@@ -108,13 +155,53 @@ else {
     const t = now(), at = i => memo.days[dayOf(t - i * DAY)] ?? zero(), sum = (n, k) => { let s = 0; for (let i = 0; i < n; i++) s += at(i)[k]; return s; }, all = k => Object.values(memo.days).reduce((s, d) => s + (d[k] ?? 0), 0);
     const secs = ds => ds.flatMap(d => Object.values(d.t ?? {})), len = s => s < 60 ? `${s} sn` : s < 3600 ? `${Math.floor(s / 60)} dk` : `${Math.floor(s / 3600)} sa ${Math.floor(s % 3600 / 60)} dk`;
     const time = ds => { const a = secs(ds), s = a.reduce((x, y) => x + y, 0); return a.length ? [len(s), len(Math.round(s / a.length))] : ['-', '-']; }, week = [...Array(7).keys()].map(at);
-    const today = secs([at(0)]).sort((a, b) => b - a); $('each').textContent = today.length ? 'Bugün oynayanlar tek tek: ' + today.slice(0, 40).map(len).join(', ') + (today.length > 40 ? ` ve ${today.length - 40} kişi daha` : '') : '';
-    $('big').tBodies[0].replaceChildren(row(['Bugün', at(0).z, at(0).o, ...time([at(0)])]), row(['Dün', at(1).z, at(1).o, ...time([at(1)])]), row(['Son 7 gün, günlük toplam', sum(7, 'z'), sum(7, 'o'), ...time(week)]), row(['Bugüne kadar, günlük toplam', all('z'), all('o'), ...time(Object.values(memo.days))]), row(['Bugüne kadar, farklı kişi', all('zn'), all('on'), '', '']));
-    const rows = []; for (let i = 0; i < 30 && t - i * DAY >= FIRST; i++) { const d = at(i); rows.push(row([new Date((t - i * DAY) * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'short' }), d.z, d.o, d.zn, ...time([d])])); }
-    $('days').tBodies[0].replaceChildren(...rows);
-    $('h').textContent = (ok ? '' : 'Şu an sunuculara ulaşılamadı, son bilinen sayılar gösteriliyor. ') + `Sayım 28 Aralık 2026'da başladı. Bir tarayıcı günde bir kez sayılır, "yeni" ilk kez gelenlerdir. Ziyaretlerin ${all('en').toLocaleString('tr-TR')} tanesi İngilizce sayfadan. Süre 29 Aralık 2026'da ölçülmeye başladı: yalnız oyun ekrandayken işler, 2 dakika dokunulmazsa durur, 5 saniyeden kısa oynamalar yazılmaz. Kişi başı, bir kişinin bir günde ortalama oynadığı süredir. Bu paneli açtığın tarayıcı sayılmaz.`;
+    const today = secs([at(0)]).sort((a, b) => b - a), [sumToday, avgToday] = time([at(0)]), [sumYest, avgYest] = time([at(1)]);
+    $('each').textContent = today.length ? 'Bugün oynayanlar tek tek: ' + today.slice(0, 40).map(len).join(', ') + (today.length > 40 ? ` ve ${today.length - 40} kişi daha` : '') : '';
+    const nf = v => typeof v === 'number' ? v.toLocaleString('tr-TR') : v;
+    $('tiles').replaceChildren(...[['Ziyaretçi', at(0).z, at(1).z], ['Oynayan', at(0).o, at(1).o], ['Oynama süresi', sumToday, sumYest], ['Kişi başı', avgToday, avgYest]].map(([l, v, y]) => {
+      const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'), c = document.createElement('span'); a.textContent = l; b.textContent = nf(v); c.textContent = `Dün ${nf(y)}`; c.className = 'dim'; d.append(a, b, c); return d; }));
+    const total = row(['Toplam', all('z'), all('o'), time(Object.values(memo.days))[0]]);
+    $('big').tBodies[0].replaceChildren(row(['Farklı kişi', all('zn'), all('on'), '']), row(['Son 7 gün', sum(7, 'z'), sum(7, 'o'), time(week)[0]]), total);
+    const list = []; for (let i = 0; i < 30 && t - i * DAY >= FIRST; i++) list.push({ d: at(i), at: new Date((t - i * DAY) * 1000) });
+    const say = (x, o) => x.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', ...o });
+    $('days').tBodies[0].replaceChildren(...list.map(x => row([say(x.at, { day: 'numeric', month: 'short' }), x.d.z, x.d.o, x.d.zn, time([x.d])[0]])));
+    chart(list.slice(0, 14).reverse(), say, x => time([x.d]));
+    $('h').textContent = (ok ? '' : 'Şu an sunuculara ulaşılamadı, son bilinen sayılar gösteriliyor. ') + `Sayım 28 Aralık 2026'da başladı. Bir tarayıcı günde bir kez sayılır, "yeni" ilk kez gelenlerdir. Ziyaretlerin ${all('en').toLocaleString('tr-TR')} tanesi İngilizce sayfadan. Süre 29 Aralık 2026'da ölçülmeye başladı: yalnız oyun ekrandayken işler, 2 dakika dokunulmazsa durur, 5 saniyeden kısa oynamalar yazılmaz. Kişi başı, bir kişinin bir günde ortalama oynadığı süredir. "Toplam" satırları günlük sayıların toplamıdır, aynı kişi her geldiği gün yeniden sayılır. Oyunun başka sitelere yüklenen kopyaları ve bu paneli açtığın tarayıcı sayılmaz.`;
     $('st').hidden = false;
   };
+  // ---------- grafik ----------
+  let picked = '';
+  function chart(list, say, time) {
+    const top = Math.max(1, ...list.map(x => Math.max(x.d.z, x.d.o))), c = $('chart'), bars = [];
+    const tell = x => { const [all, each] = time(x); $('pick').textContent = `${say(x.at, { day: 'numeric', month: 'long', weekday: 'long' })}: ${x.d.z} ziyaretçi, ${x.d.o} oynayan, ${x.d.zn} yeni` + (all === '-' ? '' : `, toplam ${all}, kişi başı ${each}`); };
+    const mark = () => bars.forEach(([b, k]) => b.setAttribute('aria-pressed', k === picked));
+    if (!list.some(x => dayOf(x.at / 1000) === picked)) picked = dayOf(list.at(-1).at / 1000);
+    const focus = c.contains(document.activeElement);
+    for (const x of list) {
+      const b = document.createElement('button'), k = dayOf(x.at / 1000); b.type = 'button'; b.setAttribute('aria-label', `${say(x.at, { day: 'numeric', month: 'long' })}: ${x.d.z} ziyaretçi, ${x.d.o} oynayan`);
+      for (const v of [x.d.z, x.d.o]) { const i = document.createElement('i'); i.style.height = v ? `max(3px, ${v / top * 100}%)` : '0'; b.append(i); }
+      b.firstChild.dataset.v = x.d.z;
+      b.onclick = () => { picked = k; mark(); tell(x); }; b.onpointerenter = e => { if (e.pointerType === 'mouse') tell(x); }; b.onpointerleave = () => tell(list.find(y => dayOf(y.at / 1000) === picked) ?? x);
+      bars.push([b, k]);
+    }
+    c.replaceChildren(...bars.map(x => x[0])); mark(); if (focus) bars.find(x => x[1] === picked)?.[0].focus();
+    const step = Math.ceil(list.length / 7); $('axis').replaceChildren(...list.map((x, i) => { const s = document.createElement('span'); s.textContent = (list.length - 1 - i) % step ? '' : say(x.at, list.length > 7 ? { day: 'numeric' } : { day: 'numeric', month: 'short' }); return s; }));
+    tell(list.find(x => dayOf(x.at / 1000) === picked));
+  }
+
+  // ---------- oyuncu sıralaması (oyundaki herkese açık listenin aynısı) ----------
+  const rank = createRank({ getScore: () => null, store: () => null, clock: now });
+  const ranks = async () => {
+    await rank.refresh(); const { rows, total } = rank.board('earned'), fast = rank.board('speed').rows[0], s = rank.state.status;
+    $('rs').textContent = s === 'error' ? 'Sıralama sunucularına ulaşılamadı, birazdan yeniden denenecek.' : !total ? 'Sıralamaya henüz kimse girmedi.' : `${total.toLocaleString('tr-TR')} oyuncu isim yazıp sıralamaya girdi.` + (total > 20 ? ' İlk 20 görünüyor.' : '') + (fast ? ` Volkanı en hızlı bitiren: ${fast.name}, ${clock(fast.best)}.` : '');
+    $('top').replaceChildren(...rows.slice(0, 20).map((r, i) => {
+      const li = document.createElement('li'), p = document.createElement('span'), w = document.createElement('span'), b = document.createElement('b'), sm = document.createElement('small'), v = document.createElement('em');
+      p.textContent = i + 1; b.textContent = r.name; b.dir = 'auto'; v.textContent = fmt(r.earned); sm.textContent = `${LAYERS[r.layer].name}, ${clock(r.play)} oynadı, son kayıt ${new Date(r.at * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short' })}`;
+      w.append(b, sm); li.append(p, w, v); return li; }));
+    setTimeout(ranks, 120000);
+  };
+  ranks();
+
   let wide = 0;
   const pull = async () => {
     // a relay can miss records, so the first look and then one a day goes back to the start; the others only cover today
