@@ -94,13 +94,13 @@ kbd{font:800 15px/1 'Baloo 2',sans-serif;background:#fff3dc;color:var(--ink);bor
 .katmanlar{padding:clamp(48px,6vw,84px) 0 clamp(80px,9vw,128px)}
 .basla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 48px;align-items:end;margin-bottom:32px}
 .basla p{color:var(--soft)}
-.inis{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:22px}
-.olcek{display:grid;gap:8px;align-content:stretch}
-.olcek label{position:relative;display:grid;align-content:center;padding:10px 16px 10px 34px;border-radius:14px;cursor:pointer;background:var(--rock);transition:background .15s}
-.olcek label::before{content:'';position:absolute;left:14px;top:12px;bottom:12px;width:6px;border-radius:3px;background:var(--r);opacity:.55}
+.inis{display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr);gap:22px}
+.olcek{display:grid;gap:6px;align-content:stretch}
+.olcek label{position:relative;display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:center;padding:6px 14px 6px 30px;border-radius:12px;cursor:pointer;background:var(--rock);transition:background .15s}
+.olcek label::before{content:'';position:absolute;left:12px;top:9px;bottom:9px;width:6px;border-radius:3px;background:var(--r);opacity:.55}
 .olcek input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;width:100%;height:100%}
-.olcek b{font-size:24px;line-height:1.05;font-weight:800;color:var(--r)}
-.olcek span{font-weight:600;line-height:1.25}
+.olcek b{font-size:20px;line-height:1.05;font-weight:800;color:var(--r);white-space:nowrap}
+.olcek span{font-weight:700;line-height:1.2}
 .olcek label:hover{background:#371739}
 .olcek label:has(:checked){background:#4a2147}.olcek label:has(:checked)::before{opacity:1}
 .olcek label:has(:focus-visible){outline:3px solid var(--teal);outline-offset:3px}
@@ -113,17 +113,13 @@ kbd{font:800 15px/1 'Baloo 2',sans-serif;background:#fff3dc;color:var(--ink);bor
 .kuyu dl{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:10px}
 .kuyu dl div{display:flex;gap:8px;align-items:baseline}
 dt{color:var(--soft)}dd{font-weight:800}
-.derin{margin-top:36px}
-.derin ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 12px}
-.derin li{padding:14px 16px;border-radius:14px;background:var(--rock);border-top:6px solid var(--r);display:grid;align-content:start}
-.derin b{font-size:24px;line-height:1.1;font-weight:800;color:color-mix(in srgb,var(--r) 80%,#fff)}
-.derin span{font-weight:700;line-height:1.25}.derin small{font-size:15px;color:var(--soft);margin-top:4px}
-.derin p{color:var(--soft)}
+/* yalnız seçili bölge açık durur; öbürlerinin resmi seçilene kadar inmez */
 @supports selector(:has(*)){
- .kuyu article{visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
- .inis:has(#k1:checked) .p1,.inis:has(#k2:checked) .p2,.inis:has(#k3:checked) .p3,.inis:has(#k4:checked) .p4,.inis:has(#k5:checked) .p5{visibility:visible;opacity:1}
+ .kuyu article{display:none;animation:belir .25s}
+ .inis:has(#k1:checked) .p1,.inis:has(#k2:checked) .p2,.inis:has(#k3:checked) .p3,.inis:has(#k4:checked) .p4,.inis:has(#k5:checked) .p5,.inis:has(#k6:checked) .p6,.inis:has(#k7:checked) .p7,.inis:has(#k8:checked) .p8,.inis:has(#k9:checked) .p9,.inis:has(#k10:checked) .p10{display:grid}
 }
 @supports not selector(:has(*)){.inis{grid-template-columns:minmax(0,1fr)}.olcek{display:none}.kuyu{gap:18px}.kuyu article{grid-area:auto}}
+@keyframes belir{from{opacity:.35}}
 
 .haber{padding:clamp(28px,4vw,56px) 0 clamp(48px,6vw,84px)}
 .haber .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px clamp(32px,6vw,88px)}
@@ -199,6 +195,11 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
  .izle .in{grid-template-columns:minmax(0,1fr)}
  .tus a{margin-left:0}
  .gorsel:not(.logo),[lang=en] .gorsel:not(.logo){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .inis{grid-template-columns:minmax(0,1fr);gap:14px}
+ .olcek{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin:0 calc(max(10vw,32px)/-2);padding:4px calc(max(10vw,32px)/2);scroll-snap-type:x proximity;scroll-padding-inline:20px}
+ .olcek label{flex:none;display:grid;grid-template-columns:auto;gap:1px;padding:9px 14px 17px;scroll-snap-align:start}.olcek b{font-size:18px}.olcek span{font-size:15px;white-space:nowrap}
+ .olcek label::before{left:14px;right:14px;width:auto;top:auto;bottom:7px;height:5px}
+ .kuyu article{aspect-ratio:auto;align-content:start;align-items:start}.kuyu img{position:static;height:auto;aspect-ratio:4/3;object-position:35% 50%;max-height:420px}.kuyu article>div{padding:14px 18px 20px;background:var(--k)}
 }
 @media(max-width:760px){
  :root{--bar:62px}
@@ -214,12 +215,6 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
  .nasil li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:start}.nasil li h3{margin:0 0 4px;font-size:20px}
  .tus{align-items:start;flex-direction:column}
  .inis{grid-template-columns:minmax(0,1fr);gap:14px}
- .olcek{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin:0 -4px;padding:4px}
- .olcek label{flex:1 0 62px;padding:10px 4px 16px;text-align:center}.olcek b{font-size:19px;white-space:nowrap}
- .olcek span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .olcek label::before{left:10px;right:10px;width:auto;top:auto;bottom:7px;height:5px}
- .kuyu article{aspect-ratio:auto;align-content:start;align-items:start}.kuyu img{position:static;height:auto;aspect-ratio:4/3;object-position:35% 50%}.kuyu article>div{padding:14px 18px 20px;background:var(--k)}
- .derin ol{grid-template-columns:minmax(0,1fr)}.derin li{grid-template-columns:76px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:0;border-left:6px solid var(--r);padding:11px 14px}.derin li small{margin:0}.derin b{font-size:20px}
  .haber .in{gap:56px}
  footer .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kunye{grid-column:1/-1}
  .genisMetin h2{font-size:26px;margin-top:42px}
@@ -230,4 +225,4 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
 }
 @media(max-width:380px){.dil{padding-inline:4px}header .btn{padding:0 14px}.marka img{height:40px}}
 @media(max-height:500px){.tam #kapat{display:inline-flex}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
