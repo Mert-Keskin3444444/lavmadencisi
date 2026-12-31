@@ -15,8 +15,8 @@ export function createLayerView(ctx, note, shade, tc) {
   // ---------- what is going on right now
   const now = el('div', 'evt', '<span></span><div class="track"><div class="fillb"></div></div>'), nT = now.querySelector('span'), nB = now.querySelector('.fillb'); tc.append(now);
   // ---------- the card
-  const card = el('div', 'intro panel'); card.setAttribute('role', 'status'); note.append(card); let left = 0;
-  const clear = () => { left = 0; cls(card, 'on', false); };
+  const card = el('div', 'intro panel'); card.setAttribute('role', 'status'); note.append(card); let left = 0; card.addEventListener('pointerdown', () => clear());
+  const clear = () => { left = 0; cls(card, 'on', false); cls(ctx.root, 'in-on', false); };
   return {
     now,
     intro(o) {
@@ -24,7 +24,7 @@ export function createLayerView(ctx, note, shade, tc) {
       card.innerHTML = `<div class="in-h"><small>${esc(t('Katman', 'Layer'))} ${o.layer + 1} · ${esc(regionOf(o.layer))}</small><b>${esc(o.name)}</b></div>`
         + (o.rules.length ? `<ul>${o.rules.map(r => `<li style="--h:${HUE[r]}"><b>${esc(RULES[r][0])}</b><span>${esc(RULES[r][1])}</span></li>`).join('')}</ul>` : '')
         + (rel ? `<p>${icon('trophy')}<span>${o.goal.done ? esc(t('Hazinesi sende: ', 'You have its relic: ') + o.goal.relic) : `${esc(o.goal.text)}: <b>${esc(o.goal.relic)}</b>`}</span></p>` : '');
-      cls(card, 'boss', boss); cls(card, 'on', true); left = 4.6 + 1.7 * o.rules.length;
+      cls(card, 'boss', boss); cls(card, 'on', true); cls(ctx.root, 'in-on', true); left = 3.6 + 1.5 * o.rules.length;
       if (!ctx.reduced) card.animate?.([{ transform: 'translateY(-14px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'ease-out' });
     },
     clear, shown: () => left > 0,

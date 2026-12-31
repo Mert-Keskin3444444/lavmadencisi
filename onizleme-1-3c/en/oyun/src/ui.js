@@ -73,7 +73,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
       if (s.settings && !!s.settings.reducedMotion !== !!reducedSet) setReduced(!!s.settings.reducedMotion);
       const cine = s.phase === 'cinematic' || (s.phase === 'title' && !title.on && !titled);
       cls(root, 'cine', cine);
-      ring.update(s, dt); hud.update(s, dt); tut.update(s); toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s);
+      ring.update(s, dt); hud.update(s, dt); tut.update(s); if (ctx.big || !view.shown()) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s);
       const lv = s.erupting ? 3 : s.anger > 0.9 ? 2 : s.anger > 0.75 ? 1 : 0;
       if (danger._l !== lv) { danger._l = lv; danger.dataset.l = lv; }
       cls(frost, 'on', s.frost > 0.15);

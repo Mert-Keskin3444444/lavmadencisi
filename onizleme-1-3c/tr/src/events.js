@@ -36,7 +36,8 @@ export function createEvents(g) {
   }
   function best(id, v) { if (goal.id === id && state.phase === 'play' && !g.auto() && v > have) { have = Math.min(goal.n, v); if (have >= goal.n) win(); } }
   function win() {
-    if (layer >= COUNT || relics.has(layer)) return;
+    if (layer >= COUNT) { if (!S.paid) { S.paid = true; pay(60, scoop.x, scoop.y, scoop.z, t('Görev tamam', 'Task done')); g.sfx('achievement', 0.8); } return; } // endless layers pay money instead of a relic
+    if (relics.has(layer)) return;
     relics.add(layer); const k = Math.floor(layer / 10); let n = 0; for (const i of relics) if (Math.floor(i / 10) === k) n++;
     g.relic(ATLAS[layer], n === 10);
   }
