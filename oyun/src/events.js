@@ -81,7 +81,7 @@ export function createEvents(g) {
   function track() { const k = Math.round((1 - clamp(boss.hp / boss.max, 0, 1)) * 12) / 12; if (k !== music) { music = k; g.track?.(true, k); } if (!raging && boss.hp > 0 && boss.hp < boss.max * 0.35) { raging = true; g.sfx('rage'); g.shake(0.6); boss.t = Math.min(boss.t, 1.4); } }
   function wake() {
     const B = bossAt(layer); boss = { def: B, hp: bossHp(), max: bossHp(), t: 3.2, n: 0, slow: 0, dead: 0, taunt: 0 };
-    Object.assign(view.boss, { on: true, id: B.id, star: B.star, look: B.look ?? -1, hp: 1, hurt: 0, act: 0, dead: 0, mode: 'rise', move: '' }); music = -1; raging = false;
+    Object.assign(view.boss, { on: true, id: B.id, star: B.star, def: B, hp: 1, hurt: 0, act: 0, dead: 0, mode: 'rise', move: '' }); music = -1; raging = false;
     g.sfx('bossIn'); g.cam?.(true); g.scene?.('bossIn', null, 2.6); g.cue?.(2.6, () => { if (view.boss.mode === 'rise') view.boss.mode = ''; }); g.cue?.(0.7, () => g.shake(1)); track(); g.banner(B.star ? t('BEKÇİ GERİ DÖNDÜ!', 'THE GUARDIAN IS BACK!') : t('BEKÇİ UYANDI!', 'THE GUARDIAN WAKES!'), B.star ? t(`${B.name}, ${B.star} yıldızlı. Yeni saldırılar öğrenmiş!`, `${B.name}, ${B.star} star${B.star > 1 ? 's' : ''}. It has learned new attacks!`) : t(`${B.name} karşında! Boşalttığın her yük onu vurur`, `${B.name} is here! Every load you unload hits it`), 'danger', 3.4);
   }
   function hurt(v, big) {
