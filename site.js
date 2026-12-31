@@ -51,6 +51,13 @@
     if (bul.value) suz(); // tarayıcı geri dönünce yazıyı hatırlar
   }
 
+  // ---------- kısa sessiz döngüler: görününce iner ve oynar, ekrandan çıkınca durur; az hareket isteyene yalnız resim ----------
+  const dongu = document.querySelectorAll('.dongu');
+  if (dongu.length && !matchMedia('(prefers-reduced-motion:reduce)').matches && !navigator.connection?.saveData) {
+    const g = new IntersectionObserver(l => { for (const { target: v, isIntersecting: i } of l) { if (i && !v.src) v.src = v.dataset.src; if (i) v.play().catch(() => {}); else v.pause(); } }, { rootMargin: '120px' });
+    for (const v of dongu) g.observe(v);
+  }
+
   if ($('sahne')) anaSayfa();
   function anaSayfa() {
   const adres = document.querySelector('link[rel=canonical]').href;
@@ -101,7 +108,7 @@
     if (cerceve || h?.saveData || /2g/.test(h?.effectiveType || '')) return;
     const { files } = await (await fetch('oyun/surum.json', { priority: 'low' })).json();
     const sira = Object.keys(files).filter(f => /\.(js|css|html|woff2)$/.test(f) && !/noble|worker/.test(f)).sort((a, b) => /three\.module/.test(b) - /three\.module/.test(a));
-    const al = async () => { for (let f; !cerceve && (f = sira.shift());) await (await fetch('oyun/' + f, { priority: 'low' })).arrayBuffer(); };
+    const al = async () => { for (let f; !cerceve && (f = sira.shift());) await (await fetch('oyun/' + f + (f === 'index.html' ? '?basla' : ''), { priority: 'low' })).arrayBuffer(); };
     await Promise.all([al(), al(), al()]);
   }
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => oyunuIndir().catch(() => {}), window.requestIdleCallback ? { timeout: 4000 } : 1500));

@@ -28,6 +28,10 @@ async function yaz(en) {
     return `<section class="kuyuda kaya" id="${t('bolge', 'region')}-${k + 1}" style="--r:${RENK[k][0]};--k:${RENK[k][1]}"><div class="in"><h2>${esc(ad)}</h2><p>${t(`Katman ${k * 10 + 1}-${k * 10 + 10}`, `Layers ${k * 10 + 1}-${k * 10 + 10}`)}</p><ol>${Array.from({ length: 10 }, (_, j) => '\n' + kart(k * 10 + j)).join('')}\n</ol></div></section>`; };
   const kisa = A.REGIONS.map((ad, k) => `<a href="#${t('bolge', 'region')}-${k + 1}" style="--r:${RENK[k][0]}"><b>${k * 10 + 1}-${k * 10 + 10}</b><span>${esc(ad)}</span></a>`).join('');
 
+  // rehberdeki olay listesi de aynı kaynaktan gelir
+  const rehber = t('rehber.html', 'en/guide.html'), liste = Object.entries(A.RULES).filter(([k]) => k !== 'boss').map(([, r]) => `<li><b>${esc(r[0])}:</b> ${esc(r[1])}.</li>`).join('');
+  fs.writeFileSync(rehber, eslesme.replace(/<!-- olaylar -->[\s\S]*?<!-- \/olaylar -->/, () => `<!-- olaylar --><ul>${liste}</ul><!-- /olaylar -->`));
+
   fs.writeFileSync(dosya, `<!DOCTYPE html>
 <html lang="${t('tr', 'en')}">
 <head>
