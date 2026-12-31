@@ -1,6 +1,6 @@
 @font-face{font-family:'Baloo 2';src:url(../fonts/baloo-2-latin-ext-wght-normal.woff2) format('woff2');font-weight:400 800;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+20A0-20AB,U+20AD-20C0}
 @font-face{font-family:'Baloo 2';src:url(../fonts/baloo-2-latin-wght-normal.woff2) format('woff2');font-weight:400 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2212}
-:root{color-scheme:dark;--bg:#1a0a1e;--deep:#12060f;--rock:#260f2b;--line:#4a2342;--bone:#ffe9cf;--soft:#f1cfc0;--gold:#ffc83a;--lava:#ff7a1f;--teal:#53e6c8;--ink:#2a0f14;--bar:68px}
+:root{color-scheme:dark;--bg:#1a0a1e;--deep:#12060f;--rock:#2e1335;--line:#4a2342;--bone:#ffe9cf;--soft:#f1cfc0;--gold:#ffc83a;--lava:#ff7a1f;--teal:#53e6c8;--ink:#2a0f14;--bar:68px}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar) + 20px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--bone);font:500 17px/1.55 'Baloo 2','Trebuchet MS',sans-serif;overflow-x:clip}
@@ -68,7 +68,7 @@ h1{width:100%}#sahne h1 img{width:100%;margin-left:-3%}
 
 /* oyundaki kaya kenarı: bir bölüm ötekinin üstüne kırık bir hatla oturur */
 .kaya{position:relative;background:var(--rock)}
-.kaya::before{content:'';position:absolute;inset:-34px 0 auto;height:35px;background:inherit;clip-path:polygon(0 60%,4% 28%,9% 52%,15% 12%,21% 44%,28% 30%,33% 66%,40% 22%,47% 48%,52% 8%,58% 38%,65% 26%,71% 58%,77% 18%,84% 46%,90% 24%,95% 50%,100% 20%,100% 100%,0 100%)}
+.kaya::before{content:'';position:absolute;inset:-49px 0 auto;height:50px;background:inherit;clip-path:polygon(0 60%,4% 28%,9% 52%,15% 12%,21% 44%,28% 30%,33% 66%,40% 22%,47% 48%,52% 8%,58% 38%,65% 26%,71% 58%,77% 18%,84% 46%,90% 24%,95% 50%,100% 20%,100% 100%,0 100%)}
 
 .izle{padding:clamp(40px,5vw,72px) 0 clamp(80px,9vw,128px)}
 .izle .in{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
@@ -79,7 +79,7 @@ video{width:100%;aspect-ratio:16/9;background:#000;border:4px solid var(--deep);
 .buyut:hover img{filter:brightness(1.12)}
 .izle .buyut{margin-top:22px}.izle .buyut span{display:block;margin-top:8px}
 
-.nasil{padding:clamp(28px,4vw,56px) 0 clamp(48px,6vw,84px)}
+.nasil{padding:clamp(24px,3vw,40px) 0 clamp(48px,6vw,84px)}
 .nasil ol{margin-top:32px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.2vw,32px);counter-reset:a}
 .nasil li{counter-increment:a;position:relative}
 .nasil li img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;border:4px solid var(--deep)}
@@ -120,7 +120,7 @@ dt{color:var(--soft)}dd{font-weight:800}
 @supports not selector(:has(*)){.inis{grid-template-columns:minmax(0,1fr)}.olcek{display:none}.kuyu{gap:18px}.kuyu article{grid-area:auto}}
 
 .haber{padding:clamp(28px,4vw,56px) 0 clamp(48px,6vw,84px)}
-.haber .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px clamp(32px,6vw,88px)}
+.haber .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px clamp(32px,6vw,88px)}
 .haber article{margin-top:24px;padding-left:24px;border-left:6px solid var(--lava)}
 .haber article+article{border-color:var(--line)}
 .haber time{color:var(--soft);font-weight:600}
