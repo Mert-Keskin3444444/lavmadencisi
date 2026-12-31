@@ -176,7 +176,8 @@ export function createPanels(ctx, modals) {
     let big, name, line, zn, list, key = '';
     const upd = (s) => {
       const v = s.earned || 0, z = zeros(v), k = fmt(v) + '/' + s.road; if (k === key || !big) return; key = k;
-      txt(big, digits(v)); txt(name, longName(v)); txt(zn, `${z} / 100`); bar(line, Math.min(1, z / 100));
+      txt(big, digits(v).replace(/[.,]/g, '$&\u200b')); // may break only after a separator
+      txt(name, longName(v)); txt(zn, `${z} / 100`); bar(line, Math.min(1, z / 100));
       const next = ROAD[s.road]; if (list._r === s.road) return; list._r = s.road;
       list.innerHTML = ROAD.map((r, i) => `<li class="${i < s.road ? 'done' : r === next ? 'next' : ''}"><b>${r}</b><span>${esc(zeroName(r))}</span></li>`).join('');
     };

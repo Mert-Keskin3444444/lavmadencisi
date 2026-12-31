@@ -373,4 +373,4 @@ canvas { display: block; }
 .lm .rk-land { flex: 1 1 100%; width: 100%; appearance: auto; } .rk-land option { background: #26102a; color: #fff1e0; }
 .rk-w.has-c { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .5em; align-items: center; } .rk-c { grid-row: 1 / span 2; padding: .2em .4em .12em; border-radius: .45em; background: #14060f; color: #ffe6d2; font-weight: 800; font-size: .82em; } .rk .googol .rk-v { color: #ff86bd; }
 .lm .rk-fl { margin: -.3em 0; }
-@media (max-width: 700px), (max-height: 480px) and (min-width: 560px) { .m-z { top: auto; bottom: 100%; right: -.5em; margin-bottom: -.75em; font-size: .8em; } .lm .money.z { padding-top: .72em; padding-bottom: .22em; } }
+@media (max-width: 700px), (max-height: 480px) and (min-width: 560px) { .rd li { gap: .3em; padding-inline: .55em .3em; } .rd span { font-size: .82em; } .m-z { top: auto; bottom: 100%; right: -.5em; margin-bottom: -.75em; font-size: .8em; } .lm .money.z { padding-top: .72em; padding-bottom: .22em; } }
