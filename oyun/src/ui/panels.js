@@ -1,6 +1,7 @@
-import { TREE, MUTATORS, layerAt } from '../config.js';
+import { MUTATORS, layerAt } from '../config.js';
 import { el, txt, cls, bar, esc } from './dom.js';
 import { icon } from './icons.js';
+import { openTree } from './tree.js';
 import { fmt, clock } from './format.js';
 import { decodeSave } from '../save.js';
 import { ROAD, digits, longName, zeroName, zeros } from '../numbers.js';
@@ -184,36 +185,7 @@ export function createPanels(ctx, modals, open) {
     } });
   }
 
-  function tree() {
-    const nodes = {}; let ess, gain, pb;
-    modals.open({ id: 'tree', title: 'Magma Özü Ağacı', ic: 'essence', cls: 'wide treem', build(b) {
-      const h = el('div', 'tr-h', `<div class="tr-e">${icon('essence')}<b></b><span>Magma Özü</span></div>`); ess = h.querySelector('b');
-      const p = el('div', 'tr-p'); gain = el('span', 'tr-g'); pb = btn('Volkanı patlat', 'go', () => prestige()); p.append(gain, pb); h.append(p);
-      const t = el('div', 'tree-g');
-      TREE.forEach((d, i) => {
-        const pips = d.max > 100 ? '<span class="pips none"></span>' : d.max <= 8 ? `<span class="pips">${'<i></i>'.repeat(d.max)}</span>` : '<span class="pips bar"><u class="fillb"></u></span>';
-        const n = el('button', 'node', `<span class="nd-ic">${icon(d.id)}</span><b class="nd-n">${esc(d.name)}</b><small>${esc(d.desc).replace(/[+-]%?\d+/g, '<span class="nb">$&</span>')}</small>${pips}<span class="nd-f"><span class="nd-l"></span><span class="nd-c">${icon('essence')}<b></b></span></span>`);
-        n.style.setProperty('--i', i);
-        n.addEventListener('click', () => { const st = getState().tree?.[d.id]; if (st?.can) { actions.buyTree?.(d.id); if (!ctx.reduced) n.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 220 }); } else { actions.buyTree?.(d.id); if (!ctx.reduced) n.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 180 }); } });
-        nodes[d.id] = { n, d, l: n.querySelector('.nd-l'), c: n.querySelector('.nd-c b'), p: [...n.querySelectorAll('.pips i')], u: n.querySelector('.pips u') };
-        t.append(n);
-      });
-      b.append(h, el('p', 'note', 'Bu güçler hep senin, volkan patlasa da gitmez.'), t);
-      upd(getState());
-    }, update: upd });
-    function upd(s) {
-      txt(ess, fmt(s.essence || 0));
-      txt(gain, s.canPrestige ? `Şimdi patlatırsan +${fmt(s.essenceGain || 0)}` : 'Patlatmak için Katman 3’e ulaş');
-      if (pb._on !== !!s.canPrestige) { pb._on = !!s.canPrestige; pb.disabled = !s.canPrestige; }
-      for (const id in nodes) {
-        const o = nodes[id], st = s.tree?.[id]; if (!st) continue;
-        const max = st.level >= (st.max ?? o.d.max);
-        txt(o.l, max ? 'En üst' : o.d.max > 100 ? `Sv. ${st.level}` : `${st.level} / ${st.max ?? o.d.max}`); txt(o.c, max ? 'Tamam' : fmt(st.cost));
-        o.p.forEach((p, i) => cls(p, 'on', i < st.level)); if (o.u) bar(o.u, st.level / o.d.max);
-        cls(o.n, 'can', st.can); cls(o.n, 'max', max); cls(o.n, 'own', st.level > 0);
-      }
-    }
-  }
+  function tree() { openTree(ctx, modals, prestige); }
 
   function prestige() {
     const s = getState();
