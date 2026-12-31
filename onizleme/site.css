@@ -167,8 +167,9 @@ footer nav a:hover{color:var(--gold)}
 .genisMetin button{margin-top:12px}
 .ikiKol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(32px,6vw,80px)}
 .bilgi div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:10px 0;border-bottom:2px solid var(--line)}
-.bilgi dd{font-weight:600;overflow-wrap:anywhere}
-.gorsel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:26px 22px}
+.bilgi dd{font-weight:600}.bilgi a{word-break:break-all}
+.gorsel{display:grid;gap:26px 22px}
+.gorsel:not(.logo){grid-template-columns:repeat(4,minmax(0,1fr))}[lang=en] .gorsel:not(.logo){grid-template-columns:repeat(3,minmax(0,1fr))}
 .gorsel .buyut img{aspect-ratio:16/9;object-fit:cover}
 .gorsel li>div{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-top:8px}
 .gorsel span{font-weight:700;line-height:1.3}.gorsel small{display:block;font-weight:500;font-size:15px;color:var(--soft)}
@@ -190,6 +191,7 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
  .nasil ol{grid-template-columns:repeat(2,minmax(0,1fr))}
  .izle .in{grid-template-columns:minmax(0,1fr)}
  .tus a{margin-left:0}
+ .gorsel:not(.logo),[lang=en] .gorsel:not(.logo){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
  :root{--bar:62px}
@@ -213,7 +215,9 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
  .haber .in{gap:56px}
  footer .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kunye{grid-column:1/-1}
  .genisMetin h2{font-size:26px;margin-top:42px}
- .logo{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gorsel:not(.logo),[lang=en] .gorsel:not(.logo){grid-template-columns:minmax(0,1fr)}.logo{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kaya::before{top:-33px;height:34px}
+ .nasil li::before{width:36px;height:36px;font-size:20px;border-width:3px;border-radius:11px;top:-9px}
  .tam #kapat{display:inline-flex}
 }
 @media(max-width:380px){.dil{padding-inline:4px}header .btn{padding:0 14px}.marka img{height:40px}}
