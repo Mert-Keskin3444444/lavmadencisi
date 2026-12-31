@@ -3,6 +3,7 @@
 import { EN } from './atlas.js';
 import { DRAWN, formOf, stageAt, nextOf, stepsOf, tellOf, lookOf, ranksOf } from './evrim.js';
 import { lg, fmtLg } from './numbers.js';
+import { starOf } from './config.js';
 
 const t = (tr, en) => (EN ? en : tr), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -178,9 +179,9 @@ export function createPower(g) {
   function tap(sx, sy, touch) {
     const b = state.bird; if (!b || !bird || bird.out > 0 || Math.hypot(sx - b.x, sy - b.y) > b.r * (touch ? 1.35 : 1.15)) return false;
     bird.hits++; mark.hits = bird.hits; B.hurt = 1; const P = W.phoenix?.pos || B, last = bird.hits >= mark.need;
-    audio.sfx('phoenixHit', { pitch: 1 + 0.18 * bird.hits }); fx.feathers?.(P.x, P.y, P.z, last ? 34 : 14); W.cam?.punch?.(last ? 0.9 : 0.4); g.shake(last ? 0.5 : 0.15);
+    audio.sfx('phoenixHit', { pitch: 1 + 0.18 * bird.hits }); fx.feathers?.(P.x, P.y, P.z, last ? 34 : 14, W.phoenix?.look); W.cam?.punch?.(last ? 0.9 : 0.4); g.shake(last ? 0.5 : 0.15);
     if (!last) { g.bonus(BIRD.tap, P.x, P.y, P.z, g.D.lgBird); return true; }
-    bird.out = 0.001; L.birds++; state.bird = null; audio.sfx('treasure'); audio.sfx('ignite'); fx.nova?.(P.x, P.y - 1, P.z, '#ffb030', 0.6); W.flash?.('#ffcf70', 0.4); slow(0.3, 0.3); W.miner.cheer();
+    bird.out = 0.001; L.birds++; state.bird = null; audio.sfx('treasure'); audio.sfx('ignite'); fx.nova?.(P.x, P.y - 1, P.z, W.phoenix?.look?.tint || '#ffb030', 0.6); W.flash?.(W.phoenix?.look?.tint || '#ffcf70', 0.4); slow(0.3, 0.3); W.miner.cheer();
     g.bonus(BIRD.sec, P.x, P.y, P.z, g.D.lgBird); g.boost('fire'); audio.setFever?.(0.6); W.fever?.(0.5); charge(0.2);
     g.UI().banner(t('ANKA ATEŞİ!', 'PHOENIX FIRE!'), t('20 saniye boyunca her şey 3 kat para eder', 'Everything pays triple for 20 seconds'), 'win', 2.8); g.save();
     return true;
@@ -197,9 +198,9 @@ export function createPower(g) {
   }
   function draw(dt) {
     ok += ((u.on ? 1 : 0) - ok) * Math.min(1, dt * (u.on ? 5 : 9)); if (!u.on && ok < 0.01) ok = 0;
-    T.on = ok > 0; T.x = scoop.x; T.z = scoop.z; T.y = g.ground(scoop.x, scoop.z); T.top = scoop.y - 0.9; T.k = ok; T.color = g.color(); fx.tornado?.set?.(T); W.crane.spin?.(ok); g.loop('tornado', ok);
+    T.on = ok > 0; T.x = scoop.x; T.z = scoop.z; T.y = g.ground(scoop.x, scoop.z); T.top = scoop.y - 0.9; T.k = ok; T.color = g.color(); T.star = starOf(g.up.storm); T.calm = state.settings.reducedMotion; fx.tornado?.set?.(T); W.crane.spin?.(ok); g.loop('tornado', ok);
     const c = state.phase === 'play' && state.combo > 2 ? clamp((state.combo - 2) / Math.max(1, state.comboMax - 2), 0, 1) : 0; A.x = scoop.x; A.y = scoop.y + 0.5; A.z = scoop.z; A.r = 1.8 * g.D.scale; A.k = Math.max(c, ok * 0.6); fx.aura?.set?.(A);
-    W.phoenix?.set?.(B);
+    B.n = Math.floor(L.birds / 10); B.calm = state.settings.reducedMotion; W.phoenix?.set?.(B);
     if (bird && bird.out <= 0 && B.k > 0.5) { const P = W.phoenix?.pos || B, s = g.project(P.x, P.y, P.z); if (s) { mark.x = s.x; mark.y = s.y; const q = g.project(P.x + 2.3, P.y, P.z); E.x = q ? q.x : s.x; mark.r = clamp(Math.abs(E.x - mark.x), 46, 150); state.bird = mark; } } else state.bird = null;
     if (++late % 6 === 0) { const N = nextOf(state.form, state.rank); W.crane.prepare?.(N.n, N.rank); W.robots.prepare?.(Math.min(5, robotLook + 1)); W.refinery.prepare?.(Math.min(4, plantLook + 1)); }
   }
