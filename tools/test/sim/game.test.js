@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, TUNE, fmt } from '../../../oyun/src/game.js';
-import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX, STAR, layerAt, lgPrice, lgSum, levelsFor, lgMass, pace, leap, PACE } from '../../../oyun/src/config.js';
+import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX, STAR, layerAt, lgPrice, lgSum, levelsFor, lgMass, pace, leap, PACE, NOVA, novaNeed, novaDust, novaQuick } from '../../../oyun/src/config.js';
 import { nodeOf, ringIds, treeFx } from '../../../oyun/src/magma.js';
 import { unit } from '../../../oyun/src/numbers.js';
 import { sanitize, blankSave, SAVE_KEY } from '../../../oyun/src/save.js';
@@ -268,4 +268,12 @@ test('prices follow the unit of the purse', () => {
   const g = make({ save: { layer: 55, bestLayer: 60, vent: 60, runs: 5, seen: true, form: 9, tut: 99, up: { scoop: 1017, crane: 680, armor: 805, robots: 248, belt: 845, refinery: 849, storm: 391, vein: 383, focus: 340, luck: 305 }, money: 1e300, runEarned: 1e300, won: true } });
   g.run(1); assert.ok(unit.U > 0); for (const u of UPGRADES) { const s = g.S.upgrades[u.id]; near(Math.log10(s.cost) + unit.U, s.lgCost, 0.01, u.id); assert.ok(s.can, u.id); }
   assert.ok(g.game.actions.buy('scoop', 'max') > 10); assert.equal(STAR, 25); finite(g.S);
+});
+
+test('a Süpernova is always further on, pays for ever, and the way back stays short', () => {
+  let ever = 0; for (let n = 0; n < 200; n++) { const need = novaNeed(n, ever); assert.ok(need > ever && need >= 50, `${n}`); ever = need + (n % 3) * 40; }
+  for (const best of [50, 700, 9000, 2e5]) { let i = 0, sec = 0, steps = 0; while (i < best) { const s = pace(-50, i, i, i, best, 5); assert.ok(s >= 12 && s <= 300); sec += s + 5; i += leap(-50, i, i, best); steps++; } assert.equal(i, best); assert.ok(steps <= NOVA.steps && sec < 3600, `${best}: ${sec / 60} min`); }
+  for (const n of [0, 1, 10, 1000, 1e6]) { const s = pace(0, 500, 500, 480, 480, n, 0.7); assert.ok(s > 0.2 && s <= PACE.par * PACE.high); assert.ok(novaQuick(n + 1) < novaQuick(n)); }
+  // stardust feeds on the digits of a universe and lengthens the next one: together with the road it has to stay far below one digit for a digit
+  assert.ok((novaDust(1000) - novaDust(0)) / 1000 * 6 < 0.2); assert.equal(novaDust(-5), 0);
 });

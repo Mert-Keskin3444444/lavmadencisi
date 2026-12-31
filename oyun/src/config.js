@@ -42,14 +42,22 @@ export const lgMass = i => { if (i <= HEART) return Math.log10(LAYERS[i].mass); 
 // Power helps or hurts within bounds, so the rhythm (3 to 15 minutes a layer, then an eruption pays again) is the same at layer 20 and at layer 20,000. Layers seen before pass quickly, several at once when the record is far.
 export const PACE = { par: 480, back: 75, floor: 0.2, backFloor: 12, ease: 0.15, low: 0.55, high: 2.2, from: 9, press: 0.115, half: 10, help: 0.55, unit: 2 };
 export const pressure = (i, vent) => Math.max(0, i - Math.max(vent, PACE.from));
-export function pace(need, i, best, vent = 0) {
+// Süpernova, the second rebirth: a new universe. `n` universes left behind, `ever` the deepest layer of all of them.
+// It opens at layer 50, later 50 further each time and always past the old record. What it leaves for ever: stardust, a multiplier on all income (log10, a fiftieth of the digits earned in that universe),
+// and quicker new layers. The way down to the old record goes in about a hundred steps, however deep it was.
+export const NOVA = { first: 50, step: 50, past: 25, dust: 0.02, quick: 0.22, echo: 60, steps: 100 };
+export const novaNeed = (n, ever = 0) => (n < 1 ? NOVA.first : Math.max(NOVA.first + NOVA.step * n, ever + NOVA.past)); // layer counted from 1
+export const novaDust = lgEarned => NOVA.dust * Math.max(0, lgEarned);
+export const novaQuick = n => 1 / (1 + NOVA.quick * Math.sqrt(n));
+export function pace(need, i, best, vent = 0, ever = 0, n = 0, law = 1) { // law: how much longer the laws of this universe make a new layer
   const P = PACE, wait = Math.min(P.par, 30 + 90 * Math.max(0, i - 3)), y = need - lg10(P.par); let full;
+  if (i >= best && i < ever) { const h = Math.log1p(Math.abs(y) / P.unit) * P.help; return NOVA.echo * Math.exp(y < 0 ? -Math.min(1.4, h) : Math.min(1.4, h)); } // ground remembered from the last universe
   if (i < P.from) full = need > lg10(wait) ? (y <= 0 || i < 6 ? Math.min(10 ** need, 4 * P.par) : P.par * (1 + 0.7 * (1 - 10 ** (-y / 2)))) : wait * Math.max(P.floor, 1 / (1 + P.ease * (lg10(wait) - need)));
-  else { const h = Math.log1p(Math.abs(y) / P.unit) * P.help, help = y < 0 ? -Math.min(1.4, h) : Math.min(0.5, h), z = (pressure(i, vent) - P.half) * P.press + help; full = P.par * (P.low + (P.high - P.low) / (1 + Math.exp(-z))); }
+  else { const h = Math.log1p(Math.abs(y) / P.unit) * P.help, help = y < 0 ? -Math.min(1.4, h) : Math.min(0.5, h), z = (pressure(i, vent) - P.half) * P.press + help; full = P.par * novaQuick(n) * law * (P.low + (P.high - P.low) / (1 + Math.exp(-z))); }
   if (i >= best) return full; const far = best - i, at = P.backFloor + (P.back - P.backFloor) / (1 + far / 25), d = lg10(at) - need;
   return d > 0 ? Math.max(P.backFloor, at / (1 + P.ease * d)) : Math.min(full, at * (1 + 9 / (1 + (far / 12) ** 2)), 10 ** need); // near the record a weak crew still has the whole mound to live on
 }
-export const leap = (need, i, best) => Math.max(1, Math.ceil((best - i - 20) / 12), Math.min(Math.ceil((best - i) / 10), Math.floor((lg10(PACE.back) - need) / 1.6)));
+export const leap = (need, i, best, ever = 0) => (i >= best ? Math.max(1, Math.min(ever - i, Math.ceil(ever / NOVA.steps))) : Math.max(1, Math.ceil((best - i - 20) / 12), Math.min(Math.ceil((best - i) / 10), Math.floor((lg10(PACE.back) - need) / 1.6))));
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
 function deepNumbers(i) {
   const n = i - HEART, H = LAYERS[HEART], F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1), c = n - f, armor = H.armor + DEEP.armor * c + F.armor * f;
