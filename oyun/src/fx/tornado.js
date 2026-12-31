@@ -6,7 +6,7 @@ import { GLSL_LIB, GLSL_NOISE, GLSL_RAMP, GLSL_SHADE, FRAG_OUT, FRAG_BLEND, soli
 import { gemGeometry, GLOW } from './particles.js';
 
 const TAU = Math.PI * 2;
-const COUNT = { low: [80, 12, 16], medium: [160, 24, 30], high: [280, 44, 48], ultra: [420, 64, 64] }; // ore grains, coins, streaks + bolts
+const COUNT = { low: [80, 12, 16], medium: [160, 24, 30], high: [210, 36, 44], ultra: [320, 50, 56] }; // ore grains, coins, streaks + bolts
 
 const AXIS = GLSL_LIB + /* glsl */`
 uniform vec4 uB,uM,uT;uniform float uS,uFace;
@@ -54,7 +54,7 @@ void main(){
     r*=L<.5?1.2:L<1.5?1.:L<3.5?.72:.4;
     if(L<1.5)c.y+=max(0.,v-1.)*(.9*sin(a*2.-uS*4.)+.7*sin(a*5.-uS*7.)+.5)*uM.z;
   }
-  r*=mix(.2,1.,smoothstep(0.,.8,k));
+  r*=mix(mix(.2,.86,L>1.5&&L<2.5?0.:smoothstep(.7,.98,v)),1.,smoothstep(0.,.8,k));
   vec3 w=c+vec3(cos(a)*r,0.,sin(a)*r);
   vQ=vec3(a/TAU,v,position.x);vL=L;vF=front;
   gl_Position=biased(viewMatrix*vec4(w,1.),L>1.5&&L<2.5?1.3:.0);
@@ -83,7 +83,7 @@ void main(){
       float d=(1.-x)*smoothstep(0.,.05,x)+(n.b-.5)*.75+(m.a-.5)*.5;
       float cut=.08+(vF>.5?.95:.7)*smoothstep(1.02,vF>.5?1.45:1.62,v);
       alpha=smoothstep(cut,cut+.05,d);
-      h=.0+(d-.08)*.72+.26*smoothstep(.85,.05,v)+.22*smoothstep(.13,.02,x)-(.42-.2*v)*smoothstep(.36,.0,edge);
+      h=.0+(d-.08)*.72+.1*smoothstep(.85,.05,v)+.22*smoothstep(.13,.02,x)-(.42-.2*v)*smoothstep(.36,.0,edge);
       col=fireRamp(h);
       float o=(id<.5?1.:0.)*smoothstep(.12,.34,h);
       col=mix(col,uT0*(.2+h*h*3.6)+vec3(.9,.7,.4)*smoothstep(.72,1.05,h),o);
@@ -91,10 +91,10 @@ void main(){
     }else if(vL<3.5){
       float x=fract(S*4.-uS*.7+w*1.3),d=(1.-x)*smoothstep(0.,.08,x)*.8+n.b*.45+(m.a-.5)*.5;
       float cut=.3+.75*smoothstep(.75,1.14,v);
-      alpha=smoothstep(cut,cut+.06,d);h=.38+(d-cut)*.62+.24*smoothstep(.8,.1,v);col=fireRamp(h);add=.05;
+      alpha=smoothstep(cut,cut+.06,d);h=.38+(d-cut)*.62+.1*smoothstep(.8,.1,v);col=fireRamp(h);add=.05;
     }else{
       float d=n.b*.7+m.a*.5,cut=.12+.85*smoothstep(.5,1.02,v);
-      alpha=smoothstep(cut,cut+.12,d)*smoothstep(0.,.3,edge);col=mix(vec3(1.9,.7,.08),vec3(3.1,2.5,1.3),smoothstep(cut+.1,cut+.6,d)*edge);add=.15;
+      alpha=smoothstep(cut,cut+.12,d)*smoothstep(0.,.3,edge);col=mix(vec3(1.9,.7,.08),vec3(2.3,1.6,.6),smoothstep(cut+.1,cut+.6,d)*edge);add=.15;
     }
     alpha*=ends;
   }
@@ -107,7 +107,7 @@ const PATH = AXIS + /* glsl */`
 vec3 tPath(float a0,float turns,float wide,float f,out float v){
   float g=smoothstep(0.,.26,f);
   v=max(0.,(f-.13)/.87);v=pow(v,.86)*1.32;
-  float r=mix(uM.z*(2.1+1.6*wide),tRad(v)*(1.08+.55*wide)+.15,g);
+  float r=mix(uM.z*(2.1+1.6*wide),tRad(v)*(1.12+.5*wide)+.12+.55*uM.z*wide*(1.-min(v,1.)),g);
   float a=a0+TAU*(tTurn(v)*turns+f*1.1);
   vec3 c=tAxis(v);c.y+=(1.-g)*(-.5+1.1*sin(3.14159*min(f/.26,1.))*(1.-wide*.5));
   return c+vec3(cos(a)*r,0.,sin(a)*r);}
@@ -184,7 +184,7 @@ void main(){
   vec2 d=k>.95?a.xy-b.xy:b.xy-a.xy;float l=length(d);d=l>1e-5?d/l:vec2(0.,1.);
   float wd=g1.y;vec3 c;
   if(g1.x>1.5){float n=floor(uS*13.+g1.z*5.);al=step(.45,h11(n*2.3+g1.z*13.))*(1.-.6*fract(uS*13.+g1.z*5.));wd*=1.5*(1.-.75*k);c=vec3(1.5,1.35,3.2);}
-  else{al=smoothstep(.0,.1,f)*(1.-smoothstep(.8,1.,f))*(1.-k);wd*=g1.x>.5?1.-k:sin(3.14159*pow(k+.02,.6));c=g1.x>.5?vec3(2.6,1.15,.25):g1.z<.35?uT0*2.4+.2:vec3(2.4,1.15,.22);}
+  else{al=smoothstep(.0,.1,f)*(1.-smoothstep(.8,1.,f))*(1.-k);wd*=g1.x>.5?1.-k:sin(3.14159*pow(k+.02,.6));c=g1.x>.5?vec3(2.6,1.15,.25):g1.z<.35?uT0*2.4+.2:vec3(2.1,.85,.12);}
   al*=smoothstep(.15,.8,uB.w)*(g1.x>1.5?1.:.08+.92*smoothstep(.2,.75,v));
   a.xy+=vec2(-d.y,d.x)*position.x*wd;vC=vec4(c,al);vQ=vec2(position.x,k);vK=g1.x;
   gl_Position=biased(vec4(a,1.),g1.x>1.5?.5:.12);
@@ -220,9 +220,9 @@ void main(){
   vec3 f=fireRamp(.3+(d-cut)*1.25+.35*smoothstep(1.4,.2,r));
   float dark=smoothstep(1.,.25,length(vQ)/uGR)*k*.66;
   float glow=pow(max(0.,1.-length(vQ)/uGR),2.)*k*(.9+.1*sin(uS*17.)*sin(uS*11.3));
-  vec3 lit=vec3(1.35,.36,.05)+uCol*.12;
+  vec3 lit=vec3(1.3,.3,.03)+uCol*.08;
   float alpha=max(fire*.96,dark);
-  vec3 col=mix(vec3(.06,.012,.015),f,fire)*alpha+lit*glow*(1.-fire*.8)*.8;
+  vec3 col=mix(vec3(.06,.012,.015),f,fire)*alpha+lit*glow*(1.-fire*.8)*.5;
   if(alpha+glow<.004)discard;
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
@@ -244,14 +244,15 @@ const HALO_FS = /* glsl */`
 uniform vec4 uB;uniform float uS;uniform vec3 uCol;varying vec2 vQ;varying float vI;
 void main(){
   float r=length(vQ),g=max(0.,1.-r),fl=.92+.08*sin(uS*19.)*sin(uS*13.1),alpha,add;vec3 col;
-  if(vI<.5){float dk=smoothstep(1.,.3,r)*.74*uB.w,gl=g*g*uB.w*fl;col=vec3(.045,.01,.03)*dk+(vec3(.95,.22,.03)+uCol*.08)*gl*.8;alpha=dk;}
-  else{float gl=g*g*uB.w*fl;col=vec3(1.3,.32,.03)*gl*.13;alpha=0.;}
+  if(vI<.5){float dk=smoothstep(1.,.3,r)*.74*uB.w,gl=g*g*uB.w*fl;col=vec3(.045,.01,.03)*dk+(vec3(.95,.2,.02)+uCol*.05)*gl*.42;alpha=dk;}
+  else{float gl=g*g*uB.w*fl;col=vec3(1.3,.32,.03)*gl*.05;alpha=0.;}
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   gl_FragColor.a=alpha;
 }`;
 
+const pull = (p, v, t, w, c, dt) => v + ((t - p) * w - v * c) * dt; // damped spring, returns the new speed
 export class Tornado {
   constructor(u, fx) {
     this.fx = fx;
@@ -279,7 +280,7 @@ export class Tornado {
     const k = o.k != null ? clamp01(o.k) : o.on ? 1 : 0;
     if (o.x != null && Number.isFinite(o.x + o.z)) { this.x = o.x; this.z = o.z; if (o.y != null) this.y = o.y; if (o.top != null) this.top = o.top; }
     if (o.color && o.color !== this.c) { this.c = o.color; const c = col(o.color); this.tint(c); }
-    if (k > 0 && !this.live) { this.live = true; this.bx = this.mx = this.x; this.bz = this.mz = this.z; this.vx = this.vz = this.wx = this.wz = 0; this.by = this.y; this.acc = 0; }
+    if (k > 0 && !this.live) { this.live = true; this.bx = this.mx = this.x; this.bz = this.mz = this.z; this.vx = this.vz = this.wx = this.wz = 0; this.by = this.y; this.acc = 0; this.uni.uS.value = rnd(0, 40); }
     this.k = k; if (k <= 0) this.live = false;
   }
   // uT0: the ore colour with its saturation pushed, so that pale ores do not wash the fire out
@@ -295,9 +296,8 @@ export class Tornado {
     if (!vis) return;
     dt = Math.min(dt, 0.05);
     // foot and belly hang on springs, so the funnel leans back when it is dragged and whips when it stops
-    const s = (p, v, t, w, c) => v + ((t - p) * w - v * c) * dt;
-    this.wx = s(this.mx, this.wx, this.x, 130, 15); this.wz = s(this.mz, this.wz, this.z, 130, 15); this.mx += this.wx * dt; this.mz += this.wz * dt;
-    this.vx = s(this.bx, this.vx, this.x, 36, 7); this.vz = s(this.bz, this.vz, this.z, 36, 7); this.bx += this.vx * dt; this.bz += this.vz * dt;
+    this.wx = pull(this.mx, this.wx, this.x, 130, 15, dt); this.wz = pull(this.mz, this.wz, this.z, 130, 15, dt); this.mx += this.wx * dt; this.mz += this.wz * dt;
+    this.vx = pull(this.bx, this.vx, this.x, 28, 6.4, dt); this.vz = pull(this.bz, this.vz, this.z, 28, 6.4, dt); this.bx += this.vx * dt; this.bz += this.vz * dt;
     const dx = this.bx - this.x, dz = this.bz - this.z, d = Math.hypot(dx, dz); if (d > 3) { this.bx = this.x + dx / d * 3; this.bz = this.z + dz / d * 3; }
     const e = camera.matrixWorld.elements, ax = e[12] - this.bx, az = e[14] - this.bz, al = 1.9 / Math.hypot(ax, az, 0.01), g0 = ground(this.bx, this.bz), gy = this.y + Math.max(g0, g0 + (ground(this.bx + ax * al, this.bz + az * al) - g0) * 0.75) - ground(this.x, this.z); this.by += (gy - this.by) * Math.min(1, dt * 9);
     const H = Math.max(2.2, this.top - this.by), w = 1.04 + 0.24 * clamp01((H - 3) / 4.5);

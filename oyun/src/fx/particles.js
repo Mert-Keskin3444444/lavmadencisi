@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { InstPool, GLSL_LIB, GLSL_NOISE, GLSL_RAMP, GLSL_LAVA, GLSL_SHADE, FRAG_OUT, FRAG_BLEND, solidMat, blendMat, flat, lumpy } from './common.js';
 
-const NAMES = ['a0', 'a1', 'a2', 'a3', 'a4'];
+export const NAMES = ['a0', 'a1', 'a2', 'a3', 'a4'];
 /* a0 pos,t0 | a1 vel,life | a2 rgb,w | a3 size,sizeEnd,gravity,drag | a4 seed,floor,bounce,kind */
-const MOTION = GLSL_LIB + /* glsl */`
+export const MOTION = GLSL_LIB + /* glsl */`
 attribute vec4 a0,a1,a2,a3,a4;
 vec3 fxPos(float t){
   float k=max(a3.w,.05),f=(1.-exp(-k*t))/k;
@@ -20,7 +20,7 @@ vec3 fxPos(float t){
   return p;}
 `;
 
-class Pool extends InstPool {
+export class Pool extends InstPool {
   constructor(geo, mat, max, order) { super(geo, mat, max, NAMES, order); }
   add(x, y, z, t0, vx, vy, vz, life, r, g, b, w, size, size1, grav, drag, seed, floor, bounce, kind, soft) {
     const o = this.slot(t0 + life, soft);
