@@ -23,7 +23,8 @@ export function createHud(ctx, parent, open, juice) {
   const ess = el('button', 'chip ess', `${icon('essence')}<span class="c-l">Magma Özü</span><b></b>`);
   const essB = ess.querySelector('b');
   const mut = el('button', 'chip mut'); mut.append(el('span', 'mu-ic'), el('span', 'c-l'));
-  chips.append(ess, mut);
+  const nov = el('button', 'chip nov', `${icon('nova')}<span class="c-l">Süpernova</span>`); nov.setAttribute('aria-label', 'Süpernova hazır'); nov.addEventListener('click', () => { ctx.click(); open.nova(); });
+  chips.append(ess, mut, nov);
   const combo = el('div', 'combo', '<canvas></canvas><div class="cb-l">KOMBO</div><div class="cb-n"></div><div class="cb-m"></div><div class="track"><div class="fillb"></div></div>');
   const cbN = combo.querySelector('.cb-n'), cbM = combo.querySelector('.cb-m'), cbB = combo.querySelector('.fillb');
   tl.append(money, chips, combo);
@@ -153,7 +154,7 @@ export function createHud(ctx, parent, open, juice) {
     cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
     if (formI !== (s.form ?? -1) || formR !== (s.rank | 0) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; formR = s.rank | 0; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); cls(ctx.root, 'has-form', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI, formR); pop(fmB, 1.25); } }
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
-    let eT = essence(s.essence || 0); if (!ctx.big && eT.length > 7) eT = eT.replace(/[.,]\d+/, ''); txt(essB, eT); cls(ess, 'long', eT.length > 3); cls(ess, 'xlong', eT.length > 6);
+cls(nov, 'show', !!s.nova?.open);     let eT = essence(s.essence || 0); if (!ctx.big && eT.length > 7) eT = eT.replace(/[.,]\d+/, ''); txt(essB, eT); cls(ess, 'long', eT.length > 3); cls(ess, 'xlong', eT.length > 6);
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
     if (mut._m !== s.mutator) {
       mut._m = s.mutator; const m = MUTATORS.find((x) => x.id === s.mutator);

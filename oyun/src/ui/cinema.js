@@ -22,15 +22,15 @@ export function createCinema(ctx, layer, birdL, juice) {
   // ---------- the machine changes form: the name lands letter by letter under the picture, the machine itself stays free
   function evolve(o) {
     const { desc, bonus, next } = o || {}, form = Math.max(0, o?.form | 0), name = String(o?.name ?? '');
-    const [a, b] = formColors(form), c = el('div', 'evo'); c.style.setProperty('--a', a); c.style.setProperty('--b', b); c.setAttribute('role', 'status');
+    const [a, b] = o?.colors || formColors(form), c = el('div', 'evo' + (o?.kick ? ' uv' : '')); c.style.setProperty('--a', a); c.style.setProperty('--b', b); c.setAttribute('role', 'status');
     const nx = next == null || next === '' ? '' : typeof next === 'number' ? t(`Sıradaki evrim ${next}. katmanda`, `Next evolution at Layer ${next}`) : typeof next === 'object' ? t(`Sıradaki evrim ${next.at}. katmanda`, `Next evolution at Layer ${next.at}`) : String(next);
     const long = [...name].length > 13;
-    c.innerHTML = `<div class="ev-sh"></div><div class="ev-in"><div class="ev-k"><i></i><span>${t('EVRİM', 'EVOLUTION')} ${form + 1}${o?.rank ? `<small>${' ★'.repeat(o.rank)}</small>` : ''}</span><i></i></div><div class="ev-n${long ? ' long' : ''}" aria-label="${esc(name)}">${[...up(name)].map((c) => (c === ' ' ? '<span>&nbsp;</span>' : `<span><i>${esc(c)}</i><b>${esc(c)}</b></span>`)).join('')}</div>${desc ? `<p class="ev-d">${esc(desc)}</p>` : ''}<div class="ev-r">${bonus ? `<b class="ev-b">${icon('gem')}${esc(bonus)} ${t('kazanç', 'income')}</b>` : ''}${nx ? `<span class="ev-x">${esc(nx)}</span>` : ''}</div></div>`;
-    show(c, 2.7); const q = (s) => c.querySelector(s);
+    c.innerHTML = `<div class="ev-sh"></div><div class="ev-in"><div class="ev-k"><i></i><span>${o?.kick ? esc(o.kick) : `${t('EVRİM', 'EVOLUTION')} ${form + 1}`}${o?.rank ? `<small>${' ★'.repeat(o.rank)}</small>` : ''}</span><i></i></div><div class="ev-n${long ? ' long' : ''}" aria-label="${esc(name)}">${[...up(name)].map((c) => (c === ' ' ? '<span>&nbsp;</span>' : `<span><i>${esc(c)}</i><b>${esc(c)}</b></span>`)).join('')}</div>${desc ? `<p class="ev-d">${esc(desc)}</p>` : ''}<div class="ev-r">${bonus ? `<b class="ev-b">${icon('gem')}${esc(bonus)}${o?.kick ? '' : t(' kazanç', ' income')}</b>` : ''}${nx ? `<span class="ev-x">${esc(nx)}</span>` : ''}</div></div>`;
+    const stay = o?.stay || 2.7; show(c, stay); const q = (s) => c.querySelector(s);
     play(q('.ev-sh'), [{ opacity: 0 }, { opacity: 1 }], 260); play(q('.ev-k'), [{ transform: 'scaleX(.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320, 60);
     [...q('.ev-n').children].forEach((e, i, l) => play(e, [{ transform: `translateY(-90%) scale(2.1) rotate(${(i - l.length / 2) * 3}deg)`, opacity: 0 }, { transform: 'translateY(6%) scale(.93)', opacity: 1, offset: 0.62 }, { transform: 'none', opacity: 1 }], 330, 200 + i * (380 / l.length), SLAM));
     play(q('.ev-d'), [{ transform: 'translateY(60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 300, 700); play(q('.ev-b'), [{ transform: 'scale(0) rotate(-12deg)', opacity: 0 }, { transform: 'scale(1.16) rotate(2deg)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 380, 900); play(q('.ev-x'), [{ opacity: 0 }, { opacity: 1 }], 300, 1150);
-    leave(c, 2.65);
+    leave(c, stay - 0.05);
   }
 
   // ---------- 2.0 arrives: the numerals fall into the picture and burst away towards the player

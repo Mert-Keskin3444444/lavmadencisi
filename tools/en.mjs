@@ -68,6 +68,7 @@ const D = {
     ['Volkan kızıyor', 'The volcano is getting angry'], ['Bu çubuk dolunca lav bombaları yağar. Yerdeki halkalardan uzak dur!', 'When this bar fills, lava bombs rain down. Stay away from the rings on the ground!'], ['Parlayan damar', 'Glowing vein'], ['Işığın altını kaz: oradaki maden beş kat değerli.', 'Dig under the light: that ore is worth five times more.'], ['Halkalardan kaç!', 'Avoid the rings!'], ['Bomba halkanın ortasına düşer. Sıkışırsan Q’ya bas, Buz Dalgası her şeyi dondurur.', 'Bombs land in the middle of a ring. In trouble? Press Q and Frost Wave freezes everything.'], ['Bomba halkanın ortasına düşer. Sıkışırsan Buz Dalgası’na dokun, her şey donsun.', 'Bombs land in the middle of a ring. In trouble? Tap Frost Wave to freeze everything.'], ["'Robot devrildi'", "'Robot down'"], ['Üstüne tıkla, hemen ayağa kalksın.', 'Click it to get it back on its feet.'], ['Üstüne dokun, hemen ayağa kalksın.', 'Tap it to get it back on its feet.'],
   ],
   'src/ui/hud.js': [
+    ['Süpernova hazır', 'Supernova is ready'], ['Süpernova', 'Supernova'],
     ['`${s.drop} katman birden in`', '`Drop ${s.drop} layers at once`'],
     ['Katmanlar ve müze', 'Layers and museum'], ['Makinenin evrimi', 'Machine evolution'],
     ['100 sıfıra doğru', 'The road to 100 zeros'], ['`${count(z)} sıfır`', '`${count(z)} zeros`'], ['<span>Otopilot</span>', '<span>Autopilot</span>'], ["'Otopilot')", "'Autopilot')"], ['Otopilot açık. Elini çekince vinç kendi kazar, dokununca kontrol sende', 'Autopilot on. Hands off and the crane digs, touch the game to take over'], ['Otopilot kapalı', 'Autopilot off'],
@@ -76,6 +77,7 @@ const D = {
     ['PATLAMA! Halkalardan kaç', 'ERUPTION! Avoid the rings'], ['Patlamak üzere!', 'About to erupt!'], ['Volkan öfkelendi!', 'The volcano is furious!'], ['Volkan homurdanıyor', 'The volcano grumbles'], ['Volkan uyukluyor', 'The volcano is dozing'], ['En üst! +%${p}', 'Max! +${p}%'], ['+%${p} kazanç', '+${p}% income'],
   ],
   'src/ui/panels.js': [
+    ["['nova', 'Süpernova'", "['nova', 'Supernova'"],
     ['Oyundan çık', 'Exit game'],
     ["'Evrim'", "'Evolution'"],
     ["'Müze'", "'Museum'"], ["['Hazine', info", "['Relic', info"],
@@ -111,7 +113,7 @@ for (const [f, pairs] of Object.entries(D)) {
   fs.writeFileSync(`${out}/${f}`, s);
 }
 // geride Türkçe harf kaldı mı (logo.js'teki İ harfi, isim süzgeci ve iki dilli news.js bilerek duruyor)
-const bilingual = f => /(^|[\\/])(logo|news|atlas|events|power|orb|boss|cinema|forms|ach|daily|goals|tree|magma|adlar|cards|deep|evrim)\.js$/.test(f);
+const bilingual = f => /(^|[\\/])(logo|news|atlas|events|power|orb|boss|cinema|forms|ach|daily|goals|tree|magma|adlar|cards|deep|evrim|nova)\.js$/.test(f);
 for (const f of fs.readdirSync(out, { recursive: true })) {
   if (!/\.(js|html)$/.test(f) || /^vendor/.test(f)) continue;
   fs.readFileSync(`${out}/${f}`, 'utf8').split('\n').forEach((l, i) => { const c = code(l); if (/[çğışöüÇĞİŞÖÜ]/.test(c) && !bilingual(f) && !l.startsWith('const plain')) fail(`${f}:${i + 1}: çevrilmemiş: ${c.match(/.{0,40}[çğışöüÇĞİŞÖÜ].{0,40}/)[0]}`); });

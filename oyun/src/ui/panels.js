@@ -180,10 +180,11 @@ export function createPanels(ctx, modals, open) {
     modals.open({ id: 'pause', title: 'Mola', ic: 'pause', cls: 'small', onGone: () => actions.pause?.(false), build(b, m) {
       const s = getState(), L = layerAt(s.layer);
       b.append(el('p', 'lead', `Volkan seni bekliyor. ${esc(L.name)} %${Math.floor((s.progress || 0) * 100)} temizlendi.`));
+      const un = ctx.universe?.(s.nova); if (un) b.append(un);
       const c = el('div', 'menu');
       c.append(btn('Devam et', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
-      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['map', 'Müze', () => open.atlas()], ...(getState().forms?.length ? [['evolve', 'Evrim', () => open.forms()]] : []), ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
+      for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['map', 'Müze', () => open.atlas()], ...(getState().forms?.length ? [['evolve', 'Evrim', () => open.forms()]] : []), ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ...(getState().nova && (getState().nova.n || getState().bestLayer >= 24) ? [['nova', 'Süpernova', () => open.nova()]] : []), ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
       c.append(g); const exit = ctx.exit?.(); if (exit) c.append(btn('Oyundan çık', 'ghost', exit)); b.append(c);
     } });
   }

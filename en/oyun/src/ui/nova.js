@@ -1,0 +1,69 @@
+// The Süpernova on screen: the window that asks before it, the choice between three universes in front of the nebula, and small portraits of the universes.
+// Texts stay in both languages side by side, so this file is copied to en/ as it is.
+import { EN } from '../atlas.js';
+import { LAWS, universeName } from '../adlar.js';
+import { skyOf } from '../evren.js';
+import { fmtLg } from '../numbers.js';
+import { el, esc, txt } from './dom.js';
+import { icon } from './icons.js';
+
+const t = (tr, en) => (EN ? en : tr), law = (id) => (typeof id === 'string' ? LAWS.find((l) => l.id === id) : id);
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), cl = (x) => Math.min(1, Math.max(0, x)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+
+// ---------- the world of a universe, painted once: a ball of its own stuff with glowing veins, some with a ring
+const shots = new Map();
+export function planet(n, size = 200) {
+  const key = n + ':' + size; let c = shots.get(key); if (c) return c.cloneNode ? copy(c) : c;
+  const o = skyOf(n), A = rgb(o.a), B = rgb(o.b), C = rgb(o.c), seed = n * 37.7, R = size * 0.33, m = size / 2, x2 = document.createElement('canvas').getContext('2d'); x2.canvas.width = x2.canvas.height = size;
+  const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + seed) * 43758.5453; return v - Math.floor(v); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; }, fb = (x, y) => vn(x, y) * 0.55 + vn(x * 2.1 + 7, y * 2.1) * 0.29 + vn(x * 4.3, y * 4.3 + 3) * 0.16;
+  const img = x2.createImageData(size, size), D = img.data, ring = n % 3 !== 1, tilt = 0.24 + (n % 5) * 0.03, bands = n % 2 === 0, dark = mix([14, 8, 26], A, 0.16), rock = mix([52, 34, 66], A, 0.5), lit = mix(A, C, 0.55);
+  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k += 4) {
+    const px = (i + 0.5 - m) / R, py = (j + 0.5 - m) / R, r = Math.hypot(px, py); let c = [0, 0, 0], a = 0;
+    if (r < 1.02) {
+      const z = Math.sqrt(Math.max(0, 1 - r * r)), u = Math.atan2(px, z) * 1.5, v = Math.asin(cl((py + 1) / 2) * 2 - 1) * 1.7, w = fb(u * 1.6 + 9, v * 1.6), q = bands ? fb(u * 0.6 + w * 1.4, v * 3.4) : fb(u * 2.3 + w, v * 2.3 + 4), e = Math.abs(fb(u * 1.9 + 20, v * 1.9 + w * 1.5) - 0.5), light = cl(-px * 0.52 - py * 0.6 + z * 0.62);
+      c = mix(mix(dark, rock, ss(0.25, 0.7, q)), lit, ss(0.55, 0.85, q) * 0.8); c = c.map((s) => s * (0.16 + 1.25 * light)); const g = ss(0.032, 0.004, e) * (0.4 + 0.6 * w), glow = ss(0.15, 0, e) * 0.34; c = mix(c, C, g * 0.95); c = c.map((s, l) => s + B[l] * glow + A[l] * Math.pow(1 - z, 3) * 0.75); a = 1 - ss(0.985, 1.02, r);
+    }
+    if (a < 1) { const f = Math.exp(-(r - 1) * 5.2) * 0.62 * ss(1.5, 1.05, r); if (f > a) { c = a > 0.01 ? mix(A, c, a) : A; a = Math.max(a, f); } }
+    if (ring) { const s = px * 0.94 + py * 0.34, y = (py * 0.94 - px * 0.34) / tilt, q = Math.hypot(s, y); if (q > 1.22 && q < 1.62 && (y > 0 || r > 1)) { const b = ss(1.22, 1.27, q) * ss(1.62, 1.57, q) * (0.55 + 0.45 * Math.sin(q * 46 + n)) * (0.5 + 0.5 * cl(1 - s * 0.4)); c = mix(c, mix(C, B, ss(1.3, 1.6, q)), b); a = Math.max(a, b * 0.92); } }
+    D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = a * 255;
+  }
+  x2.putImageData(img, 0, 0); if (shots.size > 24) shots.clear(); shots.set(key, x2.canvas); return copy(x2.canvas);
+}
+const copy = (c) => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
+
+export function createNovaUI(ctx, modals) {
+  const { actions, getState } = ctx, btn = (l, c, fn, focus) => { const b = el('button', 'btn ' + c, l); b.addEventListener('click', () => { ctx.click(); fn(); }); if (focus) b.dataset.focus = ''; return b; };
+  // what a universe is called and what it does, for the pause menu
+  const line = (u) => { const L = (u?.laws || []).map(law).filter(Boolean); if (!u?.n && !L.length) return null; const e = el('div', 'unl', `<b>${esc(universeName(u.n))}</b>${L.map((l) => `<span><i>${esc(l.name)}</i> ${esc(l.good)}, ${esc(l.bad)}</span>`).join('')}`); e.style.setProperty('--a', skyOf(u.n).a); e.prepend(planet(u.n, 96)); return e; };
+
+  function ask() {
+    const s = getState(), N = s.nova || {}; if (modals.stack.some((m) => m.id === 'nova')) return;
+    modals.open({ id: 'nova', title: t('Süpernova', 'Supernova'), ic: 'nova', cls: 'mid novam', build(b, m) {
+      if (!N.open) {
+        const at = N.at || 50, have = Math.min(at, (s.bestLayer || 0) + 1);
+        b.append(el('p', 'lead', t(`Volkan patlar, evren kalır. Süpernovada evrenin kendisi patlar, külünden yenisi doğar. ${at}. katmana ulaşınca açılır.`, `When the volcano erupts, the universe stays. In a supernova the universe itself goes off and a new one is born from the ashes. It opens at Layer ${at}.`)));
+        b.append(el('div', 'nv-p', `<div class="track"><div class="fillb" style="transform:translate3d(${(have / at - 1) * 100}%,0,0)"></div></div><b>${have} / ${at}</b>`)); const f = el('div', 'md-f'); f.append(btn(t('Kazmaya devam', 'Keep digging'), 'go', () => m.close(), true)); b.append(f); return;
+      }
+      b.append(el('div', 'bigwin nv-w', `${icon('nova')}<b>x${esc(N.text || fmtLg(N.gain || 0))}</b><span>${t('kalıcı kazanç', 'income for good')}</span>`));
+      b.append(el('div', 'two', `<div class="lose"><h3>${icon('minus')}${t('Evrenle yanar', 'Burns with the universe')}</h3><p>${t('Paran, yükseltmelerin, Magma Özü ağacın ve bu evrendeki katmanın', 'Your money, upgrades, Magma Essence tree and your layer in this universe')}</p></div><div class="keep"><h3>${icon('plus')}${t('Seninle gelir', 'Comes with you')}</h3><p>${t('Müzen, başarımların, günlük serin ve sıralamadaki rekorun', 'Your museum, achievements, daily streak and your record on the leaderboard')}</p></div>`));
+      b.append(el('p', 'note', t(`Yeni katmanlar da kalıcı olarak ${N.quick ? `%${N.quick} ` : ''}kısalır. Ardından üç evrenden birini seçersin: gökyüzü, lavı ve yasaları başka.`, `New layers get ${N.quick ? `${N.quick}% ` : ''}shorter for good, too. Then you pick one of three universes, each with its own sky, lava and laws.`)));
+      const f = el('div', 'md-f'); f.append(btn(t('Biraz daha kazayım', 'Let me dig a little more'), 'ghost', () => m.close()), btn(t('Süpernova!', 'Supernova!'), 'go big nv-go', () => { modals.closeAll(); actions.supernova?.(); }, true)); b.append(f);
+    } });
+  }
+
+  // three worlds hang in front of the nebula; the one under the finger colours the sky
+  function choose(list, cb) {
+    list = (list || []).map((o) => ({ ...o, laws: (o.laws || []).map(law).filter(Boolean) })); if (!list.length || modals.stack.some((m) => m.id === 'uni')) return;
+    modals.open({ id: 'uni', title: t('Yeni evrenini seç', 'Choose your new universe'), cls: 'wide unim', closable: false, build(b, m) {
+      const g = el('div', 'unis'); let lean = -1;
+      list.forEach((o, i) => {
+        const S = skyOf(o.n), c = el('button', 'uni', `<b class="un-n">${esc(universeName(o.n))}</b>${o.laws.map((l) => `<span class="un-l"><i>${esc(l.name)}</i><span class="g">${icon('plus')}<span>${esc(l.good)}</span></span><span class="b">${icon('minus')}<span>${esc(l.bad)}</span></span></span>`).join('')}<span class="mc-go">${t('Buraya doğ', 'Be born here')}</span>`), p = el('span', 'un-p'); p.append(planet(o.n, ctx.big ? 240 : 150)); c.prepend(p); c.style.setProperty('--a', S.a); c.style.setProperty('--b', S.b); c.style.setProperty('--i', i);
+        const see = () => { if (lean !== i) { lean = i; actions.lean?.(o.n); } }; c.addEventListener('pointerenter', see); c.addEventListener('focus', see);
+        if (!ctx.reduced) c.animate?.([{ transform: `translateY(${i === 1 ? 90 : 40}px) scale(.35)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: 140 * i, fill: 'backwards', easing: 'cubic-bezier(.2,1.25,.4,1)' });
+        c.addEventListener('click', () => { if (m.done) return; m.done = true; ctx.click(); see(); g.classList.add('go'); c.classList.add('me'); setTimeout(() => { m.close(true); cb?.(i); }, ctx.reduced ? 0 : 380); }); g.append(c);
+      });
+      b.append(g);
+    } });
+  }
+  return { ask, choose, line };
+}
