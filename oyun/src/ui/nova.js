@@ -64,7 +64,7 @@ export function createNovaUI(ctx, modals) {
   function choose(list, cb) {
     list = (list || []).map((o) => ({ ...o, laws: (o.laws || []).map(law).filter(Boolean) })); if (!list.length || modals.stack.some((m) => m.id === 'uni')) return;
     modals.open({ id: 'uni', title: t('Yeni evrenini seç', 'Choose your new universe'), cls: 'wide unim', closable: false, build(b, m) {
-      const g = el('div', 'unis'), from = performance.now(); let lean = -1;
+      const g = el('div', 'unis'); let lean = -1, from = Infinity; requestAnimationFrame(() => { from = performance.now(); }); // counted from the first frame that shows the worlds, however long they took to paint
       list.forEach((o, i) => {
         const S = skyOf(o.n), c = el('button', 'uni', `<b class="un-n">${esc(universeName(o.n))}</b>${o.laws.map((l) => `<span class="un-l"><i>${esc(l.name)}</i><span class="g">${icon('plus')}<span>${esc(l.good)}</span></span><span class="b">${icon('minus')}<span>${esc(l.bad)}</span></span></span>`).join('')}${o.pace ? `<span class="un-l pc"><span class="${o.time < 1 ? 'g' : 'b'}">${icon(o.time < 1 ? 'plus' : 'minus')}<span>${esc(o.pace)}</span></span></span>` : ''}<span class="mc-go">${t('Burada doğ', 'Start here')}</span>`), p = el('span', 'un-p'); p.append(planet(o.n, ctx.big ? 240 : 150)); c.prepend(p); c.style.setProperty('--a', S.a); c.style.setProperty('--b', S.b); c.style.setProperty('--i', i);
         const see = () => { if (lean !== i) { lean = i; actions.lean?.(o.n); } }; c.addEventListener('pointerenter', see); c.addEventListener('focus', see);

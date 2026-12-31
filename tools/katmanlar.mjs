@@ -9,7 +9,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 
 async function yaz(en) {
   if (en) globalThis.document = { documentElement: { lang: 'en' } };
-  const kok = en ? '../en/oyun/src/' : '../oyun/src/', A = await import(kok + 'atlas.js'), C = await import(kok + 'config.js');
+  const kok = en ? '../en/oyun/src/' : '../oyun/src/', A = await import(kok + 'atlas.js'), C = await import(kok + 'config.js'), Y = await import(kok + 'adlar.js');
   const t = (tr, e) => (en ? e : tr), p = en ? '../' : '', sayi = n => n.toLocaleString(en ? 'en-US' : 'tr-TR');
   const dosya = t('katmanlar.html', 'en/layers.html'), url = SITE + dosya, eslesme = fs.readFileSync(t('rehber.html', 'en/guide.html'), 'utf8');
   const ust = eslesme.match(/<header>[\s\S]*?<\/header>/)[0].replace(t('href="en/guide.html"', 'href="../rehber.html"'), t('href="en/layers.html"', 'href="../katmanlar.html"')), alt = eslesme.match(/<footer>[\s\S]*<\/html>\s*$/)[0], css = eslesme.match(/<link rel="stylesheet"[^>]*>/)[0];
@@ -32,9 +32,10 @@ async function yaz(en) {
     return `<section class="kuyuda kaya" id="${t('bolge', 'region')}-${k + 1}" style="--r:${RENK[k][0]};--k:${RENK[k][1]}"><div class="in"><h2>${esc(ad)}</h2><p>${t(`Katman ${k * 10 + 1}-${k * 10 + 10}`, `Layers ${k * 10 + 1}-${k * 10 + 10}`)}</p><ol>${Array.from({ length: 10 }, (_, j) => '\n' + kart(k * 10 + j)).join('')}\n</ol></div></section>`; };
   const kisa = A.REGIONS.map((ad, k) => `<a href="#${t('bolge', 'region')}-${k + 1}" style="--r:${RENK[k][0]}"><b>${k * 10 + 1}-${k * 10 + 10}</b><span>${esc(ad)}</span></a>`).join('');
 
-  // rehberdeki olay listesi de aynı kaynaktan gelir
+  // rehberdeki olay ve evren yasası listeleri de aynı kaynaktan gelir
   const rehber = t('rehber.html', 'en/guide.html'), liste = Object.entries(A.RULES).filter(([k]) => k !== 'boss').map(([, r]) => `<li><b>${esc(r[0])}:</b> ${esc(r[1])}.</li>`).join('');
-  fs.writeFileSync(rehber, eslesme.replace(/<!-- olaylar -->[\s\S]*?<!-- \/olaylar -->/, () => `<!-- olaylar --><ul>${liste}</ul><!-- /olaylar -->`));
+  fs.writeFileSync(rehber, eslesme.replace(/<!-- olaylar -->[\s\S]*?<!-- \/olaylar -->/, () => `<!-- olaylar --><ul>${liste}</ul><!-- /olaylar -->`)
+    .replace(/<!-- yasalar -->[\s\S]*?<!-- \/yasalar -->/, () => `<!-- yasalar --><ul>${Y.LAWS.map(y => `<li><b>${esc(y.name)}:</b> ${esc(y.good)}. ${esc(y.bad)}.</li>`).join('')}</ul><!-- /yasalar -->`));
 
   fs.writeFileSync(dosya, `<!DOCTYPE html>
 <html lang="${t('tr', 'en')}">
