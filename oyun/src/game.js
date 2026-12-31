@@ -27,6 +27,7 @@ const fin = (v, d) => (Number.isFinite(v) ? v : d);
 
 const SUF = ['', 'K', 'M', 'B', 'T'];
 // same rules as the HUD formatter, so every number on screen reads alike
+const tenth = v => 'x' + String(Math.round(v * 10) / 10).replace('.', ',');
 export function fmt(n) {
   if (!Number.isFinite(n)) return '0';
   if (n < 0) return '-' + fmt(-n);
@@ -189,7 +190,9 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const g = mut('giant') ? 1.7 : 1, pct = v => '%' + Math.round(v * 100);
     set('scoop', fmt(D.cap), fmt(T.cap0 * T.capGrow ** (up.scoop + 1) * g), 'taşıma', 'Her seferde daha çok maden');
     set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'hız', 'Daha hızlı taşır, daha hızlı kazar');
-    set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
+    // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
+    if (up.armor >= 40) set('armor', tenth(1 + T.armorCool * up.armor), tenth(1 + T.armorCool * (up.armor + 1)), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
+    else set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     set('robots', String(D.robots), String(Math.min(MAX_ROBOTS, D.robots + 1)), 'robot', 'Kendi kendine maden taşır');
     set('belt', fmt(D.carry * D.robotMult), fmt(T.robotCarry * T.robotGrow ** (up.belt + 1) * D.robotMult), 'robot yükü', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
     set('refinery', 'x' + fmt(T.refGrow ** up.refinery), 'x' + fmt(T.refGrow ** (up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
