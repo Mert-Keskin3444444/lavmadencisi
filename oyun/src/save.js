@@ -1,4 +1,5 @@
 import { MAX_LAYER, UPGRADES, TREE, MUTATORS, SKILLS } from './config.js';
+import { nodeOf } from './magma.js';
 
 import { COUNT } from './atlas.js';
 import { DAILY_IDS } from './daily.js';
@@ -39,8 +40,9 @@ export function sanitize(raw) {
   s.cleared = raw.cleared === true;
   s.won = raw.won === true;
   const up = obj(raw.up), tree = obj(raw.tree), cd = obj(raw.cd), life = obj(raw.life), set = obj(raw.settings);
-  for (const u of UPGRADES) s.up[u.id] = int(up[u.id], 0, 0, u.max);
-  for (const u of TREE) s.tree[u.id] = int(tree[u.id], 0, 0, u.max);
+  for (const u of UPGRADES) s.up[u.id] = int(up[u.id], 0, 0, 1e9);
+  for (const u of TREE) s.tree[u.id] = int(tree[u.id], 0, 0, 1e9);
+  for (const id of Object.keys(tree)) if (nodeOf(id) && int(tree[id], 0, 0, 1e9) > 0) s.tree[id] = int(tree[id], 0, 0, 1e9);
   for (const k of SKILLS) s.cd[k.id] = num(cd[k.id], 0, 0, k.cooldown);
   s.mutator = MUTATORS.some(m => m.id === raw.mutator) ? raw.mutator : null;
   if (Array.isArray(raw.pendingMut)) {

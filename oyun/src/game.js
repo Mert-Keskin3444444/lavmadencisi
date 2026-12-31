@@ -1,4 +1,5 @@
-import { POS, UPGRADES, SKILLS, TREE, MUTATORS, BOOSTS, HEART, MAX_LAYER, layerAt, priceOf } from './config.js';
+import { POS, UPGRADES, SKILLS, MUTATORS, BOOSTS, HEART, MAX_LAYER, STAR, layerAt, priceOf, lgPrice, lgSum, levelsFor, starOf } from './config.js';
+import { nodeOf, ringIds, ringNeed, treeFx, lgNode, bounded } from './magma.js';
 import { SAVE_VERSION, readSave, writeSave, clearSave, sanitize, blankSave, encodeSave } from './save.js';
 import { suffix, zeros, ROAD, roadStep, zeroName } from './numbers.js';
 import { createEvents } from './events.js';
@@ -23,15 +24,16 @@ export const TUNE = {
 const HOP = POS.hopper, FLD = POS.field;
 const DROP = { x: 6.45, z: 2.55 }, PIER = { x: 2.95, z: 2.06 }; // robots cross on the gangway between these two
 const UP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
-const TR = Object.fromEntries(TREE.map(u => [u.id, u]));
 const SK = Object.fromEntries(SKILLS.map(u => [u.id, u]));
 const TUT = ['move', 'dig', 'release', 'unload'];
 const MAX_ROBOTS = 14;
+const UNIT = { might: 'gelir', scoop: 'elle yük', robots: 'robot yükü', tornado: 'hortum', eye: 'damar', phoenix: 'Anka', luck: 'sandık', focus: 'kusursuz', dream: 'yokken', swift: 'hız', cool: 'serinlik', crew: 'robot', chain: 'kombo', arcane: 'bekleme' };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 
 // same rules as the HUD formatter, so every number on screen reads alike
 const tenth = v => 'x' + (v < 100 ? String(Math.round(v * 10) / 10).replace('.', ',') : fmt(v));
+const big = l => (l < 300 ? fmt(10 ** l) : `10^${Math.floor(l)}`);
 export function fmt(n) {
   if (!Number.isFinite(n)) return '0';
   if (n < 0) return '-' + fmt(-n);
@@ -104,7 +106,6 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const L = Object.fromEntries(LIFE.map(k => [k, 0]));
   const up = {}, tree = {};
   for (const u of UPGRADES) up[u.id] = 0;
-  for (const u of TREE) tree[u.id] = 0;
 
   const state = {
     money: 0, moneyPerSec: 0, essence: 0, essenceGain: 0, canPrestige: false, layer: 0, progress: 0, load: 0, cap: TUNE.cap0, fill: 0, heat: 0,
@@ -114,8 +115,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     cleared: false, won: false, paused: false, perfect: false, sweet: TUNE.sweet, digging: false, lowered: false, danger: false, tutAt: { x: 0, y: 0 }, bestLayer: 0, boost: null, boostLeft: 0,
     daily: { tasks: [], done: 0, streak: 0, all: false }, fresh: 0,
   };
-  for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, max: u.max, cost: u.cost, can: false, value: '', next: '', unit: '', note: '' };
-  for (const u of TREE) state.tree[u.id] = { level: 0, max: u.max, cost: u.cost, can: false };
+  for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, cost: u.cost, lgCost: 0, can: false, open: !u.opens, star: 0, from: 0, goal: STAR, value: '', next: '', unit: '', note: '' };
   for (const s of SKILLS) state.skills[s.id] = { unlocked: s.layer === 0, cd: 0, cdMax: s.cooldown, active: 0 };
 
   // derived values, recomputed only when something is bought or reset
@@ -161,10 +161,9 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const shake = p => { if (state.settings.shake) world.shake(state.settings.reducedMotion ? p * 0.35 : p); };
   const mut = id => state.mutator === id;
   const layer = () => layerAt(state.layer), below = () => layerAt(state.layer + 1), bottom = () => state.layer >= MAX_LAYER;
-  const cost = priceOf;
-  const robotMax = () => Math.min(TUNE.crew, MAX_ROBOTS - tree.crew); // the platform holds this many; every robot bought after that is a better model for the whole crew
+  let F = treeFx(tree); // what the tree does, see magma.js
+  const robotMax = () => Math.min(TUNE.crew, MAX_ROBOTS - F.crew); // the platform holds this many; every robot bought after that is a better model for the whole crew
   const model = () => Math.max(0, up.robots - robotMax());
-  const levelMax = id => UP[id].max;
   const ground = (x, z) => Math.max(0, fin(field.heightAt(x, z), 0));
   function floatAt(x, y, z, text, kind) {
     const s = game.project ? game.project(x, y, z) : state.scoopScreen;
@@ -192,7 +191,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       const m = D.mass / D.lift, frac = Math.min(loads * D.cap / m, field.remaining); if (!(frac > 0)) return { loads: 0, worth: 0 };
       let q = clamp(fin(field.suck(x, z, r, frac), 0), 0, frac); if (q < frac * 0.9) q += clamp(fin(field.suck(x, z, r * 2.4, (frac - q) * 0.6), 0), 0, frac); // over bare ground the wind still pulls ore in from further away, a little slower
       const got = q * m, keep = bonus; bonus = 0; mineVein(x, z, r, got); if (got > 0) hitChest(x, z, r, got); const ex = bonus; bonus = keep;
-      return { loads: got / D.cap, worth: (got + ex) * layer().value * D.value * D.pay * ev.M.hand * ULT.pay * state.comboMult };
+      return { loads: got / D.cap, worth: (got + ex) * layer().value * D.value * D.pay * ev.M.hand * ULT.pay * D.storm * state.comboMult };
     },
     throwOre(v, n) { P1.x = scoop.x; P1.y = scoop.y - 1.2; P1.z = scoop.z; payStream(P1, hopTop, field.pickColor(), n, { spread: 1.5, arc: 1.4, time: 0.6, stagger: 0.3 }, v, 'ult'); },
     floatHopper(text, kind = 'money') { floatAt(HOP.x, HOP.y + 1.6, HOP.z, text, kind); },
@@ -201,65 +200,86 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     boost(id) { const b = BOOSTS.find(q => q.id === id); boostId = id; boostT = b.time; state.boost = id; state.boostLeft = boostT; refresh(); },
   });
 
+  // log10 of the endless part of a card: `grow` per level, doubled at every milestone
+  const L2 = Math.log10(2), lgCard = (id, grow, l = up[id]) => l * Math.log10(grow) + starOf(l) * L2;
+  const lgSoft = (id, add, l = up[id]) => Math.log10(1 + add * l) + starOf(l) * L2; // the four late cards add up instead of multiplying, so no single way of earning runs away from the others
   function refresh() {
-    const T = TUNE, s = up.scoop, giant = mut('giant');
-    D.cap = Math.round(T.cap0 * T.capGrow ** s * (giant ? 1.7 : 1) * 10) / 10;
+    const T = TUNE, s = up.scoop, giant = mut('giant'); F = treeFx(tree);
+    // everything without an end is summed as log10; convert() turns it into plain numbers
+    D.lgCap = Math.log10(T.cap0 * (giant ? 1.7 : 1)) + lgCard('scoop', T.capGrow);
+    D.lgCarry = Math.log10(T.robotCarry * (mut('swarm') ? 2.5 : 1)) + lgCard('belt', T.robotGrow) + model() * Math.log10(T.model) + starOf(up.robots) * L2 + F.robots;
+    D.lgHand = Math.max(0, up.crane - T.craneTop) * Math.log10(T.craneHand) + starOf(up.crane) * L2 + F.scoop + Math.log10(mut('swarm') ? 0.65 : 1);
+    D.lgWorth = lgCard('refinery', T.refGrow) + F.might + road * L2 + Math.log10((mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * ev.mult() * pw.mult() * (boosted('fire') ? T.boostFire : 1));
     D.scale = Math.min(1.7, (1 + 0.6 * (1 - Math.exp(-s / 16))) * (giant ? 1.12 : 1));
     D.radius = 1.45 * D.scale;
     const cr = 1 + T.craneSpeed * Math.min(up.crane, T.craneTop);
-    D.speed = Math.min(34, T.speed * cr * (1 + 0.08 * tree.swift) * (giant ? 0.7 : 1));
+    D.speed = Math.min(34, T.speed * cr * F.speed * (giant ? 0.7 : 1));
     D.dig = 1 / Math.max(T.digTimeMin, T.digTime / (1 + T.craneDig * Math.min(up.crane, T.craneTop)));
-    D.heat = (0.93 ** tree.cool) * (mut('ember') ? 1.4 : 1) / (1 + T.armorCool * up.armor);
-    D.cool = T.coolRate * (1 + 0.03 * up.armor);
-    D.robots = Math.min(MAX_ROBOTS, Math.min(up.robots, robotMax()) + tree.crew);
-    D.carry = T.robotCarry * T.robotGrow ** up.belt * T.model ** model();
+    D.heat = F.heat * (mut('ember') ? 1.4 : 1) / (1 + T.armorCool * up.armor) * 2 ** Math.max(-3, starOf(layer().armor) - starOf(up.armor)); // a layer that asks for a milestone of armour is as much hotter as the milestone helps
+    D.cool = T.coolRate * (1 + 0.03 * Math.min(up.armor, 400));
+    D.robots = Math.min(MAX_ROBOTS, Math.min(up.robots, robotMax()) + F.crew);
     D.walk = Math.min(4.6, 2.1 * (1 + 0.035 * up.belt));
-    D.robotMult = mut('swarm') ? 2.5 : 1;
-    D.value = T.refGrow ** up.refinery * (1 + 0.4 * tree.might) * (mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * 2 ** road * ev.mult() * pw.mult() * (boosted('fire') ? TUNE.boostFire : 1);
-    D.hand = (mut('swarm') ? 0.65 : 1) * T.craneHand ** Math.max(0, up.crane - T.craneTop);
-    D.veinExtra = (T.veinMult - 1) * (1 + 0.5 * tree.eye) * (mut('ember') ? 4 : 1);
-    D.comboTime = T.comboTime + tree.chain;
-    D.perfect = T.perfect * (mut('glass') ? 7 : 1);
+    D.veinExtra = (T.veinMult - 1) * (mut('ember') ? 4 : 1) * 10 ** (F.eye + lgSoft('vein', 0.1));
+    D.comboTime = T.comboTime + F.chain;
+    D.perfect = T.perfect * (mut('glass') ? 7 : 1) * 10 ** (F.focus + lgSoft('focus', 0.1));
+    D.storm = 10 ** (F.tornado + lgSoft('storm', 0.1)); D.bird = 10 ** F.phoenix; D.luck = 10 ** (F.luck + lgSoft('luck', 0.1)); // what the tornado, the phoenix and a chest pay
     D.bombs = mut('storm') ? 1.6 : 1;
+    convert();
+    state.cap = D.cap;
+    state.comboMax = T.comboMax + 2 * Math.min(5, tree.chain || 0);
+    for (const k of SKILLS) state.skills[k.id].cdMax = k.cooldown * F.cd;
+    world.crane.setScale(D.scale);
+    syncRobots();
+    describe();
+    afford();
+  }
+  // plain numbers from the logs, in the units of this run
+  function convert() {
+    const T = TUNE;
+    D.cap = Math.round(10 ** D.lgCap * 10) / 10; D.carry = 10 ** D.lgCarry; D.robotMult = 1; D.value = 10 ** D.lgWorth; D.hand = 10 ** D.lgHand;
     // a crew far too strong for its layer still needs a while: loads keep their full worth, only the mound does not vanish at once
     // Deep down the crew is astronomically stronger than one scoop. So the scoop works at the pace of the crew (lift): a load by hand always counts, however deep the layer.
     const wait = state.layer < bestLayer ? T.slowAgain : Math.min(T.slowMax, 30 + 90 * Math.max(0, state.layer - 3)), team = D.robots * D.carry * D.robotMult / robotTrip(), crew = ev.robotWork();
     D.lift = Math.max(1, (crew ? T.liftShare : T.liftAlone) * team * 4.2 / D.cap); D.pay = Math.max(D.hand, D.lift);
     D.mass = Math.max(layer().mass, wait * (D.cap * D.lift / 4.2 + crew * team));
-    state.cap = D.cap;
-    state.comboMax = T.comboMax + 2 * tree.chain;
-    for (const k of SKILLS) state.skills[k.id].cdMax = k.cooldown * (1 - 0.08 * tree.arcane);
-    world.crane.setScale(D.scale);
-    syncRobots();
-    describe();
-    afford();
   }
   function achCount() { let n = 0; for (const a of state.achievements) if (a.done) n++; return n; }
 
   function describe() {
     const T = TUNE, U = state.upgrades;
     const set = (id, value, next, unit, note) => {
-      const u = U[id], l = up[id], m = levelMax(id);
-      u.level = l; u.max = m; u.cost = l >= m ? 0 : cost(UP[id], l); u.value = value; u.next = l >= m ? '' : next; u.unit = unit; u.note = note;
+      const u = U[id], l = up[id]; u.level = l; u.star = starOf(l); u.from = u.star * STAR; u.goal = u.from + STAR; u.lgCost = lgPrice(UP[id], l); u.cost = priceOf(UP[id], l); u.value = value; u.next = next; u.unit = unit; u.note = note; u.open = bestLayer >= (UP[id].opens || 0);
     };
-    const g = mut('giant') ? 1.7 : 1, pct = v => '%' + Math.round(v * 100);
-    set('scoop', fmt(D.cap), fmt(T.cap0 * T.capGrow ** (up.scoop + 1) * g), 'taşıma', 'Her seferde daha çok maden');
-    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'gelir', 'Vinç son hızda. Artık her seviyede elle taşıdığın yük daha çok para eder');
+    const pct = v => '%' + Math.round(v * 100), times = l => (l < 2 ? tenth(10 ** l) : 'x' + big(l)), S = id => starOf(up[id] + 1) * L2;
+    set('scoop', big(D.lgCap), big(D.lgCap - lgCard('scoop', T.capGrow) + lgCard('scoop', T.capGrow, up.scoop + 1)), 'taşıma', 'Her seferde daha çok maden');
+    const hand = l => Math.max(0, l - T.craneTop) * Math.log10(T.craneHand) + starOf(l) * L2;
+    if (up.crane >= T.craneTop) set('crane', times(hand(up.crane)), times(hand(up.crane + 1)), 'gelir', 'Vinç son hızda. Artık her seviyede elle taşıdığın yük daha çok para eder');
     else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'hız', 'Daha hızlı taşır, daha hızlı kazar');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
-    if (up.armor >= 40) set('armor', tenth(1 + T.armorCool * up.armor), tenth(1 + T.armorCool * (up.armor + 1)), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
-    else set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
+    const hold = l => Math.log10(1 + T.armorCool * l) + starOf(l) * L2;
+    if (up.armor >= 40) set('armor', times(hold(up.armor)), times(hold(up.armor + 1)), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
+    else set('armor', pct(1 - 10 ** -hold(up.armor)), pct(1 - 10 ** -hold(up.armor + 1)), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     state.model = model();
-    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'güç', 'Platform doldu. Artık her alımda bütün ekip bir üst modele geçer');
+    const crew = l => Math.max(0, l - robotMax()) * Math.log10(T.model) + starOf(l) * L2;
+    if (up.robots >= robotMax()) set('robots', times(crew(up.robots)), times(crew(up.robots + 1)), 'güç', 'Platform doldu. Artık her alımda bütün ekip bir üst modele geçer');
     else set('robots', String(D.robots), String(D.robots + 1), 'robot', 'Kendi kendine maden taşır');
-    set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
-    set('refinery', 'x' + fmt(T.refGrow ** up.refinery), 'x' + fmt(T.refGrow ** (up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
-    for (const u of TREE) { const t = state.tree[u.id]; t.level = tree[u.id]; t.cost = t.level >= u.max ? 0 : cost(u, t.level); }
+    set('belt', big(D.lgCarry), big(D.lgCarry - lgCard('belt', T.robotGrow) + lgCard('belt', T.robotGrow, up.belt + 1)), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
+    set('refinery', 'x' + big(lgCard('refinery', T.refGrow)), 'x' + big(lgCard('refinery', T.refGrow, up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
+    const soft = (id, unit, note) => set(id, times(lgSoft(id, 0.1)), times(lgSoft(id, 0.1, up[id] + 1)), unit, note);
+    soft('storm', 'hortum', 'Lav Hortumu daha çok kazandırır'); soft('vein', 'damar', 'Parlayan damarlar daha çok para eder'); soft('focus', 'kusursuz', 'Kusursuz yükün ödülü büyür'); soft('luck', 'sandık', 'Sandıklardan daha çok para çıkar');
+    // the tree: every open ring, and the way to the next one
+    let open = 1; const sum = r => ringIds(r).reduce((n, id) => n + (tree[id] || 0), 0); while (sum(open - 1) >= ringNeed(open - 1)) open++;
+    const have = sum(open - 1), N = state.treeNext ||= { have: 0, need: 0 }; N.have = have; N.need = ringNeed(open - 1); state.treeOpen = open;
+    for (let r = 0; r < open; r++) for (const id of ringIds(r)) {
+      const n = nodeOf(id), l = tree[id] || 0, q = state.tree[id] ||= {}; q.level = l; q.star = starOf(l); q.from = q.star * STAR; q.goal = q.from + STAR; q.lgCost = lgPrice(n, l); q.cost = priceOf(n, l);
+      const early = n.top && l < n.top, v = m => (early ? (id === 'crew' ? String(m) : id === 'chain' ? `+${m} sn` : id === 'cool' ? pct(1 - 0.93 ** m) : pct(id === 'arcane' ? 1 - bounded(n, m) : 1 + bounded(n, m))) : times(lgNode(n, m)));
+      q.value = v(l); q.next = early && l + 1 > n.top ? times(lgNode(n, l + 1)) : v(l + 1); q.unit = early ? UNIT[id] : UNIT[n.kind];
+    }
     state.armorNeed = needArmor() && (state.cleared || state.progress > 0.4) ? below().armor : null;
   }
   function afford() {
-    for (const u of UPGRADES) { const s = state.upgrades[u.id]; s.can = s.level < s.max && state.money >= s.cost; }
-    for (const u of TREE) { const s = state.tree[u.id]; s.can = s.level < s.max && state.essence >= s.cost; }
+    for (const u of UPGRADES) { const s = state.upgrades[u.id]; s.can = s.open && state.money >= s.cost; }
+    for (const id in state.tree) { const s = state.tree[id]; s.can = state.essence >= s.cost; }
   }
   // Until the first load is in the hopper nothing can go wrong: the scoop neither spills nor melts and the volcano sleeps.
   const training = () => tut < 4 && L.deliveries === 0;
@@ -411,9 +431,9 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     auto.buyT = 0; const U = state.upgrades, need = state.armorNeed ? U.armor.cost : 0;
     for (let k = 0; k < 8; k++) {
       let best = Infinity, pick = null;
-      for (const u of UPGRADES) if (U[u.id].level < U[u.id].max) best = Math.min(best, U[u.id].cost);
+      for (const u of UPGRADES) if (U[u.id].open) best = Math.min(best, U[u.id].cost);
       if (need && state.money >= U.armor.cost) pick = 'armor';
-      else for (const id of ['scoop', 'refinery', 'robots', 'belt', 'crane', 'armor']) { const u = U[id]; if (u.level < u.max && u.cost <= state.money && u.cost <= best * 2.5 && (!need || u.cost < need * 0.2)) { pick = id; break; } }
+      else for (const id of ['scoop', 'refinery', 'robots', 'belt', 'crane', 'armor', 'storm', 'vein', 'focus', 'luck']) { const u = U[id]; if (u.open && u.cost <= state.money && u.cost <= best * 2.5 && (!need || u.cost < need * 0.2)) { pick = id; break; } }
       if (!pick || !buy(pick, 1, true)) break;
     }
   }
@@ -597,7 +617,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function openChest() {
     const extra = chest.extra; chest.on = false; L.chests++; ev.onChest(); pw.onChest();
-    const pool = BOOSTS.filter(b => !b.bird && (b.id !== 'turbo' || D.robots > 0)), b = pool[Math.floor(rng() * pool.length)] || pool[0], v = Math.max(1, Math.round(chestBase() * TUNE.chestPay * (extra ? 0.6 : 1)));
+    const pool = BOOSTS.filter(b => !b.bird && (b.id !== 'turbo' || D.robots > 0)), b = pool[Math.floor(rng() * pool.length)] || pool[0], v = Math.max(1, Math.round(chestBase() * TUNE.chestPay * D.luck * (extra ? 0.6 : 1)));
     if (!extra && !boosted('fire')) { boostId = b.id; boostT = b.time; }
     P1.x = chest.x; P1.y = chest.y + 0.8; P1.z = chest.z;
     fx.coinBurst(P1, 34); fx.burst(P1, '#7dffb6', 30, 1.4); sfx('survive', 0.7, 1.15, chest.x); shake(0.2); world.miner.cheer(); sfx('treasure', 0.7, 1, chest.x);
@@ -1005,11 +1025,19 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   // ---------- actions ----------
   function deny() { if (time - denyT > 0.15) { denyT = time; sfx('deny', 0.6); } }
+  // how many levels an order means: a number, 'next' or 'star' (up to the next milestone) or 'max'. Always "up to": with less money it is what the purse can pay, and at least one
+  const wish = (n, l) => (n === 'max' ? Infinity : n === 'next' || n === 'star' ? (starOf(l) + 1) * STAR - l : clamp(Math.floor(fin(n, 1)), 1, 1e6));
+  function order(u, l, n, purse) { const k = Math.min(wish(n, l), Math.max(1, levelsFor(u, l, Math.log10(purse)))); return k; }
+  const priceFor = (u, l, k) => { if (k <= 1) return priceOf(u, l); const p = lgSum(u, l, k); return p < 15 ? Math.ceil(10 ** p - 1e-6) : 10 ** p; };
+  const quoted = { n: 1, cost: 0 };
+  function quote(id, n = 1) { const u = UP[id], l = up[id]; quoted.n = order(u, l, n, state.money); quoted.cost = priceFor(u, l, quoted.n); return quoted; }
+  function quoteTree(id, n = 1) { const u = nodeOf(id), l = tree[id] || 0; quoted.n = order(u, l, n, state.essence); quoted.cost = priceFor(u, l, quoted.n); return quoted; }
   function buy(id, n = 1, quiet = false) {
-    const u = UP[id]; if (!u || state.phase === 'cinematic' || state.phase === 'title') return 0;
-    let left = n === 'max' ? 999 : clamp(Math.floor(fin(n, 1)), 1, 999), got = 0;
-    while (left-- > 0 && up[id] < levelMax(id)) { const c = cost(u, up[id]); if (state.money < c) break; state.money -= c; game.debug.spent += c; up[id]++; got++; }
+    const u = UP[id]; if (!u || !state.upgrades[id].open || state.phase === 'cinematic' || state.phase === 'title') return 0;
+    const q = quote(id, n), got = state.money >= q.cost ? q.n : 0, star = starOf(up[id]);
     if (!got) { deny(); return 0; }
+    state.money -= q.cost; game.debug.spent += q.cost; up[id] += got;
+    if (starOf(up[id]) > star) pw.milestone?.('card', id, starOf(up[id]));
     L.purchases += got; if (id === 'robots') L.robotsBought += got;
     refresh(); pw.look(); if (quiet) return got;
     sfx('buy', 0.9, 1 + Math.min(0.5, up[id] * 0.02));
@@ -1019,11 +1047,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (id === 'armor' && state.cleared && !bottom() && !needArmor() && state.phase === 'play') { sfx('layerDone', 0.6); UI.banner('Zırhın hazır!', `${below().name} seni bekliyor, yukarıdaki düğmeyle in`, 'win', 3); }
     return got;
   }
-  function buyTree(id) {
-    const u = TR[id]; if (!u || tree[id] >= u.max) { deny(); return false; }
-    const c = cost(u, tree[id]); if (state.essence < c) { deny(); return false; }
-    state.essence -= c; tree[id]++; sfx('buy', 1, 0.8);
-    refresh(); save(); return true;
+  function buyTree(id, n = 1) {
+    if (!state.tree[id]) { deny(); return 0; }
+    const q = quoteTree(id, n), l = tree[id] || 0; if (state.essence < q.cost) { deny(); return 0; }
+    const got = q.n; state.essence -= q.cost; tree[id] = l + got; sfx('buy', 1, 0.8);
+    if (starOf(l + got) > starOf(l)) pw.milestone?.('tree', id, starOf(l + got));
+    refresh(); save(); return got;
   }
   function setSetting(k, v) {
     const s = state.settings; if (!(k in s)) return;
@@ -1045,7 +1074,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     return true;
   }
   const writeOnce = () => { if (persist) writeSave(getSnapshot()); };
-  game.actions = { loadCode, exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, skill, ult: () => pw.use(), nextLayer, setSetting, resetSave, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
+  game.actions = { loadCode, exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, skill, ult: () => pw.use(), nextLayer, setSetting, resetSave, quote, quoteTree, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
 
   // ---------- save ----------
   function getSnapshot() {
@@ -1079,8 +1108,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function away(sec) {
     if (!(sec > 60) || D.robots === 0 || pendingMut) return 0;
-    sec = Math.min(sec, TUNE.offlineMax);
-    const v = Math.floor(robotRate() * (1 + TUNE.idleShare * state.layer) * TUNE.offline * (1 + 0.25 * tree.dream) * sec);
+    sec = Math.min(sec, F.hours * 3600);
+    const v = Math.floor(robotRate() * (1 + TUNE.idleShare * state.layer) * TUNE.offline * 10 ** F.dream * sec);
     if (v <= 0) return 0;
     earn(v, 'bonus'); afford(); preview(); save();
     UI.showOffline(v, () => { P1.x = HOP.x; P1.y = HOP.y + 1; P1.z = HOP.z; fx.coinBurst(P1, 24); sfx('coin', 0.8); }, sec);
