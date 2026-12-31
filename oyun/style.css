@@ -586,6 +586,7 @@ canvas { display: block; }
 .ar-s, .ev-d, .tut, .bn-s, .fm-t p { text-wrap: balance; }
 @media (max-width: 559px), (max-width: 700px) and (min-height: 481px), (max-width: 1100px) and (orientation: portrait), (max-height: 480px) and (min-width: 560px) {
   .card .cd-nm { overflow: visible; } .m-z { font-size: max(.92em, 10.8px); } .bb-s { font-size: max(.86em, 11px); } .ev-k small { font-size: .8em; } .at-r small, .rd-top small { font-size: .9em; }
+  .in-on .toasts, .bst.bn .toasts, .birding .toasts, .birding .tut, .birding .tut-p, .bn .tut.hi { opacity: 0; } .birding .banner { top: auto; bottom: calc(var(--foot) - .6em + var(--sb)); } /* the sky belongs to the phoenix */
   .bn.tut-on .toasts { opacity: 0; } .orb .sk-nm { font-size: max(.8em, 10.8px); }
   .ulting .tut, .ulting .tut-p { opacity: 0; visibility: hidden; } /* the tornado is steered right there, and its count stands there */
 }
@@ -603,11 +604,11 @@ canvas { display: block; }
   .ti-b { position: static; z-index: 1; } .lm .ti-v { position: absolute; right: calc(1em + var(--sr)); top: calc(.8em + var(--st)); }
 }
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 739px) {
-  .has-form .tc { right: calc(12.8em + var(--sr)); } .banner { translate: -57px 0; width: min(32em, 100vw - 236px); }
+  .has-form .tc { right: calc(12.8em + var(--sr)); } .banner { translate: -57px 0; width: min(32em, 100vw - 236px); } .bars-on .banner { translate: none; }
   .card .cd-ic { font-size: 1.45em; } .card .cd-nm { letter-spacing: -.04em; }
 }
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 620px) { .card .cd-nm { overflow: hidden; } .lm .panel.bossb { padding: .3em .7em .35em 4.6em; } .bb-n { font-size: .98em; } .bb-p { font-size: 1em; } .bb-s b { display: none; } }
-@media (max-height: 335px) and (min-width: 560px) { .bottom { grid-template-rows: repeat(3, 40px) auto; gap: 6px .5em; } .lm .skill { width: 40px; height: 40px; } .lm .mode button { min-height: 40px; } .lm .autob { min-height: 38px; } .ti-now { display: none; } }
+@media (max-height: 335px) and (min-width: 560px) { .bottom { grid-template-rows: repeat(3, 40px) auto; gap: 6px .5em; } .lm .skill { width: 40px; height: 40px; } .lm .mode button { min-height: 40px; } .lm .autob { min-height: 38px; } .ti-now { display: none; } .bn .tut { opacity: 0; } }
 @media (max-width: 349px) { .skills { gap: 5px; } .bottom { column-gap: 4px; } .lm .skill, .lm .prestige { width: 41px; height: 44px; } .lm .mode button { min-width: 42px; } .lm .orb { margin: 0; } .lm .ibtn { width: 38px; height: 38px; } .tr { gap: .3em; } .has-form .chips { left: 9.7em; } .has-form .money { min-width: 9.2em; max-width: 9.3em; } .lm .chip { padding-inline: .3em .45em; } }
 @media (min-width: 701px) and (max-width: 1100px) and (orientation: portrait) { .lm .skill, .lm .prestige { width: 66px; height: 66px; } .skills { gap: 1.1em; } .sk-in .i, .prestige .cd-ic { font-size: 40px; } .lm .orb { margin: 0 6px 0 10px; } .lm .mode button { min-width: 66px; min-height: 66px; } .lm .ibtn { width: 54px; height: 54px; } .lm .autob { min-height: 48px; } .bottom { column-gap: 14px; } .chips { left: 11.4em; } .lm .btn.play { font-size: 2em; } }
 @media (max-width: 559px) and (max-height: 720px) { .bare .tut { bottom: calc(17em + var(--sb)); } .tut-on:not(.tut-hi) .toasts { transform: translateY(-4.2em); } .bare.tut-on .toasts { transform: translateY(-1.8em); } } /* the tip hangs lower there */

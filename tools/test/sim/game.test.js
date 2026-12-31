@@ -230,3 +230,10 @@ test('the scoop is told when it stands in a circle', () => {
   const g = make({ save: { anger: 0.94 } }); g.calm(); g.until(() => g.S.erupting, 30); let told = 0;
   g.until(() => g.G.L.hits > 0, 14, () => { const h = g.G.hazards.find(q => q.on); if (h) { g.P.x = h.x; g.P.z = h.z; } if (g.S.danger) told += DT; }); assert.ok(g.G.L.hits > 0 && told > 0.5, `warned ${told}`); g.game.actions.skill('frost'); g.run(0.1); assert.equal(g.S.danger, false);
 });
+test('a guardian that falls leaves its relic, scene or not', () => {
+  for (const film of [false, true]) {
+    const g = make({ save: rich({ layer: 9, bestLayer: 9, remaining: 0.41, seen: true, form: 5, up: { scoop: 30, crane: 20, armor: 90, robots: 0, belt: 0, refinery: 5 } }) }); g.st.world.cam = film ? { play() {}, storm() {}, punch() {} } : null;
+    g.run(6); assert.ok(g.S.boss, 'the guardian is awake'); g.G.ev.onStorm(100); g.run(film ? 4 : 3.2);
+    assert.equal(g.G.L.bosses, 1); assert.equal(g.S.phase, 'play'); assert.equal(g.S.goal.done, true); assert.equal(g.game.getSnapshot().relics.length, 1);
+  }
+});
