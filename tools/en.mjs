@@ -16,8 +16,11 @@ const D = {
   'src/daily.js': [['`${n} kusursuz kepçe al`', '`Get ${n} perfect scoops`'], ['`${n} yük teslim et`', '`Deliver ${n} loads`'], ['`${n} parlayan damar kaz`', '`Dig ${n} glowing veins`'], ['`${n} patlamayı hiç vurulmadan atlat`', "`Survive ${n} eruption${n > 1 ? 's' : ''} without a hit`"], ['`${n} hazine sandığı aç`', '`Open ${n} treasure chests`'], ['`${n} yükseltme al`', '`Buy ${n} upgrades`'], ['`Buz Dalgasını ${n} kez kullan`', '`Use Frost Wave ${n} times`']],
   'src/numbers.js': [
     ["['', 'bin', 'milyon', 'milyar', 'trilyon', 'katrilyon', 'kentilyon', 'sekstilyon', 'septilyon', 'oktilyon', 'nonilyon']", "['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion', 'nonillion']"],
-    ["['', 'un', 'do', 'tre', 'kattuor', 'ken', 'seks', 'septen', 'okto', 'novem']", "['', 'un', 'duo', 'tre', 'quattuor', 'quin', 'sex', 'septen', 'octo', 'novem']"], ["'desilyon', 'vigintilyon', 'trigintilyon', 'kuadragintilyon', 'kuinkuagintilyon', 'seksagintilyon', 'septuagintilyon', 'oktogintilyon', 'nonagintilyon'", "'decillion', 'vigintillion', 'trigintillion', 'quadragintillion', 'quinquagintillion', 'sexagintillion', 'septuagintillion', 'octogintillion', 'nonagintillion'"],
-    [".toFixed(d).replace('.', ',')", '.toFixed(d)'], ["(?=(\\d{3})+$)/g, '.')", "(?=(\\d{3})+$)/g, ',')"],
+    ["['ni', 'mi', 'bi', 'tri', 'katri', 'kenti', 'seksti', 'septi', 'okti', 'noni']", "['ni', 'mi', 'bi', 'tri', 'quadri', 'quinti', 'sexti', 'septi', 'octi', 'noni']"],
+    ["['', 'un', 'do', 'tre', 'kattuor', 'ken', 'seks', 'septen', 'okto', 'novem']", "['', 'un', 'duo', 'tre', 'quattuor', 'quin', 'sex', 'septen', 'octo', 'novem']"],
+    ["['', 'desi', 'viginti', 'triginta', 'kuadraginta', 'kuinkuaginta', 'seksaginta', 'septuaginta', 'oktoginta', 'nonaginta']", "['', 'deci', 'viginti', 'triginta', 'quadraginta', 'quinquaginta', 'sexaginta', 'septuaginta', 'octoginta', 'nonaginta']"],
+    ["['', 'senti', 'dusenti', 'tresenti', 'kuadringenti', 'kuingenti', 'sessenti', 'septingenti', 'oktingenti', 'nongenti']", "['', 'centi', 'ducenti', 'trecenti', 'quadringenti', 'quingenti', 'sescenti', 'septingenti', 'octingenti', 'nongenti']"],
+    ["LINK = 'li', END = 'lyon'", "LINK = 'lli', END = 'llion'"], ["POINT = ',', GROUP = '.'", "POINT = '.', GROUP = ','"], ["// 1234567 -> \"1.234.567\"", "// 1234567 -> \"1,234,567\""],
   ],
   'src/game.js': [
     ['Yolun Yarısı', 'Halfway There'], ['Katman 50’ye ulaş', 'Reach Layer 50'], ['Volkanın Ruhuyla Tanış', 'Meet the Soul of the Volcano'], ['Katman 100’e ulaş', 'Reach Layer 100'], ['Kim Uyandırdı Bunu?', 'Who Woke That Up?'], ['İlk bekçini yen', 'Beat your first guardian'], ['Bekçi Terbiyecisi', 'Guardian Tamer'], ['10 bekçi yen', 'Beat 10 guardians'],
@@ -51,7 +54,7 @@ const D = {
     ["line('LAV', 400, 62, 1.92, 5, 3.2)", "line('LAVA', 400, 100, 1.54, 5, 3.2)"], ["line('MADENCİSİ', 400, 296, 0.97, 14, 3.2)", "line('MİNER', 408, 300, 1.12, 16, 3.2)"], ['Lav Madencisi', 'Lava Miner'],
   ],
   'src/ui/format.js': [
-    [".toString().replace('.', ',')", '.toString()'], ["return s.replace('.', ',') + unit(e)", 'return s + unit(e)'], ["'%' + Math.max(0, Math.min(100, Math.floor(f * 100 + 1e-6)))", "Math.max(0, Math.min(100, Math.floor(f * 100 + 1e-6))) + '%'"], ["'').replace('.', ',')", "'')"],
+    ["'%' + Math.max(0, Math.min(100, Math.floor(f * 100 + 1e-6)))", "Math.max(0, Math.min(100, Math.floor(f * 100 + 1e-6))) + '%'"], ["'').replace('.', ',')", "'')"],
     [' sa ', ' h '], [' sa`', ' h`'], [' dk ', ' min '], [' dk`', ' min`'], [' sn`', ' s`'],
   ],
   'src/ui/tutorial.js': [
