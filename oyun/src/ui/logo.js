@@ -26,8 +26,11 @@ function line(word, x, y, k, gap, bend) {
   return out;
 }
 
+const first = () => line('LAV', 400, 62, 1.92, 5, 3.2);
+// the lava word alone, white hot: laid over the logo and faded in and out
+export const logoHeat = () => `<svg class="ti-heat" viewBox="0 0 800 440" aria-hidden="true"><g fill="#fff8c4">${first().map((l) => `<g transform="${l.t}"><use href="#lg-${l.g}"/></g>`).join('')}</g></svg>`;
 export function logoSVG() {
-  const top = line('LAV', 400, 62, 1.92, 5, 3.2), low = line('MADENCİSİ', 400, 296, 0.97, 14, 3.2);
+  const top = first(), low = line('MADENCİSİ', 400, 296, 0.97, 14, 3.2);
   const use = (ls, extra = '') => ls.map((l) => `<g transform="${l.t}"><use href="#lg-${l.g}"/>${l.dot ? `<path d="${GEM}"/>` : ''}${extra}</g>`).join('');
   const solid = (ls) => ls.map((l) => `<g transform="${l.t}"><use href="#lg-${l.g}o"/>${l.dot ? `<path d="${GEM}"/>` : ''}</g>`).join('');
   const face = (ls, fill, cut) => ls.map((l, i) => `<g transform="${l.t}"><use href="#lg-${l.g}" fill="${fill}"/><g clip-path="url(#lgc-${l.g})">${cut(l, i)}</g>${l.dot ? `<path d="${GEM}" fill="${i > 6 ? '#ff3f7e' : '#46d8ff'}"/><path d="M17 -42L36 -30 26 -30 17 -36 8 -30 -2 -30Z" fill="#fff" opacity=".75"/><path d="M8 -30H26L17 -9Z" fill="#fff" opacity=".28"/>` : ''}</g>`).join('');
@@ -42,9 +45,7 @@ ${Object.entries(G).map(([k, g]) => `<path id="lg-${k}" d="${g[1]}${g[2] || ''}"
 <linearGradient id="lgLava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a4"/><stop offset=".3" stop-color="#ffcf33"/><stop offset=".62" stop-color="#ff8416"/><stop offset="1" stop-color="#ee2e18"/></linearGradient>
 <linearGradient id="lgBone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#ffe3a6"/><stop offset="1" stop-color="#f2a043"/></linearGradient>
 <linearGradient id="lgDrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3201e"/><stop offset=".5" stop-color="#e8391a"/><stop offset="1" stop-color="#ff8a24"/></linearGradient>
-<radialGradient id="lgHalo"><stop offset="0" stop-color="#ff6a1a" stop-opacity=".62"/><stop offset=".55" stop-color="#d8281a" stop-opacity=".24"/><stop offset="1" stop-color="#d8281a" stop-opacity="0"/></radialGradient>
 </defs>
-<ellipse class="halo" cx="400" cy="225" rx="400" ry="215" fill="url(#lgHalo)"/>
 <g>${crystal(716, 290, 24, 1.12, '#2fa9ea', '#8ff0ff', '#e8fdff')}${crystal(688, 290, 7, 1.75, '#3dc4f7', '#9bf3ff', '#f0feff')}${crystal(660, 290, -14, 1.05, '#2f8fe0', '#7fe0ff', '#d6faff')}</g>
 <g transform="translate(96 176) rotate(-20)" stroke="#16060f" stroke-width="9" stroke-linejoin="round"><path d="M-9 -84L10 -84 13 122 -11 122Z" fill="#a85a2a"/><path d="M-9 -84H-1V122H-11Z" fill="#d98440" stroke="none"/><path d="M-98 -62C-62 -112 -22 -112 -16 -112H16C22 -112 62 -112 98 -62 62 -84 40 -84 18 -80H-18C-40 -84 -62 -84 -98 -62Z" fill="#c4cbe4"/><path d="M-98 -62C-62 -112 -22 -112 -16 -112H16C22 -112 62 -112 98 -62 60 -98 -60 -98 -98 -62Z" fill="#fff" stroke="none"/><rect x="-19" y="-117" width="38" height="42" rx="7" fill="#ffb52e"/><path d="M-13 -111H-3V-81H-13Z" fill="#ffe692" stroke="none"/></g>
 <g fill="#16060f" stroke="#16060f" stroke-linejoin="round"><g stroke-width="34">${solid(low)}</g><g transform="translate(0 13)" stroke-width="34">${solid(low)}</g><g stroke-width="21">${solid(top)}</g><g transform="translate(0 14)" stroke-width="21">${solid(top)}</g></g>
@@ -56,5 +57,21 @@ ${face(low, 'url(#lgBone)', boneCut)}
 <g fill="#ffe27a" stroke="#ffe27a" stroke-linejoin="round"><g stroke-width="4.2">${use(top)}</g></g>
 ${face(top, 'url(#lgLava)', lavaCut)}
 <g fill="url(#lgDrip)" stroke="#ffe27a" stroke-width="4" stroke-linecap="round">${drips.map((d) => `<path d="${d}"/>`).join('')}</g>
+</svg>`;
+}
+
+// "2.0" cut from the same stone, for the arrival shot and the badge on the title screen.
+const N = [
+  ['M4 30L26 3 56 -2 80 12 85 36 70 57 48 71 87 70 84 102 1 100 -1 74 40 47 49 35 41 26 31 28 25 42Z', '', 0],
+  ['M1 70L31 68 33 101 -1 102Z', '', 98],
+  ['M42 -2L70 5 86 28 87 66 72 93 45 102 17 95 1 71 -1 33 15 7Z', 'M43 25L32 34 31 64 42 75 54 66 55 35Z', 142],
+];
+export function twoSVG(id = 'n2') {
+  const g = (fn) => N.map(([d, h, x], i) => `<g transform="translate(${34 + x} 34) rotate(${[-3, 0, 3][i]} 42 50)">${fn(d, h, i)}</g>`).join('');
+  return `<svg class="two0" viewBox="0 0 298 176" aria-hidden="true"><defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd6"/><stop offset=".3" stop-color="#ffd640"/><stop offset=".62" stop-color="#ff8416"/><stop offset="1" stop-color="#e8281a"/></linearGradient>${N.map(([d, h], i) => `<clipPath id="${id}c${i}"><path d="${d}${h}" clip-rule="evenodd"/></clipPath>`).join('')}</defs>
+<g fill="#16060f" stroke="#16060f" stroke-width="30" stroke-linejoin="round">${g((d) => `<path d="${d}"/>`)}<g transform="translate(0 12)">${g((d) => `<path d="${d}"/>`)}</g></g>
+<g fill="#7d0f1c" stroke="#7d0f1c" stroke-width="13" stroke-linejoin="round" transform="translate(0 10)">${g((d, h) => `<path d="${d}${h}" fill-rule="evenodd"/>`)}</g>
+<g fill="#ffe98a" stroke="#ffe98a" stroke-width="9" stroke-linejoin="round">${g((d, h) => `<path d="${d}${h}" fill-rule="evenodd"/>`)}</g>
+${g((d, h, i) => `<path d="${d}${h}" fill="url(#${id}a)" fill-rule="evenodd"/><g clip-path="url(#${id}c${i})"><path d="M-10 -10H120V${26 + i * 5}L88 34 66 20 46 38 26 24 -10 42Z" fill="#fff" opacity=".42"/><path d="M-10 78L18 66 36 80 58 68 80 84 120 66V120H-10Z" fill="#b3101c" opacity=".5"/></g>`)}
 </svg>`;
 }

@@ -37,7 +37,7 @@ export function createTutorial(ctx, parent, hud) {
       id = T[id] ? id : null;
       if (id === step) return;
       step = id; d = id ? T[id] : null; sx = -1;
-      cls(tip, 'on', !!d); cls(ptr, 'on', !!(d && d[3]));
+      cls(tip, 'on', !!d); cls(ctx.root, 'tut-on', !!d); cls(ptr, 'on', !!(d && d[3]));
       if (!d) return;
       const body = ctx.touch && d[2] ? d[2] : d[1];
       tip.innerHTML = `<b>${d[0]}</b><span>${body}</span>`;

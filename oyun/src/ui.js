@@ -2,6 +2,9 @@ import { el, cls } from './ui/dom.js';
 import { createHud } from './ui/hud.js';
 import { createRing } from './ui/ring.js';
 import { createFloats, createToasts, createBanner } from './ui/feedback.js';
+import { createJuice } from './ui/juice.js';
+import { createCinema } from './ui/cinema.js';
+import { openForms } from './ui/forms.js';
 import { createModals, createPanels } from './ui/panels.js';
 import { createRankPanel } from './ui/rankpanel.js';
 import { createLayerView, openAtlas } from './ui/atlas.js';
@@ -14,7 +17,9 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
   root.classList.add('lm'); root.lang = 'tr';
   const mqR = window.matchMedia?.('(prefers-reduced-motion: reduce)'), mqT = window.matchMedia?.('(pointer: coarse)');
   const ctx = {
-    root, actions, getState, rank, w: innerWidth, h: innerHeight, big: true, reduced: false, touch: !!mqT?.matches, ringR: 90,
+    root, actions, getState, rank, w: innerWidth, h: innerHeight, em: 14, lay: 0, topY: 130, big: true, bars: false, reduced: false, touch: !!mqT?.matches, ringR: 90, juice: null,
+    // centre and size of an element on the screen; read on events only, never per frame
+    boxOf(e) { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; },
     click() { actions.click?.(); },
     toast: (t, k) => toasts.toast(t, k),
     onSetting(k, v) { if (k === 'reducedMotion') setReduced(v); },
@@ -22,16 +27,19 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     afterReset() { title.refresh(); },
   };
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
-  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), floatL = lay('float-l');
-  const open = { atlas: () => openAtlas(ctx, modals), road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
+  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), birdL = lay('bird-l'), floatL = lay('float-l');
+  const juiceL = el('div', 'juice-l'), juice = ctx.juice = createJuice(ctx, juiceL);
+  const open = { forms: () => openForms(ctx, modals), atlas: () => openAtlas(ctx, modals), road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
   const ring = createRing(ctx, ringL);
-  const float = createFloats(ctx, floatL);
-  const hud = createHud(ctx, root, open);
+  const pops = createFloats(ctx, floatL, juice), float = (x, y, text, kind) => { text = String(text); if (text[0] === '+') hud.gain(text); pops(x, y, text, kind); };
+  const hud = createHud(ctx, root, open, juice);
   const tutL = lay('tut-l');
   const tut = createTutorial(ctx, tutL, hud);
   const noteL = lay('note-l');
   const view = createLayerView(ctx, noteL, shade, hud.tc);
-  const banner = createBanner(ctx, noteL), toasts = createToasts(ctx, noteL);
+  const banner = createBanner(ctx, noteL, juice), toasts = createToasts(ctx, noteL);
+  root.append(juiceL);
+  const cinema = createCinema(ctx, lay('cine-l'), birdL, juice);
   const titleL = lay('title-l'), modalL = lay('modal-l');
   const modals = createModals(ctx, modalL, sync);
   const panels = createPanels(ctx, modals, open);
@@ -41,15 +49,20 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
   function setReduced(v) { reducedSet = v; ctx.reduced = !!v || !!mqR?.matches; cls(root, 'rm', ctx.reduced); }
   function sync() {
     const m = modals.stack.length > 0;
-    hud.hud.inert = m || title.on; titleL.inert = m;
+    hud.hud.inert = m || title.on || ctx.bars; titleL.inert = m;
     cls(root, 'titled', title.on); cls(root, 'modal-on', m);
     if (m) hud.stopHold();
   }
   function resize() {
     ctx.w = innerWidth; ctx.h = innerHeight; ctx.big = ctx.w > 700 && ctx.h > 480;
     ctx.ringR = Math.max(44, Math.min(124, 1.62 * Math.min(ctx.h * 0.057, ctx.w / 20.5) * 1.22));
-    ring.size(ctx.w, ctx.h); requestAnimationFrame(tut.place);
+    ctx.em = parseFloat(getComputedStyle(root).fontSize) || 14; ctx.lay++;
+    ring.size(ctx.w, ctx.h); hud.size(); place(); requestAnimationFrame(tut.place);
   }
+  // The banner and the card of a layer hang below whatever stands at the top right now. Measured only when that changes.
+  let under = -1;
+  function place() { const t = hud.tc.offsetTop + hud.tc.offsetHeight; ctx.topY = Math.max(60, t); root.style.setProperty('--under', t + 'px'); }
+  document.fonts?.ready?.then(() => { ctx.lay++; place(); });
   addEventListener('resize', resize); resize();
   addEventListener('pointerdown', (e) => { ctx.touch = e.pointerType === 'touch'; cls(root, 'touch', ctx.touch); cls(root, 'kb', false); }, true);
   addEventListener('blur', () => hud.stopHold());
@@ -61,7 +74,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     if (title.on && !modals.stack.length && (e.key === 'Enter' || e.key === ' ') && e.target?.tagName !== 'BUTTON') { e.preventDefault(); title.enter(); return; }
     if (modals.stack.length || title.on || /^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) return;
     if (e.key === 'p' || e.key === 'P' || (e.code === 'KeyP' && !/^[a-z]$/i.test(e.key))) { if (canPause()) panels.pause(); return; }
-    if (getState().phase === 'cinematic') return;
+    if (getState().phase === 'cinematic' || ctx.bars) return;
     if (hud.key(e)) e.preventDefault();
   });
   const canPause = () => { const p = getState().phase; return p === 'play' || p === 'done'; };
@@ -71,16 +84,19 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
     update(dt) {
       const s = getState(); if (!s) return;
       if (s.settings && !!s.settings.reducedMotion !== !!reducedSet) setReduced(!!s.settings.reducedMotion);
-      const cine = s.phase === 'cinematic' || (s.phase === 'title' && !title.on && !titled);
+      if (ctx.bars !== !!s.bars) { ctx.bars = !!s.bars; sync(); if (ctx.bars) hud.stopHold(); }
+      const cine = ctx.bars || s.phase === 'cinematic' || (s.phase === 'title' && !title.on && !titled);
       cls(root, 'cine', cine);
-      ring.update(s, dt); hud.update(s, dt); tut.update(s); if (ctx.big || !view.shown()) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s);
+      ring.update(s, dt); hud.update(s, dt); tut.update(s); if (ctx.big || !view.shown()) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s); cinema.update(s, dt);
+      const top = (s.boss ? 1 : 0) + (s.erupting ? 2 : 0) + (s.boost ? 4 : 0) + (s.event?.text ? 8 : 0) + (s.cleared ? 16 : 0) + (cine ? 32 : 0) + (root._c_bossing ? 64 : 0); if (top !== under) { under = top; requestAnimationFrame(place); }
       const lv = s.erupting ? 3 : s.anger > 0.9 ? 2 : s.anger > 0.75 ? 1 : 0;
       if (danger._l !== lv) { danger._l = lv; danger.dataset.l = lv; }
       cls(frost, 'on', s.frost > 0.15);
     },
     float, toast: toasts.toast, banner(...a) { view.clear(); banner.show(...a); }, intro(o) { banner.clear(); view.intro(o); },
     showMutatorChoice: panels.mutators, showLayerDone: panels.layerDone, showOffline: panels.offline, showWin: panels.win,
-    hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); view.clear(); tut.show(null); },
+    evolve: cinema.evolve, arrive: cinema.arrive,
+    hideAll() { modals.closeAll(); toasts.clear(); banner.clear(); view.clear(); tut.show(null); cinema.clear(); },
     start(cb) { titled = true; title.start(cb); },
     tutorial: tut.show,
     isBlocking: () => modals.stack.length > 0,
