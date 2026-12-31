@@ -22,7 +22,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
   };
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
   const danger = lay('edge e-danger'), frost = lay('edge e-frost'), ringL = lay('ring-l'), floatL = lay('float-l');
-  const open = { rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
+  const open = { road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
   const ring = createRing(ctx, ringL);
   const float = createFloats(ctx, floatL);
   const hud = createHud(ctx, root, open);

@@ -1,7 +1,8 @@
-import { UPGRADES, SKILLS, MUTATORS, BOOSTS, layerAt } from '../config.js';
+import { UPGRADES, SKILLS, MUTATORS, BOOSTS, layerAt, priceOf } from '../config.js';
 import { el, txt, cls, attr, bar } from './dom.js';
 import { icon, VOLCANO_FACE } from './icons.js';
 import { fmt, pct } from './format.js';
+import { zeros } from '../numbers.js';
 
 const MODES = [1, 10, 'max'];
 
@@ -11,8 +12,9 @@ export function createHud(ctx, parent, open) {
 
   // ---- top left
   const tl = el('div', 'tl');
-  const money = el('div', 'panel money', `<span class="m-ic">${icon('gem')}</span><div class="m-col"><div class="m-n" aria-label="Para"></div><div class="m-s"></div></div>`);
-  const mN = money.querySelector('.m-n'), mS = money.querySelector('.m-s'), mIc = money.querySelector('.m-ic');
+  const money = el('button', 'panel money', `<span class="m-ic">${icon('gem')}</span><div class="m-col"><div class="m-n" aria-label="Para"></div><div class="m-s"></div></div><span class="m-z"></span>`);
+  const mN = money.querySelector('.m-n'), mS = money.querySelector('.m-s'), mIc = money.querySelector('.m-ic'), mZ = money.querySelector('.m-z');
+  money.setAttribute('aria-label', '100 sıfıra doğru'); money.addEventListener('click', () => { ctx.click(); open.road(); });
   const chips = el('div', 'chips');
   const ess = el('button', 'chip ess', `${icon('essence')}<span class="c-l">Magma Özü</span><b></b>`);
   const essB = ess.querySelector('b');
@@ -66,6 +68,12 @@ export function createHud(ctx, parent, open) {
   const mb = MODES.map((m, i) => { const b = el('button', '', m === 'max' ? 'MAX' : 'x' + m); b.addEventListener('click', () => { ctx.click(); setMode(i); }); mode.append(b); return b; });
   function setMode(i) { modeI = i; mb.forEach((b, j) => { cls(b, 'on', i === j); b.setAttribute('aria-pressed', i === j); }); slow = 1; }
 
+  const auto = el('button', 'autob', `${icon('robots')}<span>Otopilot</span><i></i>`); let autoOn = false;
+  auto.setAttribute('role', 'switch'); auto.setAttribute('aria-label', 'Otopilot');
+  const flipAuto = () => { const s = ctx.getState(); if (!s.autoReady) return; const v = !s.settings.auto; actions.setSetting?.('auto', v); slow = 1; pop(auto); ctx.toast(v ? 'Otopilot açık. Elini çekince vinç kendi kazar, dokununca kontrol sende' : 'Otopilot kapalı', 'info'); };
+  auto.addEventListener('click', () => { ctx.click(); flipAuto(); });
+  const side = el('div', 'side'); side.append(auto, mode);
+
   const cards = el('div', 'cards'), cd = {};
   let hold = null, holdT = 0, holdN = 0;
   UPGRADES.forEach((u, i) => {
@@ -93,7 +101,7 @@ export function createHud(ctx, parent, open) {
     ctx.click(); const s = ctx.getState();
     if (s.armorNeed) { shake(cd.armor.b); shake(descend); } else actions.nextLayer?.();
   });
-  bottom.append(skills, mode, cards, pres);
+  bottom.append(skills, side, cards, pres);
   hud.append(tl, tc, tr, bottom);
   // Mouse clicks on controls must not leave keyboard focus behind (space would trigger them again).
   hud.addEventListener('mousedown', (e) => e.preventDefault());
@@ -104,13 +112,13 @@ export function createHud(ctx, parent, open) {
   // ---- cost helpers: a geometric series from the current price
   const out = { n: 1, cost: 0, can: false };
   function price(u, st, money) {
-    const m = MODES[modeI], room = Math.max(0, (st.max ?? u.max) - st.level), g = u.growth;
+    const m = MODES[modeI], room = Math.max(0, (st.max ?? u.max) - st.level);
     out.n = 1; out.cost = st.cost; out.can = !!st.can;
     if (m === 1 || room <= 1) return out;
     // x10 means "up to ten": with less money it offers what is affordable. Prices are rounded up one by one, same as game.buy
     let c = st.cost, k = 1;
     const top = m === 'max' ? room : Math.min(m, room);
-    while (k < top) { const q = Math.ceil(u.cost * g ** (st.level + k)); if (c + q > money) break; c += q; k++; }
+    while (k < top) { const q = priceOf(u, st.level + k); if (c + q > money) break; c += q; k++; }
     out.n = k; out.cost = c;
     return out;
   }
@@ -126,7 +134,7 @@ export function createHud(ctx, parent, open) {
       shown = Math.abs(d) < Math.max(0.5, Math.abs(target) * 0.0004) ? target : shown + d * Math.min(1, dt * 9);
       if (d < 0 && target < shown * 0.98) shown = target + (shown - target) * Math.max(0, 1 - dt * 14);
     }
-    if ((moneyT -= dt) <= 0) { moneyT = 0.045; txt(mN, fmt(shown, true)); }
+    if ((moneyT -= dt) <= 0) { moneyT = 0.045; const t = fmt(shown, true); txt(mN, t); cls(money, 'long', t.length > 6); cls(money, 'xlong', t.length > 8); }
     if (target > lastMoney * 1.004 + 0.5) { if (!mIc._a || mIc._a.playState === 'finished') mIc._a = ctx.reduced ? null : mIc.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.24) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 240 }); }
     lastMoney = target;
   }
@@ -134,6 +142,9 @@ export function createHud(ctx, parent, open) {
   function updSlow(s) {
     txt(dlN, s.daily.all ? '✓' : `${s.daily.done}/${s.daily.tasks.length}`); cls(dl, 'alldone', s.daily.all);
     txt(mS, s.moneyPerSec > 0 ? `+${fmt(s.moneyPerSec)} / sn` : 'Kaz ve kazan');
+    const z = zeros(s.earned || 0); cls(money, 'z', z >= 6); txt(mZ, `${z} sıfır`);
+    if (autoOn !== !!s.settings.auto) { autoOn = !!s.settings.auto; cls(auto, 'on', autoOn); attr(auto, 'aria-checked', autoOn); }
+    cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
     txt(essB, fmt(s.essence || 0));
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
@@ -154,10 +165,11 @@ export function createHud(ctx, parent, open) {
       const c = cd[id], st = s.upgrades?.[id];
       if (!st) continue;
       const max = st.level >= (st.max ?? c.u.max);
-      if (st.level !== c.level) {
+      if (st.level !== c.level || (id === 'robots' && s.model !== c.model)) {
+        c.model = s.model;
         if (c.level >= 0 && st.level > c.level) { pop(c.b, 1.045); pop(c.ic, 1.3); }
         c.level = st.level;
-        txt(c.lv, id === 'robots' ? `${st.level} adet` : `Sv. ${st.level}`);
+        txt(c.lv, id === 'robots' ? (s.model > 0 ? `Model ${s.model + 1}` : `${st.level} adet`) : `Sv. ${st.level}`);
       }
       txt(c.v0, st.value ?? ''); txt(c.v1, max ? '' : st.next ?? ''); txt(c.vu, st.unit ?? '');
       cls(c.v, 'last', max || st.next == null || st.next === '');
@@ -253,6 +265,7 @@ export function createHud(ctx, parent, open) {
       if (e.repeat) return false;
       const d = SKILLS.find((x) => x.key.toLowerCase() === k) || (k !== 'x' && SKILLS.find((x) => 'Key' + x.key === code));
       if (d) { fire(d.id); return true; }
+      if (k === 'o' || code === 'KeyO') { flipAuto(); return true; }
       if (k === 'x' || code === 'KeyX') { setMode((modeI + 1) % 3); return true; }
       return false;
     },

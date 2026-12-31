@@ -1,10 +1,4 @@
-const UNITS = ['', 'K', 'M', 'B', 'T'];
-
-function unit(e) {
-  if (e < UNITS.length) return UNITS[e];
-  const k = e - UNITS.length;
-  return String.fromCharCode(97 + (Math.floor(k / 26) % 26)) + String.fromCharCode(97 + (k % 26));
-}
+import { suffix as unit } from '../numbers.js';
 
 // 1284000 -> "1,28M". fixed keeps trailing zeros so a rolling counter does not jitter in width.
 export function fmt(n, fixed = false) {

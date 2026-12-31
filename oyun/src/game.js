@@ -1,5 +1,6 @@
-import { POS, UPGRADES, SKILLS, TREE, MUTATORS, BOOSTS, HEART, MAX_LAYER, layerAt } from './config.js';
+import { POS, UPGRADES, SKILLS, TREE, MUTATORS, BOOSTS, HEART, MAX_LAYER, layerAt, priceOf } from './config.js';
 import { SAVE_VERSION, readSave, writeSave, clearSave, sanitize, blankSave, encodeSave } from './save.js';
+import { suffix, zeros, ROAD, roadStep, zeroName } from './numbers.js';
 import { dayKey, dayBefore, dailyTasks, dailyText } from './daily.js';
 
 export const TUNE = {
@@ -13,6 +14,7 @@ export const TUNE = {
   chestSeconds: 45, doneWait: 1.5, tail: 0.06, dynLoads: 3, dynShare: 0.6, magnetTime: 1.5,
   essK: 0.22, essP: 0.195, winEssence: 1.5, regrow: 0.6, offline: 0.4, offlineMax: 8 * 3600,
   chestAt: [0.88, 0.64, 0.4, 0.16], chestR: 1.5, chestDig: 0.45, chestPay: 10, boostHand: 2, boostHeat: 0.3, boostRobot: 3, taskPay: 40,
+  crew: 12, craneTop: 40, craneHand: 1.09, model: 1.3, slowMax: 480, slowAgain: 75, autoWait: 2.5, autoSpeed: 0.8,
 };
 
 const HOP = POS.hopper, FLD = POS.field;
@@ -25,17 +27,16 @@ const MAX_ROBOTS = 14;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 
-const SUF = ['', 'K', 'M', 'B', 'T'];
 // same rules as the HUD formatter, so every number on screen reads alike
-const tenth = v => 'x' + String(Math.round(v * 10) / 10).replace('.', ',');
+const tenth = v => 'x' + (v < 1000 ? String(Math.round(v * 10) / 10).replace('.', ',') : fmt(v));
 export function fmt(n) {
   if (!Number.isFinite(n)) return '0';
   if (n < 0) return '-' + fmt(-n);
   if (n < 1000) return n > 0 && n < 10 && !Number.isInteger(n) ? String(Math.floor(n * 10 + 1e-9) / 10).replace('.', ',') : String(Math.floor(n + 1e-9));
   let e = 0; while (n >= 999.9999999 && e < 700) { n /= 1000; e++; }
-  const d = n >= 100 ? 0 : n >= 10 ? 1 : 2, p = 10 ** d, k = e - SUF.length;
+  const d = n >= 100 ? 0 : n >= 10 ? 1 : 2, p = 10 ** d;
   let s = (Math.floor(n * p + 1e-6) / p).toFixed(d); if (d) s = s.replace(/\.?0+$/, '');
-  return s.replace('.', ',') + (k < 0 ? SUF[e] : String.fromCharCode(97 + Math.floor(k / 26) % 26, 97 + k % 26));
+  return s.replace('.', ',') + suffix(e);
 }
 const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} sa${m ? ` ${m} dk` : ''}` : m ? `${m} dk${s % 60 ? ` ${s % 60} sn` : ''}` : `${s} sn`; };
 
@@ -73,16 +74,21 @@ const ACH = [
   ['deep6', 'Kalbin Altında', 'Yakut Fırınına in', g => g.bestLayer >= 5],
   ['deep10', 'Dünyanın Merkezi', 'Dünyanın Çekirdeğine ulaş', g => g.bestLayer >= 9],
   ['deep15', 'Haritanın Dışı', 'Katman 15’e ulaş', g => g.bestLayer >= 14],
+  ['auto60', 'Koltuktan Yönetim', 'Otopilot 1 saat çalışsın', g => g.L.autoTime >= 3600],
+  ['robot20', 'Usta Mekanik', 'Robotlarını Model 5 yap', g => g.model >= 4],
+  ['zero20', 'Yirmi Sıfırlı Hesap', 'Toplam 20 sıfırlı para kazan', g => g.L.earned >= 1e20],
+  ['zero50', 'Hesap Makinesi Sustu', 'Toplam 50 sıfırlı para kazan', g => g.L.earned >= 1e50],
+  ['zero100', 'Googol Madencisi', 'Toplam 100 sıfırlı para kazan', g => g.L.earned >= 1e100],
   ['deep25', 'Dibi Yok Bunun', 'Katman 25’e ulaş', g => g.bestLayer >= 24],
 ];
-const LIFE = ['earned', 'deliveries', 'perfects', 'bestStreak', 'bestCombo', 'veins', 'royals', 'overheats', 'hits', 'eruptions', 'cleanEruptions', 'braveBest', 'robotsBought', 'robotFixes', 'dynamites', 'frosts', 'magnets', 'wins', 'playTime', 'purchases', 'bestDelivery', 'essenceTotal', 'chests', 'dailies', 'dailyBest'];
+const LIFE = ['earned', 'deliveries', 'perfects', 'bestStreak', 'bestCombo', 'veins', 'royals', 'overheats', 'hits', 'eruptions', 'cleanEruptions', 'braveBest', 'robotsBought', 'robotFixes', 'dynamites', 'frosts', 'magnets', 'wins', 'playTime', 'purchases', 'bestDelivery', 'essenceTotal', 'chests', 'dailies', 'dailyBest', 'zeroBest', 'autoTime'];
 
 const TOP = 1e300; // every sum stays a finite number
 const nullUI = new Proxy({}, { get: (_, k) => (k === 'isBlocking' ? () => false : () => undefined) });
 
 export function createGame({ world, fx, field, audio, ui = null, rng = Math.random, headless = false, persist = !headless, now = () => Date.now() }) {
   let UI = ui || nullUI;
-  const pointer = { x: FLD.cx, z: FLD.cz, down: false, active: true };
+  const pointer = { x: FLD.cx, z: FLD.cz, down: false, active: true, moves: 0 };
   const L = Object.fromEntries(LIFE.map(k => [k, 0]));
   const up = {}, tree = {};
   for (const u of UPGRADES) up[u.id] = 0;
@@ -101,7 +107,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   for (const s of SKILLS) state.skills[s.id] = { unlocked: s.layer === 0, cd: 0, cdMax: s.cooldown, active: 0 };
 
   // derived values, recomputed only when something is bought or reset
-  const D = { cap: 10, speed: 10, dig: 10, radius: 1.45, scale: 1, heat: 1, cool: 0.5, robots: 0, carry: 1, walk: 2, value: 1, hand: 1, robotMult: 1, veinExtra: 4, comboTime: 9, perfect: 0.25, bombs: 1, window: 0.14 };
+  const D = { cap: 10, speed: 10, dig: 10, radius: 1.45, scale: 1, heat: 1, cool: 0.5, robots: 0, carry: 1, walk: 2, value: 1, hand: 1, robotMult: 1, veinExtra: 4, comboTime: 9, perfect: 0.25, bombs: 1, window: 0.14, mass: 1250 };
 
   let time = 0, runEarned = 0, bestLayer = 0, bestWin = 0, pendingMut = null, tut = 0, tutShown = undefined, tutT = 0, veinT = 0, moved = 0, slept = 0, doneT = 0, doneV = 0, tailSaid = false;
   let bonus = 0, over = 0, stunT = 0, heatWarned = false, blockDig = false, wasDown = false, wasPress = false, engaged = false, dugPress = 0, perfectLoad = false, streak = 0;
@@ -141,9 +147,10 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const shake = p => { if (state.settings.shake) world.shake(state.settings.reducedMotion ? p * 0.35 : p); };
   const mut = id => state.mutator === id;
   const layer = () => layerAt(state.layer), below = () => layerAt(state.layer + 1), bottom = () => state.layer >= MAX_LAYER;
-  const cost = (u, l) => Math.ceil(u.cost * u.growth ** l);
-  const robotMax = () => Math.min(UP.robots.max, MAX_ROBOTS - tree.crew);
-  const levelMax = id => (id === 'robots' ? robotMax() : UP[id].max);
+  const cost = priceOf;
+  const robotMax = () => Math.min(TUNE.crew, MAX_ROBOTS - tree.crew); // the platform holds this many; every robot bought after that is a better model for the whole crew
+  const model = () => Math.max(0, up.robots - robotMax());
+  const levelMax = id => UP[id].max;
   const ground = (x, z) => Math.max(0, fin(field.heightAt(x, z), 0));
   function floatAt(x, y, z, text, kind) {
     const s = game.project ? game.project(x, y, z) : state.scoopScreen;
@@ -156,21 +163,23 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     D.cap = Math.round(T.cap0 * T.capGrow ** s * (giant ? 1.7 : 1) * 10) / 10;
     D.scale = Math.min(1.7, (1 + 0.6 * (1 - Math.exp(-s / 16))) * (giant ? 1.12 : 1));
     D.radius = 1.45 * D.scale;
-    const cr = 1 + T.craneSpeed * up.crane;
+    const cr = 1 + T.craneSpeed * Math.min(up.crane, T.craneTop);
     D.speed = Math.min(34, T.speed * cr * (1 + 0.08 * tree.swift) * (giant ? 0.7 : 1));
-    D.dig = 1 / Math.max(T.digTimeMin, T.digTime / (1 + T.craneDig * up.crane));
+    D.dig = 1 / Math.max(T.digTimeMin, T.digTime / (1 + T.craneDig * Math.min(up.crane, T.craneTop)));
     D.heat = (0.93 ** tree.cool) * (mut('ember') ? 1.4 : 1) / (1 + T.armorCool * up.armor);
     D.cool = T.coolRate * (1 + 0.03 * up.armor);
-    D.robots = Math.min(MAX_ROBOTS, up.robots + tree.crew);
-    D.carry = T.robotCarry * T.robotGrow ** up.belt;
+    D.robots = Math.min(MAX_ROBOTS, Math.min(up.robots, robotMax()) + tree.crew);
+    D.carry = T.robotCarry * T.robotGrow ** up.belt * T.model ** model();
     D.walk = Math.min(4.6, 2.1 * (1 + 0.035 * up.belt));
     D.robotMult = mut('swarm') ? 2.5 : 1;
-    D.value = T.refGrow ** up.refinery * (1 + 0.4 * tree.might) * (mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount());
-    D.hand = mut('swarm') ? 0.65 : 1;
+    D.value = T.refGrow ** up.refinery * (1 + 0.4 * tree.might) * (mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * 2 ** road;
+    D.hand = (mut('swarm') ? 0.65 : 1) * T.craneHand ** Math.max(0, up.crane - T.craneTop);
     D.veinExtra = (T.veinMult - 1) * (1 + 0.5 * tree.eye) * (mut('ember') ? 4 : 1);
     D.comboTime = T.comboTime + tree.chain;
     D.perfect = T.perfect * (mut('glass') ? 7 : 1);
     D.bombs = mut('storm') ? 1.6 : 1;
+    // a crew far too strong for its layer still needs a while: loads keep their full worth, only the mound does not vanish at once
+    D.mass = Math.max(layer().mass, (state.layer < bestLayer ? T.slowAgain : Math.min(T.slowMax, 30 + 90 * Math.max(0, state.layer - 3))) * (D.cap / 4.2 + D.robots * D.carry * D.robotMult / robotTrip()));
     state.cap = D.cap;
     state.comboMax = T.comboMax + 2 * tree.chain;
     for (const k of SKILLS) state.skills[k.id].cdMax = k.cooldown * (1 - 0.08 * tree.arcane);
@@ -189,12 +198,15 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     };
     const g = mut('giant') ? 1.7 : 1, pct = v => '%' + Math.round(v * 100);
     set('scoop', fmt(D.cap), fmt(T.cap0 * T.capGrow ** (up.scoop + 1) * g), 'taşıma', 'Her seferde daha çok maden');
-    set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'hız', 'Daha hızlı taşır, daha hızlı kazar');
+    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'el kazancı', 'Vinç en yüksek hızda, artık her seviye elle taşıdığın yükü daha değerli yapar');
+    else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'hız', 'Daha hızlı taşır, daha hızlı kazar');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
     if (up.armor >= 40) set('armor', tenth(1 + T.armorCool * up.armor), tenth(1 + T.armorCool * (up.armor + 1)), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     else set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
-    set('robots', String(D.robots), String(Math.min(MAX_ROBOTS, D.robots + 1)), 'robot', 'Kendi kendine maden taşır');
-    set('belt', fmt(D.carry * D.robotMult), fmt(T.robotCarry * T.robotGrow ** (up.belt + 1) * D.robotMult), 'robot yükü', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
+    state.model = model();
+    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'robot gücü', 'Platform doldu, artık her alım bütün ekibi bir üst modele geçirir');
+    else set('robots', String(D.robots), String(D.robots + 1), 'robot', 'Kendi kendine maden taşır');
+    set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'robot yükü', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
     set('refinery', 'x' + fmt(T.refGrow ** up.refinery), 'x' + fmt(T.refGrow ** (up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
     for (const u of TREE) { const t = state.tree[u.id]; t.level = tree[u.id]; t.cost = t.level >= u.max ? 0 : cost(u, t.level); }
     state.armorNeed = needArmor() && (state.cleared || state.progress > 0.4) ? below().armor : null;
@@ -212,7 +224,19 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (!Number.isFinite(v)) return;
     state.money = Math.min(TOP, state.money + v); runEarned = Math.min(TOP, runEarned + v); L.earned = Math.min(TOP, L.earned + v);
     if (kind !== 'bonus') secAcc += v;
+    if (L.earned >= roadAt) walkRoad();
     game.debug.by[kind] = (game.debug.by[kind] || 0) + v;
+  }
+  // ---------- the road to 100 zeros ----------
+  let road = 0, roadAt = 1e10;
+  function setRoad() { road = roadStep(L.earned); roadAt = road < ROAD.length ? 10 ** ROAD[road] : Infinity; state.road = road; state.earned = L.earned; }
+  function walkRoad() {
+    setRoad(); const z = ROAD[road - 1], end = road === ROAD.length;
+    if (!L.zeroBest || z > L.zeroBest) {
+      L.zeroBest = z; fx.confetti(); sfx('survive', 1, end ? 0.9 : 1.1); world.miner.cheer();
+      UI.banner(end ? '100 SIFIR!' : `${z} SIFIR!`, end ? 'Bir googol kazandın. Bütün kazancın bir kez daha 2 katına çıktı' : `Toplam kazancın ${zeroName(z)} oldu. Bütün kazancın kalıcı olarak 2 katı`, 'win', end ? 6 : 3.6);
+    }
+    refresh();
   }
   game.debug.by = {}; game.debug.spent = 0;
   function pending() { let s = 0; for (const p of pays) if (p.on) s += p.total - p.paid; return s; }
@@ -253,7 +277,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   function deliver() {
     const f = state.load / D.cap, tail = field.remaining < 0.12, full = f >= TUNE.comboFill || tail;
-    if (full) { const c = state.combo; setCombo(c + 1); comboT = D.comboTime; if (state.combo > c && state.combo >= 2) { sfx('combo', 0.7, 1 + state.combo * 0.06); floatAt(HOP.x, HOP.y + 2.6, HOP.z, `Kombo x${state.combo}`, 'combo'); } }
+    if (full && !auto.on) { const c = state.combo; setCombo(c + 1); comboT = D.comboTime; if (state.combo > c && state.combo >= 2) { sfx('combo', 0.7, 1 + state.combo * 0.06); floatAt(HOP.x, HOP.y + 2.6, HOP.z, `Kombo x${state.combo}`, 'combo'); } }
     const total = Math.max(1, Math.round(loadValue() * state.comboMult * (perfectLoad ? 1 + D.perfect : 1)));
     L.deliveries++; if (total > L.bestDelivery) L.bestDelivery = total;
     if (state.erupting) eruptDeliv++;
@@ -299,13 +323,53 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     scoop[axis] = fin(o, target); scoop['v' + axis] = fin(v, 0);
   }
 
+  // ---------- autopilot ----------
+  // Digs and unloads by itself while the player's hands are off; touching the game takes the scoop back at once.
+  const auto = { x: 0, z: 0, down: false, idle: 0, on: false, dig: true, t: 0, fresh: 0, seen: 0, buyT: 0 };
+  function stepPilot(dt) {
+    if (!state.autoReady && (L.robotsBought > 0 || bestLayer > 1)) { state.autoReady = true; if (!L.autoTime) UI.toast('Otopilot açıldı! Düğmesine dokun, elini çekince vinç kendi çalışır', 'win'); }
+    if (pointer.down || pointer.moves !== auto.seen) { auto.idle = 0; auto.seen = pointer.moves; } else auto.idle += dt;
+    const on = state.autoReady && state.settings.auto && auto.idle > TUNE.autoWait;
+    if (on !== auto.on) { auto.on = on; auto.dig = state.load < D.cap * 0.5; auto.t = 0; auto.down = false; engaged = false; auto.x = scoop.x; auto.z = scoop.z; }
+    state.auto = on;
+    if (!on) return false;
+    L.autoTime += dt; auto.t -= dt; auto.fresh += dt;
+    let flee = null; for (const h of hazards) if (h.on && !h.done && Math.hypot(h.x - auto.x, h.z - auto.z) < h.r + 0.9) flee = h;
+    if (auto.dig) {
+      if (state.fill >= 0.88 || state.heat > 0.84 || state.stunned || flee) { auto.dig = false; auto.down = false; }
+      else {
+        const stuck = auto.fresh > 1.6 && !state.digging;
+        if (auto.t <= 0 || stuck) { const p = (chest.on && chest) || (vein.on && vein) || field.randomPoint(0.3) || field.topPoint(); if (p) { auto.x = fin(p.x, FLD.cx); auto.z = fin(p.z, FLD.cz); } auto.t = 5; auto.fresh = 0; }
+        auto.down = true;
+      }
+    }
+    if (!auto.dig) {
+      auto.down = false; auto.x = HOP.x; auto.z = HOP.z;
+      if (state.load <= 0 && state.heat < 0.35 && !state.stunned) { auto.dig = true; auto.t = 0; }
+    }
+    return true;
+  }
+  // spends the money on the best step up; what the next layer needs comes first
+  function stepAutoBuy(dt) {
+    if (!state.settings.auto || !state.settings.autoBuy || !state.autoReady || state.phase !== 'play' || (auto.buyT += dt) < 0.6) return;
+    auto.buyT = 0; const U = state.upgrades, need = state.armorNeed ? U.armor.cost : 0;
+    for (let k = 0; k < 8; k++) {
+      let best = Infinity, pick = null;
+      for (const u of UPGRADES) if (U[u.id].level < U[u.id].max) best = Math.min(best, U[u.id].cost);
+      if (need && state.money >= U.armor.cost) pick = 'armor';
+      else for (const id of ['scoop', 'refinery', 'robots', 'belt', 'crane', 'armor']) { const u = U[id]; if (u.level < u.max && u.cost <= state.money && u.cost <= best * 2.5 && (!need || u.cost < need * 0.2)) { pick = id; break; } }
+      if (!pick || !buy(pick, 1, true)) break;
+    }
+  }
+
   function stepScoop(dt) {
     const play = state.phase === 'play', title = state.phase === 'title';
     let px = fin(pointer.x, FLD.cx), pz = fin(pointer.z, FLD.cz);
     if (title) { px = FLD.cx + 4.2 * Math.cos(time * 0.35); pz = FLD.cz + 2.4 * Math.sin(time * 0.5); }
+    const self = play && stepPilot(dt); if (self) { px = auto.x; pz = auto.z; }
     px = clamp(px, POS.reach.minX, POS.reach.maxX); pz = clamp(pz, POS.reach.minZ, POS.reach.maxZ);
-    const press = play && pointer.down && pointer.active !== false;
-    if (press && !wasPress) blockDig = clickAt(pointer.x, pointer.z);
+    const press = self ? auto.down : play && pointer.down && pointer.active !== false;
+    if (self) blockDig = false; else if (press && !wasPress) blockDig = clickAt(pointer.x, pointer.z);
     if (!press) blockDig = false;
     wasPress = press;
     // a press outside the mound only steers; a press far from the scoop travels first, then digs (one finger is enough)
@@ -315,14 +379,14 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (stunT > 0) { stunT -= dt; if (stunT <= 0) { stunT = 0; state.heat = Math.min(state.heat, 0.3); } }
     state.stunned = stunT > 0; state.lowered = down;
 
-    const vmax = D.speed * (down ? 0.42 : 1) * (state.stunned ? 0.45 : 1) * (title ? 0.4 : 1), ovx = scoop.vx, ovz = scoop.vz, ox = scoop.x, oz = scoop.z;
+    const vmax = D.speed * (down ? 0.42 : 1) * (state.stunned ? 0.45 : 1) * (title ? 0.4 : self ? TUNE.autoSpeed : 1), ovx = scoop.vx, ovz = scoop.vz, ox = scoop.x, oz = scoop.z;
     // speed limit is applied to the 2D direction, so diagonals are not faster
     const dx = px - scoop.x, dz = pz - scoop.z, d = Math.hypot(dx, dz) || 1;
     smooth(scoop.x, scoop.vx, px, 0.13, Math.max(0.6, vmax * Math.abs(dx) / d), dt, 'x');
     smooth(scoop.z, scoop.vz, pz, 0.13, Math.max(0.6, vmax * Math.abs(dz) / d), dt, 'z');
     moved += Math.hypot(scoop.x - ox, scoop.z - oz);
     const surf = ground(scoop.x, scoop.z), rim = Math.max(surf + 0.3, 0.55);
-    const craneK = 1 + 0.02 * up.crane;
+    const craneK = 1 + 0.02 * Math.min(up.crane, TUNE.craneTop);
     smooth(scoop.y, scoop.vy, down ? rim : TUNE.hover + (title ? 0.25 * Math.sin(time) : 0), (down ? 0.15 : 0.2) / craneK, 34, dt, 'y');
     // sway: damped pendulum pushed by trolley acceleration
     const k = 40, c = 4.4, ax = (scoop.vx - ovx) / dt, az = (scoop.vz - ovz) / dt;
@@ -403,7 +467,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   // takes `units` of mineral into the scoop, vein share included; returns units taken
   function dig(x, z, y, r, units, suck) {
-    const m = layer().mass, frac = Math.min(units / m, field.remaining);
+    const m = D.mass, frac = Math.min(units / m, field.remaining);
     if (!(frac > 0)) return 0;
     const got = clamp(fin(suck ? field.suck(x, z, r, frac) : field.dig(x, z, y, r, frac), 0), 0, frac) * m;
     if (!(got > 0)) return 0;
@@ -545,7 +609,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
           if (near(h)) hit('bomb');
           for (const r of robots) if (!r.down && frostT <= 0 && Math.hypot(r.x - h.x, r.z - h.z) < h.r + 0.3) knock(r);
           if (y > 0.3 && field.remaining > 0.05) {
-            const m = layer().mass, got = clamp(fin(field.blast(h.x, h.z, h.r, Math.min(0.002, D.cap * 0.4 / m)), 0), 0, 1) * m, v = Math.round(got * layer().value * D.value);
+            const m = D.mass, got = clamp(fin(field.blast(h.x, h.z, h.r, Math.min(0.002, D.cap * 0.4 / m)), 0), 0, 1) * m, v = Math.round(got * layer().value * D.value);
             if (v > 0) { P1.x = h.x; P1.y = y + 0.4; P1.z = h.z; payStream(P1, hopTop, field.pickColor(), 6, { spread: 1.4, arc: 2.6, time: 0.9 }, v, 'hand'); }
           }
           h.on = false;
@@ -658,7 +722,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       if (r.st === 1) {
         r.t -= dt;
         if (r.t <= 0) {
-          const want = D.carry * D.robotMult, m = layer().mass, left = field.remaining;
+          const want = D.carry * D.robotMult, m = D.mass, left = field.remaining;
           const got = work && left > 0 ? clamp(fin(field.takeAnywhere(Math.min(want / m, left), r.x, r.z), 0), 0, 1) * m : 0;
           if (got > 0) { r.units = got; r.carry = clamp(got / want, 0.25, 1); r.st = 2; r.tx = DROP.x + (rng() - 0.5) * 0.7; r.tz = DROP.z + (rng() - 0.5) * 0.7; r.via = true; } else r.t = 0.5;
         }
@@ -708,7 +772,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function blast() {
     fuse.on = false;
-    const m = layer().mass, want = Math.min(0.16, TUNE.dynLoads * D.cap / m), r = 2.3;
+    const m = D.mass, want = Math.min(0.16, TUNE.dynLoads * D.cap / m), r = 2.3;
     const got = clamp(fin(field.blast(fuse.x, fuse.z, r, Math.min(want, field.remaining)), 0), 0, 1) * m;
     fx.explode(fuse.x, fuse.y, fuse.z, r); sfx('dynamite', 1, 1, fuse.x); shake(1);
     const keep = bonus; bonus = 0; mineVein(fuse.x, fuse.z, r, got); hitChest(fuse.x, fuse.z, r, D.cap); const ex = bonus; bonus = keep;
@@ -734,17 +798,18 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   // ---------- layer flow ----------
   function stepLayer(dt) {
-    if (doneT > 0 && (doneT -= dt) <= 0) { doneT = 0; if (state.phase === 'done') offerNext(doneV); }
+    if (doneT > 0 && (doneT -= dt) <= 0) { doneT = 0; if (state.phase === 'done') { if (state.settings.auto && state.autoReady && !(state.layer === HEART && L.wins === 1)) { if (needArmor() || bottom()) toPlay(); else nextLayer(); } else offerNext(doneV); } }
     const rem = clamp(fin(field.remaining, 0), 0, 1), pr = state.cleared ? 1 : clamp((1 - rem) / 0.996, 0, 1);
     if (pr > 0.4 !== state.progress > 0.4) { state.progress = pr; describe(); } else state.progress = pr;
     if (state.phase !== 'play') return;
+    if (auto.on && state.cleared && !needArmor() && !bottom()) { nextLayer(); return; }
     layerTime += dt; state.runTime += dt; L.playTime += dt;
     // last crumbs come by themselves, no hunting for the final pebble
     if (rem > 0 && rem < TUNE.tail) {
       if (sweep === 0 && !tailSaid && !state.cleared) { tailSaid = true; UI.toast('Son kırıntılar kendiliğinden uçuyor!', 'info'); }
       sweep += dt;
       if (sweep > 0.16) {
-        const got = clamp(fin(field.takeAnywhere(Math.min(rem, 0.0085 * sweep), HOP.x, HOP.z), 0), 0, 1) * layer().mass; sweep = 0;
+        const got = clamp(fin(field.takeAnywhere(Math.min(rem, 0.0085 * sweep), HOP.x, HOP.z), 0), 0, 1) * D.mass; sweep = 0;
         const v = got * layer().value * D.value + dust, w = Math.floor(v); dust = v - w;
         if (w > 0) { const p = field.topPoint(); P1.x = fin(p?.x, 0); P1.y = 0.4; P1.z = fin(p?.z, 0); payStream(P1, hopTop, field.pickColor(), 4, { spread: 0.8, arc: 1.6, time: 0.8 }, w, 'hand'); }
       }
@@ -860,13 +925,14 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   // ---------- actions ----------
   function deny() { if (time - denyT > 0.15) { denyT = time; sfx('deny', 0.6); } }
-  function buy(id, n = 1) {
+  function buy(id, n = 1, quiet = false) {
     const u = UP[id]; if (!u || state.phase === 'cinematic' || state.phase === 'title') return 0;
     let left = n === 'max' ? 999 : clamp(Math.floor(fin(n, 1)), 1, 999), got = 0;
     while (left-- > 0 && up[id] < levelMax(id)) { const c = cost(u, up[id]); if (state.money < c) break; state.money -= c; game.debug.spent += c; up[id]++; got++; }
     if (!got) { deny(); return 0; }
     L.purchases += got; if (id === 'robots') L.robotsBought += got;
-    sfx('buy', 0.9, 1 + Math.min(0.5, up[id] * 0.02)); refresh();
+    refresh(); if (quiet) return got;
+    sfx('buy', 0.9, 1 + Math.min(0.5, up[id] * 0.02));
     if (id === 'refinery') world.refinery.pulse();
     if (id === 'robots') world.miner.cheer();
     if (tut === 5) tut = 6;
@@ -877,7 +943,6 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const u = TR[id]; if (!u || tree[id] >= u.max) { deny(); return false; }
     const c = cost(u, tree[id]); if (state.essence < c) { deny(); return false; }
     state.essence -= c; tree[id]++; sfx('buy', 1, 0.8);
-    if (id === 'crew' && up.robots > robotMax()) up.robots = robotMax();
     refresh(); save(); return true;
   }
   function setSetting(k, v) {
@@ -922,8 +987,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     settleAll(); clearHazards(); resetRun(); cineCb = null; cineEnd = 0;
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
     runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0;
-    Object.assign(up, s.up); Object.assign(tree, s.tree); up.robots = Math.min(up.robots, robotMax());
-    for (const k of LIFE) L[k] = fin(s.life[k], 0);
+    Object.assign(up, s.up); Object.assign(tree, s.tree); for (const k of LIFE) L[k] = fin(s.life[k], 0);
+    setRoad();
     for (const a of state.achievements) a.done = s.ach.includes(a.id);
     for (const k of SKILLS) state.skills[k.id].cd = s.cd[k.id];
     Object.assign(state.settings, s.settings); audio.setMusic(state.settings.music); audio.setSfx(state.settings.sfx);
@@ -957,7 +1022,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     s['Volkan patlatma'] = fmt(state.runs); s['En hızlı bitiriş'] = bestWin ? clock(bestWin) : 'henüz yok'; s['Başarım bonusu'] = `+%${achCount()} kazanç`;
     s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest);
   }
-  const achCtx = { L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; } };
+  const achCtx = { L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); } };
   function checkAch() {
     let any = false;
     for (let i = 0; i < ACH.length; i++) if (!state.achievements[i].done && ACH[i][3](achCtx)) {
@@ -988,7 +1053,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function step(dt) {
     time += dt;
     if (invuln > 0) invuln -= dt;
-    stepScoop(dt); stepSkills(dt); stepVein(dt); stepChest(dt); stepHazards(dt); stepAnger(dt); stepRobots(dt); stepLayer(dt); stepCine(dt);
+    stepScoop(dt); stepSkills(dt); stepVein(dt); stepChest(dt); stepHazards(dt); stepAnger(dt); stepRobots(dt); stepLayer(dt); stepAutoBuy(dt); stepCine(dt);
     if (state.phase === 'play' && state.combo > 0) { comboT -= dt; if (comboT <= 0) loseCombo(); }
     state.comboTime = state.combo > 0 ? clamp(comboT / D.comboTime, 0, 1) : 0;
     for (const p of pays) if (p.on && time > p.limit) settle(p);

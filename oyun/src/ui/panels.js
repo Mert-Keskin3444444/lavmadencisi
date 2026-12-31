@@ -3,6 +3,7 @@ import { el, txt, cls, bar, esc } from './dom.js';
 import { icon } from './icons.js';
 import { fmt, clock } from './format.js';
 import { decodeSave } from '../save.js';
+import { ROAD, digits, longName, zeroName, zeros } from '../numbers.js';
 import { NEWS, newsLang, newsSeen, VERSION } from '../news.js';
 import { canWrite, sendNote, NOTE_MAX } from '../gorus.js';
 
@@ -94,6 +95,7 @@ export function createPanels(ctx, modals) {
         x.addEventListener('click', () => { v = !v; show(); ctx.click(); set(k, v); }); show(); row(label, x, note);
       };
       tog('shake', 'Kamera sarsıntısı', true); tog('reducedMotion', 'Azaltılmış hareket', false, 'Arayüz animasyonlarını sadeleştirir');
+      if (getState().autoReady) tog('autoBuy', 'Otopilot yükseltme alsın', true, 'Otopilot açıkken paranı en uygun yükseltmeye harcar');
       const f = el('div', 'md-f left');
       f.append(btn('Kaydı taşı', 'ghost', saveCode), btn('İlerlemeyi sıfırla', 'ghost dangerish', () => confirm({ title: 'Her şey silinsin mi?', text: 'Paran, yükseltmelerin, Magma Özü ağacın ve başarımların tamamen silinir. Bunu geri alamazsın.', yes: 'Evet, sil', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
       b.append(f);
@@ -167,6 +169,22 @@ export function createPanels(ctx, modals) {
     let last = '', dl;
     const html = () => rows(Object.entries(getState().stats || {}));
     modals.open({ id: 'stats', title: 'İstatistikler', ic: 'stats', cls: 'mid', build(b) { dl = el('div'); b.append(dl); dl.innerHTML = last = html(); }, update() { const h = html(); if (h !== last) dl.innerHTML = last = h; } });
+  }
+
+  // ---- the road to 100 zeros
+  function road() {
+    let big, name, line, zn, list, key = '';
+    const upd = (s) => {
+      const v = s.earned || 0, z = zeros(v), k = fmt(v) + '/' + s.road; if (k === key || !big) return; key = k;
+      txt(big, digits(v)); txt(name, longName(v)); txt(zn, `${z} / 100`); bar(line, Math.min(1, z / 100));
+      const next = ROAD[s.road]; if (list._r === s.road) return; list._r = s.road;
+      list.innerHTML = ROAD.map((r, i) => `<li class="${i < s.road ? 'done' : r === next ? 'next' : ''}"><b>${r}</b><span>${esc(zeroName(r))}</span></li>`).join('');
+    };
+    modals.open({ id: 'road', title: '100 sıfıra doğru', ic: 'gem', cls: 'mid roadm', build(b) {
+      b.append(el('div', 'rd-top', '<small>Toplam kazancın</small><b class="rd-name"></b><p class="rd-big"></p><div class="rd-bar"><div class="track"><div class="fillb"></div></div><span></span></div>'));
+      name = b.querySelector('.rd-name'); big = b.querySelector('.rd-big'); line = b.querySelector('.rd-bar .fillb'); zn = b.querySelector('.rd-bar span');
+      list = el('ul', 'rd'); b.append(el('p', 'note', 'Her basamakta bütün kazancın kalıcı olarak 2 katına çıkar. Volkanı patlatsan da sayılır.'), list); upd(getState());
+    }, update: upd });
   }
 
   function pause() {
@@ -315,5 +333,5 @@ export function createPanels(ctx, modals) {
     }, update: upd });
   }
 
-  return { settings, daily, news, feedback, achievements, stats, pause, tree, prestige, mutators, layerDone, offline, win, confirm };
+  return { road, settings, daily, news, feedback, achievements, stats, pause, tree, prestige, mutators, layerDone, offline, win, confirm };
 }

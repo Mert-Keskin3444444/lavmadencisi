@@ -26,11 +26,12 @@ export const HEART = 4; // clearing this layer is the "finish" that the speed ra
 export const NAMED = LAYERS.length;
 
 // Everything below the Heart follows one rule, so the mine never ends. Checked with tools/denge.mjs.
-export const DEEP = { first: 0.6, mass: 2.15, value: 3, armor: 3 };
+// Past the tenth layer it climbs faster (fast), so that lifetime earnings pass 1 followed by 100 zeros near layer 60; below that it calms down again.
+export const DEEP = { first: 0.6, mass: 2.5, value: 3, armor: 3, fast: { from: 10, to: 62, mass: 6.6, value: 4, armor: 5 } };
 for (let i = HEART + 1; i < NAMED; i++) Object.assign(LAYERS[i], deepNumbers(i));
 function deepNumbers(i) {
-  const n = i - HEART, H = LAYERS[HEART], armor = H.armor + DEEP.armor * n;
-  return { depth: (i + 1) * 100, mass: H.mass * DEEP.first * DEEP.mass ** n, value: H.value * DEEP.value ** n, armor, heatRate: 0.55 * (1 + 0.1 * armor) * Math.min(1.25, 1 + 0.02 * n), geyser: Math.min(0.32, 0.22 + 0.01 * n), bombs: Math.min(26, 17 + n) };
+  const n = i - HEART, H = LAYERS[HEART], F = DEEP.fast, f = Math.max(0, Math.min(i, F.to) - F.from + 1), c = n - f, armor = H.armor + DEEP.armor * c + F.armor * f;
+  return { depth: (i + 1) * 100, mass: H.mass * DEEP.first * DEEP.mass ** c * F.mass ** f, value: H.value * DEEP.value ** c * F.value ** f, armor, heatRate: 0.55 * (1 + 0.1 * armor) * Math.min(1.25, 1 + 0.02 * n), geyser: Math.min(0.32, 0.22 + 0.01 * n), bombs: Math.min(26, 17 + n) };
 }
 
 // Layers without a name of their own: the name, the colours and the landmark come from the number, the same for every player.
@@ -52,12 +53,14 @@ export const styleOf = i => (i < NAMED ? i % 5 : (i * 2 + 1) % 5);
 
 export const UPGRADES = [
   { id: 'scoop', name: 'Scoop', cost: 20, growth: 1.6, max: 999 },
-  { id: 'crane', name: 'Crane', cost: 45, growth: 1.95, max: 40 },
+  { id: 'crane', name: 'Crane', cost: 45, growth: 1.95, max: 999 },
   { id: 'armor', name: 'Heat Armor', cost: 70, growth: 2.0, max: 1600 },
-  { id: 'robots', name: 'Robots', cost: 220, growth: 3, max: 12 },
+  { id: 'robots', name: 'Robots', cost: 220, growth: 3, max: 300, from: 12, late: 10 },
   { id: 'belt', name: 'Robot Motor', cost: 300, growth: 1.8, max: 999 },
   { id: 'refinery', name: 'Refinery', cost: 130, growth: 1.75, max: 999 },
 ];
+// price of the next level; robots cost ten times more each once the crew is full and an extra one means a better model
+export const priceOf = (u, l) => Math.ceil(u.late && l > u.from ? u.cost * u.growth ** u.from * u.late ** (l - u.from) : u.cost * u.growth ** l);
 
 export const SKILLS = [
   { id: 'frost', name: 'Frost Wave', key: 'Q', cooldown: 45, duration: 7, layer: 0, desc: 'Freezes the lava: no heat, no danger' },

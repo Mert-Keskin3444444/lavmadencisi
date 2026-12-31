@@ -119,7 +119,7 @@ async function main() {
   };
   // a finger works a little below the scoop so it does not hide it; less near the crest, so a press on the mound always digs the mound
   const fingerLift = () => { let m = 0; cast(my); if (!hitMound) return 0; while (m < 110) { cast(my - m - 5); if (!hitMound) break; m += 5; } return Math.min(62, m * 0.6); };
-  const move = e => { mx = e.clientX; my = e.clientY; world.setPointer(mx / innerWidth * 2 - 1, my / innerHeight * 2 - 1); };
+  const move = e => { mx = e.clientX; my = e.clientY; game.pointer.moves++; world.setPointer(mx / innerWidth * 2 - 1, my / innerHeight * 2 - 1); };
   canvas.addEventListener('pointerdown', e => { if (holdId !== null || e.button > 0) return; audio.unlock(); holdId = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } lift = 0; move(e); if (game.tapScreen(mx, my, e.pointerType === 'touch' ? 40 : 30)) return; if (e.pointerType === 'touch') lift = fingerLift(); planeY = null; restX = -99; const id = holdId; holdId = null; aim(); holdId = id; game.pointer.down = true; game.pointer.active = true; });
   addEventListener('pointermove', e => { if (holdId === null ? e.pointerType !== 'touch' : e.pointerId === holdId) move(e); });
   const up = e => { if (e.pointerId === holdId) { holdId = null; restX = mx; restY = my; game.pointer.down = false; } };
@@ -177,7 +177,7 @@ async function main() {
   };
   if (/[?&]test\b/.test(location.search)) window.__lm = { rank, game, world, field, fx, ui, audio, step, setTier, renderer, camera, manual: false, get adapter() { return adapter; }, get tier() { return [tier, scale]; }, pick(x, y) { const a = mx, b = my, l = lift, py = planeY, P = { ...game.pointer }; mx = x; my = y; lift = 0; planeY = null; const R = restX; restX = -99; aim(); restX = R; const r = { x: game.pointer.x, z: game.pointer.z }; mx = a; my = b; lift = l; planeY = py; Object.assign(game.pointer, P); return r; }, liftAt(x, y) { const a = mx, b = my; mx = x; my = y; const l = fingerLift(); mx = a; my = b; return l; } };
   const old = !!saved && (saved.runs > 0 || saved.runTime > 5);
-  if (playing) game.start(); else ui.start(() => { audio.unlock(); game.start(); if (old && newsUnseen()) ui.toast('Oyun güncellendi: yeni katmanlar, sandıklar ve günlük görevler geldi', 'win'); newsSeen(); });
+  if (playing) game.start(); else ui.start(() => { audio.unlock(); game.start(); if (old && newsUnseen()) ui.toast('Oyun güncellendi: sayılar 100 sıfıra çıkıyor, otopilot geldi', 'win'); newsSeen(); });
   if (!/[?&]manual\b/.test(location.search)) requestAnimationFrame(loop);
   // the shaders of the lowest tier are compiled in the background, so a later drop never hitches
   if (auto && tier !== 'low') setTimeout(() => world.prepare('low'), 2500);

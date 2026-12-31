@@ -20,7 +20,12 @@ const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= 
 const roof = p => 1e4 * (1 + p / 60) ** 6;
 // below the Heart the numbers outgrow that limit. Copies of the first version (other sites host some) drop a record with a layer over 4
 // or earnings over the roof, so l and e are cut to what they accept, and d (layer) and g (log10 of the earnings) carry the real values.
-const OLD_LAYER = 4, deepOk = (d, p) => d <= OLD_LAYER + 1 + p / 60, goodLog = (g, d) => g <= 13 + 1.15 * d;
+const OLD_LAYER = 4, deepOk = (d, p) => d <= OLD_LAYER + 1 + p / 60, goodLog = (g, d, p) => g <= 13 + 1.15 * d
+  // since 1.2 the deep layers pay far more: about two more zeros per layer down to the 62nd, and never faster than anyone can dig
+  || (g <= 23.5 + Math.min(6, 0.5 * Math.max(0, d - 9)) + 2.05 * Math.max(0, Math.min(d, 62) - 9) + 1.15 * Math.max(0, d - 62) && g <= 20 + 0.4 * p / 60);
+// the flag a player may pick; ISO 3166 codes, names come from the browser
+export const COUNTRIES = 'AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
+const country = v => (typeof v === 'string' && COUNTRIES.includes(v) ? v : '');
 export function readRecord(ev, now = Date.now() / 1000) {
   if (!ev || ev.kind !== KIND || !HEX64.test(ev.pubkey) || !HEX64.test(ev.id) || !HEX128.test(ev.sig) || !Number.isInteger(ev.created_at) || ev.created_at > now + 600) return null;
   if (typeof ev.content !== 'string' || ev.content.length > 400 || !Array.isArray(ev.tags) || ev.tags.length > 8 || !ev.tags.some(t => t?.[0] === 'd' && t[1] === D)) return null;
@@ -31,22 +36,22 @@ export function readRecord(ev, now = Date.now() / 1000) {
   const p = num(c.p, 0, 1e9), e = num(c.e, 0, 1e30), l = num(c.l, 0, 4), b = num(c.b ?? 0, 0, 1e7);
   if (p === null || e === null || l === null || b === null || e > roof(p) || b > p + 5 || (b > 0 && b < 180)) return null;
   r.name = nameProblem(c.n) ? 'Hidden Miner' : cleanName(c.n);
-  r.earned = e; r.layer = Math.floor(l); r.best = b; r.play = p; r.deep = r.layer;
+  r.land = country(c.c); r.earned = e; r.layer = Math.floor(l); r.best = b; r.play = p; r.deep = r.layer;
   const d = num(c.d, 0, 1e4), g = num(c.g, 0, 299);
-  if (d !== null && r.layer === OLD_LAYER && d >= OLD_LAYER && deepOk(d, p)) { r.deep = Math.floor(d); if (g !== null && 10 ** g > e && goodLog(g, r.deep)) r.earned = 10 ** g; }
+  if (d !== null && r.layer === OLD_LAYER && d >= OLD_LAYER && deepOk(d, p)) { r.deep = Math.floor(d); if (g !== null && 10 ** g > e && goodLog(g, r.deep, p)) r.earned = 10 ** g; }
   return r;
 }
 
 export function createRank({ getScore, relays = RELAYS, socket = u => new WebSocket(u), store = () => { try { return globalThis.localStorage; } catch { return null; } }, clock = () => Date.now() / 1000 }) {
   let me = load(), lib = null, busy = null, sending = null, timer = 0;
   const seen = new Map(), good = new Set(), healed = new Map();
-  const state = { status: 'idle', name: me.name, id: me.id, sent: 'none', version: 0, count: 0 };
-  const touch = () => { state.name = me.name; state.id = me.id; state.version++; };
+  const state = { status: 'idle', name: me.name, land: me.c, id: me.id, sent: 'none', version: 0, count: 0 };
+  const touch = () => { state.name = me.name; state.land = me.c; state.id = me.id; state.version++; };
 
   function load() {
     let d = null; try { d = JSON.parse(store()?.getItem(KEY)); } catch { /* unreadable: start over */ }
     const ok = d && HEX64.test(d.sk) && HEX64.test(d.id);
-    return { sk: ok ? d.sk : '', id: ok ? d.id : '', name: ok && !nameProblem(d.name) ? cleanName(d.name) : '', at: num(d?.at, 0, 1e11) ?? 0, e: num(d?.e, 0, 1e300) ?? 0, l: num(d?.l, 0, 1e4) ?? 0, b: num(d?.b, 0, 1e7) ?? 0, p: num(d?.p, 0, 1e9) ?? 0, last: typeof d?.last === 'string' ? d.last : '' };
+    return { sk: ok ? d.sk : '', id: ok ? d.id : '', name: ok && !nameProblem(d.name) ? cleanName(d.name) : '', c: country(d?.c), at: num(d?.at, 0, 1e11) ?? 0, e: num(d?.e, 0, 1e300) ?? 0, l: num(d?.l, 0, 1e4) ?? 0, b: num(d?.b, 0, 1e7) ?? 0, p: num(d?.p, 0, 1e9) ?? 0, last: typeof d?.last === 'string' ? d.last : '' };
   }
   const save = () => { try { store()?.setItem(KEY, JSON.stringify(me)); } catch { /* storage blocked: the name lasts for this visit */ } };
   const crypto2 = async () => (lib ??= await import('../vendor/noble/secp256k1.js'));
@@ -85,9 +90,9 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
 
   const take = r => { const o = seen.get(r.id); if (!o || r.at > o.at || (r.at === o.at && r.ev.id < o.ev.id)) { seen.set(r.id, r); return true; } return false; };
   const order = { earned: (a, b) => b.earned - a.earned || a.at - b.at, speed: (a, b) => a.best - b.best || a.at - b.at, deep: (a, b) => b.deep - a.deep || b.earned - a.earned || a.at - b.at };
-  function sorted(tab) { return [...seen.values()].filter(r => !r.gone && !r.bad && (tab !== 'speed' || r.best > 0)).sort(order[tab]); }
-  function board(tab) {
-    const all = sorted(tab), mine = all.findIndex(r => r.id === me.id);
+  function sorted(tab, land = '') { return [...seen.values()].filter(r => !r.gone && (!land || r.land === land) && !r.bad && (tab !== 'speed' || r.best > 0)).sort(order[tab]); }
+  function board(tab, land = '') {
+    const all = sorted(tab, land), mine = all.findIndex(r => r.id === me.id);
     return { rows: all.slice(0, SHOW), mine: mine < 0 ? null : { place: mine + 1, row: all[mine] }, total: all.length };
   }
 
@@ -134,6 +139,7 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
   }
   const content = () => {
     const p = Math.floor(me.p), l = Math.floor(me.l), e = Math.floor(Math.min(me.e, 1e30, roof(p) * 0.999)), c = { n: me.name, e, l: Math.min(l, OLD_LAYER), p, b: Math.floor(me.b) };
+    if (me.c) c.c = me.c;
     if (l > OLD_LAYER) { c.d = l; if (me.e > e * 1.01) c.g = Math.round(Math.log10(me.e) * 1e4) / 1e4; }
     return JSON.stringify(c);
   };
@@ -156,18 +162,19 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
     sending = push(body).catch(() => false).then(ok => { state.sent = ok ? 'ok' : 'fail'; sending = null; touch(); return ok; });
     return sending;
   }
-  async function join(name) {
+  // land: a country code the player picked, or '' to show none
+  async function join(name, land = me.c) {
     const why = nameProblem(name); if (why) return why;
     try {
       if (!me.sk) { const { utils, schnorr, etc } = await crypto2(), sk = utils.randomSecretKey(); me.sk = etc.bytesToHex(sk); me.id = etc.bytesToHex(schnorr.getPublicKey(sk)); }
     } catch { return 'Your browser does not support the leaderboard.'; }
-    me.name = cleanName(name); save(); touch();
+    me.name = cleanName(name); me.c = country(land); save(); touch();
     return await submit(true) ? '' : 'Could not connect. Your name is saved, we will retry soon.';
   }
   async function leave() {
     if (sending) await sending;
     const ok = me.at ? await push('{"x":1}', true).catch(() => false) : true; if (!ok) return false;
-    me.name = ''; me.last = ''; state.sent = 'none'; save(); touch(); return true;
+    me.name = ''; me.c = ''; me.last = ''; state.sent = 'none'; save(); touch(); return true;
   }
   // cheap enough to call every few seconds
   function tick() { if (me.name && clock() - timer > 30) { timer = clock(); submit(); } }

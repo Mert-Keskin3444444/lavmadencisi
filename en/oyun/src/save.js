@@ -6,7 +6,7 @@ export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'lav-madencisi-3d';
 const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra'];
 
-export const defaultSettings = () => ({ quality: 'auto', music: 0.6, sfx: 0.8, shake: true, reducedMotion: false });
+export const defaultSettings = () => ({ quality: 'auto', music: 0.6, sfx: 0.8, shake: true, reducedMotion: false, auto: false, autoBuy: true });
 
 export function blankSave() {
   return {
@@ -56,7 +56,7 @@ export function sanitize(raw) {
   s.settings.music = num(set.music, s.settings.music, 0, 1);
   s.settings.sfx = num(set.sfx, s.settings.sfx, 0, 1);
   if (typeof set.shake === 'boolean') s.settings.shake = set.shake;
-  if (typeof set.reducedMotion === 'boolean') s.settings.reducedMotion = set.reducedMotion;
+  for (const k of ['reducedMotion', 'auto', 'autoBuy']) if (typeof set[k] === 'boolean') s.settings[k] = set[k];
   s.tut = int(raw.tut, 0, 0, 99);
   const dl = obj(raw.daily), day = v => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '');
   const tasks = (Array.isArray(dl.t) ? dl.t : []).map(obj).filter(t => typeof t.id === 'string' && DAILY_IDS.includes(t.id)).slice(0, 3).map(t => ({ id: t.id, goal: int(t.goal, 1, 1, 1e6), base: num(t.base, 0), done: t.done === true }));
