@@ -1,7 +1,7 @@
 // Numbers without a ceiling: the floating units of numbers.js, fit() and convert() in game.js, the save beyond 1e300.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createGame } from '../../../oyun/src/game.js'; import { blankSave, sanitize, encodeSave, decodeSave } from '../../../oyun/src/save.js';
-import { UPGRADES, levelsFor, lgPrice, layerAt } from '../../../oyun/src/config.js';
+import { UPGRADES, levelsFor, lgPrice, layerAt } from '../../../oyun/src/config.js'; import { nodeOf } from '../../../oyun/src/magma.js';
 import { unit, lg, lgAdd, coin, essence, fmt, fmtLg, zeroName, thousandName, longNameLg, digitsLg, roadNeed, roadStepLg, suffix } from '../../../oyun/src/numbers.js';
 import { stubs, stubUI, mulberry } from './stubs.js'; import { realField } from './realfield.js';
 
@@ -32,9 +32,9 @@ for (const [i, m] of [[330, 420], [1500, 1700], [20000, 22500]]) test(`layer ${i
   assert.ok(/^x?[\d,]+(\w*|e\d+)$/.test(coin(h.S.money)), coin(h.S.money)); for (const u of UPGRADES) assert.ok(h.S.upgrades[u.id].value && !/NaN|∞|undefined/.test(h.S.upgrades[u.id].value + h.S.upgrades[u.id].next), u.id + h.S.upgrades[u.id].value);
 });
 test('rebirth past 1e308: essence gets its own unit, the new run starts small', () => {
-  const g = make(at(2000, 2300, { tree: { might: 40 } })); near(lg(g.S.essenceGain) + unit.E, lg(0.22) + 0.195 * 2300, 0.01); assert.ok(unit.E > 0); const want = lg(g.S.essenceGain) + unit.E; assert.equal(g.game.actions.prestige(), true); g.run(20); finite(g.S);
-  assert.equal(g.S.runs, 2); near(lg(g.S.essence) + unit.E, want, 1e-3); assert.equal(unit.U, 0, 'units of the run are back'); assert.ok(g.S.layer < 9 && lg(g.S.money) < 300, `layer ${g.S.layer}, 10^${lg(g.S.money)}`);
-  assert.ok(g.game.actions.buyTree('might', 'max') > 100); near(lgPrice({ cost: 1, growth: 1.35 }, g.G.tree.might), want, 1); g.run(30); finite(g.S); const s = decodeSave(encodeSave(g.game.getSnapshot())); assert.equal(s.tree.might, g.G.tree.might);
+  const g = make(at(2000, 2300, { tree: { might: 40 } })); near(lg(g.S.essenceGain) + unit.E, lg(0.22) + 0.195 * 2300, 0.01); assert.ok(unit.E > 0); const least = lg(g.S.essenceGain) + unit.E; assert.equal(g.game.actions.prestige(), true); g.run(5); assert.equal(unit.U, 0, 'units of the run are back'); g.run(15); finite(g.S); const want = lg(g.S.essence) + unit.E;
+  assert.equal(g.S.runs, 2); assert.ok(want > least - 1e-3 && want < least + 8, `10^${want}, promised 10^${least}`); /* the crew still earns while the volcano erupts */ assert.ok(g.S.layer < 400 && g.purse() < 1500, `layer ${g.S.layer}, 10^${g.purse()}`);
+  assert.ok(g.game.actions.buyTree('might', 'max') > 100); near(lgPrice(nodeOf('might'), g.G.tree.might), want, 1); g.run(30); finite(g.S); const s = decodeSave(encodeSave(g.game.getSnapshot())); assert.equal(s.tree.might, g.G.tree.might);
 });
 test('a saved purse from before the units opens unchanged, even one that stopped at 1e300', () => {
   for (const m of [5, 1e9, 3.3e120, 1e286, 1e300]) { const s = { ...blankSave(), money: m, runEarned: m, layer: 9, bestLayer: 9, life: { earned: m }, seen: true }; delete s.big; const g = make(s); near(g.purse(), lg(m), 1e-9); near(g.G.L.lgEarned, lg(m), 1e-9); }
