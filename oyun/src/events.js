@@ -30,7 +30,7 @@ export function createEvents(g) {
 
   // ---------- the goal of the layer and its relic ----------
   function score(id, n = 1) { // n: how many more, or 0 to start over
-    if (goal.id !== id || state.phase !== 'play' || g.auto() && id !== 'boss') return;
+    if (goal.id !== id || id !== 'boss' && (state.phase !== 'play' || g.auto())) return; // a guardian falls in its own scene, and the autopilot may beat it too
     have = n ? Math.min(goal.n, have + n) : relics.has(layer) ? have : 0;
     if (n && have >= goal.n) win(); else if (n && !relics.has(layer)) g.sfx('combo', 0.5, 0.8 + 0.5 * have / goal.n);
   }
@@ -85,7 +85,7 @@ export function createEvents(g) {
     // the scene shows it crack; the light breaks out a second later and the treasure flies
     g.cam?.(false); g.sfx('bossDown'); g.scene?.('bossDown', null, 2.4); const X = view.boss.x, Y = view.boss.y, Z = view.boss.z, id = view.boss.id, B0 = boss;
     g.cue?.(1, () => { g.burst?.(X, Y, Z, id); }); g.cue?.(2.6, () => { if (boss === B0 || !boss) g.track?.(false, 0); });
-    boss.dead = 0.001; view.boss.dead = 1; view.boss.mode = 'fall'; later.length = 0; ghosts.length = gases.length = 0; g.clearHazards(); g.bossDown(boss.def.name); score('boss'); pay(60, view.boss.x, 4, view.boss.z);
+    boss.dead = 0.001; view.boss.dead = 1; view.boss.mode = 'fall'; later.length = 0; ghosts.length = gases.length = 0; g.clearHazards(); g.bossDown(boss.def.name); if (g.cue) g.cue(2.8, () => score('boss')); else score('boss'); // the relic comes when the scene is over pay(60, view.boss.x, 4, view.boss.z);
   }
   function stepBoss(dt) {
     if (!has('boss')) return;
