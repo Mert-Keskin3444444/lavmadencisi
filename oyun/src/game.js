@@ -4,7 +4,8 @@ import { suffix, zeros, ROAD, roadStep, zeroName } from './numbers.js';
 import { createEvents } from './events.js';
 import { COUNT } from './atlas.js';
 import { createPower, POWER_ACH, ULT } from './power.js';
-import { dayKey, dayBefore, dailyTasks, dailyText } from './daily.js';
+import { dayKey, dayBefore, dailyTasks, dailyText, dailyEssence, setPay, DAY } from './daily.js';
+import { createStars, starText, metalUp } from './ach.js';
 
 export const TUNE = {
   cap0: 10, capGrow: 1.13, hover: 4.7, low: 3.1,
@@ -112,7 +113,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     phase: 'title', mutator: null, runs: 0, runTime: 0, upgrades: {}, skills: {}, tree: {}, scoopScreen: { x: 0, y: 0, visible: false },
     achievements: ACH.map(a => ({ id: a[0], name: a[1], desc: a[2], done: false })), settings: blankSave().settings, stats: {}, fps: 60, armorNeed: null,
     cleared: false, won: false, paused: false, perfect: false, sweet: TUNE.sweet, digging: false, lowered: false, danger: false, tutAt: { x: 0, y: 0 }, bestLayer: 0, boost: null, boostLeft: 0,
-    daily: { tasks: [], done: 0, streak: 0, all: false }, fresh: 0,
+    daily: { tasks: [], done: 0, streak: 0, all: false, set: 0, reward: 1, next: [] }, stars: null, fresh: 0,
   };
   for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, max: u.max, cost: u.cost, can: false, value: '', next: '', unit: '', note: '' };
   for (const u of TREE) state.tree[u.id] = { level: 0, max: u.max, cost: u.cost, can: false };
@@ -132,7 +133,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const scoop = { x: 2.6, y: TUNE.hover, z: 2.2, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0 };
   const craneArg = { x: 0, y: 0, z: 0, sway: { x: 0, z: 0 }, heat: 0, stunned: false, open: 0 };
   const chest = { on: false, x: 0, y: 0, z: 0, hp: 1, next: 0, hidden: false, extra: false }, chestArg = { x: 0, y: 0, z: 0, on: false, shake: 0 };
-  let boostT = 0, boostId = '', chestHit = 0, daily = { d: '', t: [], streak: 0, last: '' };
+  let boostT = 0, boostId = '', chestHit = 0, daily = { d: '', t: [], streak: 0, last: '', n: 0 };
   const boosted = id => boostT > 0 && boostId === id;
   const vein = { on: false, x: 0, y: 0, z: 0, r: TUNE.veinR, budget: 0, total: 1, t: 2.5, royal: false };
   const veinArg = { x: 0, y: 0, z: 0, r: 1, on: false, color: '#ffffff' };
@@ -234,7 +235,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     describe();
     afford();
   }
-  function achCount() { let n = 0; for (const a of state.achievements) if (a.done) n++; return n; }
+  function achCount() { stars.sync(); return stars.percent; } // percent of extra income from all achievements and stars
 
   function describe() {
     const T = TUNE, U = state.upgrades;
@@ -607,29 +608,34 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
 
   // ---------- daily tasks ----------
+  // The first three of a day keep the streak. After them come extra sets (daily.n counts the finished sets of today), a little harder and better paid each time.
+  const extraSet = today => (daily.last === today ? Math.max(1, daily.n || 0) : 0), daySum = row => dailyEssence(row, L.essenceTotal);
+  function newTasks(today, set) { daily.t = dailyTasks(today, { days: L.dailies, set, used: id => L[id] > 0 }).map(t => ({ ...t, base: L[t.id] || 0, done: false })); }
   function stepDaily() {
-    const today = dayKey(now());
-    if (daily.d !== today) { daily.d = today; daily.t = dailyTasks(today).map(t => ({ ...t, base: L[t.id] || 0, done: false })); }
+    const today = dayKey(now()), fresh = daily.d !== today;
+    if (fresh) { daily.d = today; daily.n = 0; }
+    let set = extraSet(today);
+    if (fresh || daily.t.every(t => t.done)) newTasks(today, set);
     let n = 0, won = false;
     for (const t of daily.t) {
       if (!t.done && (L[t.id] || 0) - t.base >= t.goal && state.phase !== 'title') {
-        t.done = won = true; const v = Math.max(1, Math.round(chestBase() * TUNE.taskPay)); earn(v, 'bonus');
-        sfx('achievement', 0.8); UI.toast(`Günün görevi tamam: ${dailyText(t.id, t.goal)}. +${fmt(v)}`, 'win');
+        t.done = won = true; const v = Math.max(1, Math.round(chestBase() * TUNE.taskPay * setPay(L.dailies, set))); earn(v, 'bonus');
+        sfx('achievement', 0.8); UI.toast(DAY.done(set, dailyText(t.id, t.goal), fmt(v)), 'win');
       }
       if (t.done) n++;
     }
     if (won && n === daily.t.length) {
-      daily.streak = daily.last === dayBefore(today) ? daily.streak + 1 : 1; daily.last = today; L.dailies++; L.dailyBest = Math.max(L.dailyBest, daily.streak);
-      const e = dailyEssence(daily.streak); state.essence += e; L.essenceTotal += e;
-      fx.confetti(); sfx('survive'); UI.banner('Günün görevleri bitti!', `+${e} Magma Özü. Yarın yenileri gelir`, 'win', 3.4);
+      if (!set) { daily.streak = daily.last === dayBefore(today) ? daily.streak + 1 : 1; daily.last = today; L.dailies++; L.dailyBest = Math.max(L.dailyBest, daily.streak); }
+      const e = daySum(set ? 1 : daily.streak); state.essence += e; L.essenceTotal += e;
+      fx.confetti(); sfx('survive'); UI.banner(set ? DAY.extra : DAY.all, set ? DAY.extraSub(e) : DAY.allSub(e, daily.streak), 'win', 3.4);
+      daily.n = set = set + 1; newTasks(today, set); n = 0;
     }
     if (won) { afford(); save(); }
     const alive = daily.last === today || daily.last === dayBefore(today), s = state.daily;
-    s.tasks = daily.t.map(t => ({ text: dailyText(t.id, t.goal), have: Math.min(t.goal, Math.max(0, t.done ? t.goal : (L[t.id] || 0) - t.base)), goal: t.goal, done: t.done }));
-    s.done = n; s.all = n === daily.t.length; s.streak = alive ? daily.streak : 0; s.reward = dailyEssence(s.all ? s.streak : s.streak + 1);
+    s.tasks = daily.t.map(t => ({ id: t.id, text: dailyText(t.id, t.goal), have: Math.min(t.goal, Math.max(0, t.done ? t.goal : (L[t.id] || 0) - t.base)), goal: t.goal, done: t.done }));
+    s.done = n; s.set = set; s.all = set > 0; s.streak = alive ? daily.streak : 0; s.reward = daySum(set ? 1 : s.streak + 1);
+    const first = s.streak + 1; s.next = [0, 1, 2, 3].map(i => ({ day: first + i, e: daySum(first + i) })); // what the next days in a row are worth
   }
-  // 1 a day, 2 from the third day in a row, 3 from the seventh
-  const dailyEssence = n => (n >= 7 ? 3 : n >= 3 ? 2 : 1);
 
   // ---------- vein ----------
   function stepVein(dt) {
@@ -1056,7 +1062,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     Object.assign(s, {
       v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: state.money + extra, essence: state.essence, runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics],
       up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: runEarned + extra, runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, bestWin,
-      ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last },
+      ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last, n: daily.n || 0 },
     });
     for (const k of SKILLS) s.cd[k.id] = state.skills[k.id].cd;
     Object.assign(s, pw.save());
@@ -1072,9 +1078,10 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); state.relics = [...ev.relics];
     setRoad(); setFresh();
     for (const a of state.achievements) a.done = s.ach.includes(a.id);
+    stars.reset();
     for (const k of SKILLS) state.skills[k.id].cd = s.cd[k.id];
     Object.assign(state.settings, s.settings); audio.setMusic(state.settings.music); audio.setSfx(state.settings.sfx);
-    refresh(); applyLayer(s.cleared ? Math.max(s.remaining, 0) : s.remaining, true); anger = s.anger; pw.load(s); refresh(); preview(); stats(); game.savedAt = s.t; stepDaily();
+    refresh(); applyLayer(s.cleared ? Math.max(s.remaining, 0) : s.remaining, true); anger = s.anger; pw.load(s); stars.quiet(); refresh(); preview(); stats(); game.savedAt = s.t; stepDaily();
     return true;
   }
   function away(sec) {
@@ -1106,14 +1113,22 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     s['Toplam kazanç'] = fmt(L.earned); s['Bu turdaki kazanç'] = fmt(runEarned); s['Oynama süresi'] = clock(L.playTime); s['Teslimat'] = fmt(L.deliveries);
     s['Kusursuz kepçe'] = fmt(L.perfects); s['En uzun kusursuz seri'] = fmt(L.bestStreak); s['En yüksek kombo'] = fmt(L.bestCombo); s['En büyük teslimat'] = fmt(L.bestDelivery);
     s['Kazılan damar'] = fmt(L.veins); s['Temiz atlatılan patlama'] = `${fmt(L.cleanEruptions)} / ${fmt(L.eruptions)}`; s['Tamir edilen robot'] = fmt(L.robotFixes); s['Vurulma sayısı'] = fmt(L.hits); s['Eriyen kepçe'] = fmt(L.overheats);
-    s['Volkan patlatma'] = fmt(state.runs); s['En hızlı bitiriş'] = bestWin ? clock(bestWin) : 'henüz yok'; s['Başarım bonusu'] = `+%${achCount()} kazanç`;
+    s['Volkan patlatma'] = fmt(state.runs); s['En hızlı bitiriş'] = bestWin ? clock(bestWin) : 'henüz yok'; s['Başarım bonusu'] = `+%${fmt(achCount())} kazanç`;
     s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest); s['Bulunan hazine'] = `${ev.relics.size} / ${COUNT}`; s['Yenilen bekçi'] = fmt(L.bosses);
   }
-  const achCtx = { L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; } };
+  const achCtx = {
+    L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; },
+    get zeros() { return zeros(L.earned); }, zerosTop: 300, get formTop() { return state.forms.length; }, get essence() { return L.essenceTotal; },
+  };
+  const stars = state.stars = createStars(achCtx, state.achievements);
   function checkAch() {
     let any = false;
     for (let i = 0; i < ACH.length; i++) if (!state.achievements[i].done && ACH[i][3](achCtx)) {
       state.achievements[i].done = any = true; sfx('achievement', 0.8); UI.toast(`Başarım: ${ACH[i][1]} (+%1 kazanç)`, 'win');
+    }
+    for (const w of stars.news()) {
+      any = true; if (w.gain) { sfx('achievement', 0.8); UI.toast(starText(w.title, w.star, w.gain), 'win'); }
+      if (w.star % 5 === 0) { fx.confetti(); UI.banner(...metalUp(w), 'win', 3); } // a row of five is full, the next metal begins
     }
     if (any) refresh();
   }
