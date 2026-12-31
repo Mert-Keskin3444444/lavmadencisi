@@ -64,12 +64,13 @@ export function createNovaUI(ctx, modals) {
   function choose(list, cb) {
     list = (list || []).map((o) => ({ ...o, laws: (o.laws || []).map(law).filter(Boolean) })); if (!list.length || modals.stack.some((m) => m.id === 'uni')) return;
     modals.open({ id: 'uni', title: t('Yeni evrenini seç', 'Choose your new universe'), cls: 'wide unim', closable: false, build(b, m) {
-      const g = el('div', 'unis'); let lean = -1;
+      const g = el('div', 'unis'), from = performance.now(); let lean = -1;
       list.forEach((o, i) => {
-        const S = skyOf(o.n), c = el('button', 'uni', `<b class="un-n">${esc(universeName(o.n))}</b>${o.laws.map((l) => `<span class="un-l"><i>${esc(l.name)}</i><span class="g">${icon('plus')}<span>${esc(l.good)}</span></span><span class="b">${icon('minus')}<span>${esc(l.bad)}</span></span></span>`).join('')}${o.pace ? `<span class="un-l"><span class="${o.time < 1 ? 'g' : 'b'}">${icon(o.time < 1 ? 'plus' : 'minus')}<span>${esc(o.pace)}</span></span></span>` : ''}<span class="mc-go">${t('Buraya doğ', 'Be born here')}</span>`), p = el('span', 'un-p'); p.append(planet(o.n, ctx.big ? 240 : 150)); c.prepend(p); c.style.setProperty('--a', S.a); c.style.setProperty('--b', S.b); c.style.setProperty('--i', i);
+        const S = skyOf(o.n), c = el('button', 'uni', `<b class="un-n">${esc(universeName(o.n))}</b>${o.laws.map((l) => `<span class="un-l"><i>${esc(l.name)}</i><span class="g">${icon('plus')}<span>${esc(l.good)}</span></span><span class="b">${icon('minus')}<span>${esc(l.bad)}</span></span></span>`).join('')}${o.pace ? `<span class="un-l pc"><span class="${o.time < 1 ? 'g' : 'b'}">${icon(o.time < 1 ? 'plus' : 'minus')}<span>${esc(o.pace)}</span></span></span>` : ''}<span class="mc-go">${t('Buraya doğ', 'Be born here')}</span>`), p = el('span', 'un-p'); p.append(planet(o.n, ctx.big ? 240 : 150)); c.prepend(p); c.style.setProperty('--a', S.a); c.style.setProperty('--b', S.b); c.style.setProperty('--i', i);
         const see = () => { if (lean !== i) { lean = i; actions.lean?.(o.n); } }; c.addEventListener('pointerenter', see); c.addEventListener('focus', see);
         if (!ctx.reduced) c.animate?.([{ transform: `translateY(${i === 1 ? 90 : 40}px) scale(.35)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: 140 * i, fill: 'backwards', easing: 'cubic-bezier(.2,1.25,.4,1)' });
-        c.addEventListener('click', () => { if (m.done) return; m.done = true; ctx.click(); see(); g.classList.add('go'); c.classList.add('me'); setTimeout(() => { m.close(true); cb?.(i); }, ctx.reduced ? 0 : 380); }); g.append(c);
+        c.addEventListener('click', () => { if (m.done || performance.now() - from < 600) return; // the worlds are still flying in: a finger that was tapping through the scene must not choose one
+          m.done = true; ctx.click(); see(); g.classList.add('go'); c.classList.add('me'); setTimeout(() => { m.close(true); cb?.(i); }, ctx.reduced ? 0 : 380); }); g.append(c);
       });
       b.append(g);
     } });

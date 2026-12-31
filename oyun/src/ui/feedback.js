@@ -66,9 +66,10 @@ export function createToasts(ctx, parent) {
       add(text, kind);
     },
     update(dt) {
-      for (let i = list.length - 1; i >= 0; i--) if ((list[i].left -= dt) <= 0) drop(i);
+      const card = ctx.root.classList.contains('card-on'); // the card with a name stands where messages stand: they wait for it and keep their time, a warning does not
+      for (let i = list.length - 1; i >= 0; i--) if (!(card && !list[i].e.classList.contains('t-danger')) && (list[i].left -= dt) <= 0) drop(i);
       held = ctx.tip && queue.length ? held + dt : 0;
-      if (queue.length && !busy() && list.length < (ctx.big ? 2 : 1)) { const o = queue.shift(); add(o.text, o.kind); }
+      if (queue.length && !card && !busy() && list.length < (ctx.big ? 2 : 1)) { const o = queue.shift(); add(o.text, o.kind); }
     },
     clear() { queue.length = 0; while (list.length) drop(0); },
   };
