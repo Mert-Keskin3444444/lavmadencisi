@@ -198,7 +198,7 @@ export function createPanels(ctx, modals, open) {
       c.append(btn('Devam et', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
       for (const [ic, l, fn] of [['gear', 'Ayarlar', settings], ['map', 'Müze', () => open.atlas()], ['daily', 'Görevler', daily], ['trophy', 'Başarımlar', achievements], ['stats', 'İstatistikler', stats], ['essence', 'Magma Özü', tree], ['news', 'Yenilikler', news], ...(canWrite() ? [['chat', 'Görüş bildir', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
-      c.append(g); b.append(c);
+      c.append(g); const exit = ctx.exit?.(); if (exit) c.append(btn('Oyundan çık', 'ghost', exit)); b.append(c);
     } });
   }
 

@@ -15,9 +15,11 @@ You are welcome to record, stream and monetize videos of the game.
 ## Geliştirme
 
 - `oyun/`: oyunun kendisi (Türkçe). `en/oyun/` bundan üretilir, elle düzenlenmez: `node tools/en.mjs`
+- Anlık güncelleme: `oyun/src/update.js`. Oyunu açık olanlar yeni sürümü 30 saniye içinde fark eder, dosyalar arkada iner, oyun kaydedilip kısa bir yükleme ekranıyla aynı yerden devam eder. Bunu `surum.json` başlatır; `node tools/en.mjs` onu da yazar, o yüzden `oyun/` içinde ne değişirse değişsin çalıştır. Birleştirmede `surum.json` çakışırsa yeniden çalıştırman yeterli. Kontrol: `node tools/surum.mjs --kontrol`
 - `oyun/src/news.js`: yayınlanan güncellemelerin iki dildeki tek listesi. Oyundaki Yenilikler ekranı ve sürüm numarası buradan gelir, site sayfaları da buradan okuyabilir: `import { NEWS } from './oyun/src/news.js'`. Yalnızca yayına giren şeyleri yaz.
 - `node tools/denge.mjs 6`: oyunu bir bota oynatır, her katmanın kaç dakika sürdüğünü yazar. Fiyat ya da katman sayıları değişince çalıştır.
 - `index.html`, `rehber.html`, `basin.html`, `gizlilik.html` ve `en/` altındaki karşılıkları: site sayfaları. Bir metin değişince iki dilde de değiştir.
+- `katmanlar.html` ve `en/layers.html`: 100 katmanın sayfası, elle düzenlenmez. `oyun/src/atlas.js`, `config.js`, rehberin üst menüsü ya da alt bilgisi değişince: `node tools/katmanlar.mjs`. Resimler `img/katman/` içinde.
 - `site.css` ya da `site.js` değişince sayfalardaki `?v=` sayısını bir artır, yoksa tarayıcılar eskisini gösterebilir.
 - `img/basin/` içindeki adresler oyun sitelerinde kullanılıyor, dosya adlarını değiştirme.
 - `reklam.js`: reklam ayarları

@@ -15,7 +15,7 @@ export function createFloats(ctx, parent) {
     if (it.kind !== kind) { it.kind = kind; it.e.className = 'float f-' + kind; }
     side = -side;
     const big = kind === 'perfect' || kind === 'crit';
-    const jx = (big ? 0 : side * (8 + Math.random() * 20)), mx = ctx.big ? 90 : 60;
+    const jx = (big ? 0 : side * (8 + Math.random() * 20)), mx = ctx.big ? 90 : 72;
     const rise = ctx.big ? (big ? 92 : 76) : ctx.h < 480 ? 34 : 54;
     // never rise into the top panels
     x = Math.max(mx, Math.min(ctx.w - mx, x + jx)); y = Math.max((ctx.big ? 165 : ctx.h < 480 ? 95 : 185) + rise, y);

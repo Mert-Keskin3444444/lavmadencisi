@@ -13,7 +13,7 @@ export const TUNE = {
   veinMult: 5, veinBudget: 0.42, veinR: 1.25, royalChance: 0.12, royalMult: 2.5,
   refGrow: 1.12, robotCarry: 1.7, robotGrow: 1.2, idleShare: 0.05,
   angerTime: 118, angerDig: 0.0085, eruptTime: 14, bombWarn: 1.4, geyserWarn: 1.1, hitLoss: 0.6, hitHeat: 0.35,
-  chestSeconds: 45, doneWait: 1.5, tail: 0.06, dynLoads: 3, dynShare: 0.6, magnetTime: 1.5,
+  chestSeconds: 45, doneWait: 1.5, tail: 0.06, tailFirst: 0.13, tailRate: 0.0085, tailRateFirst: 0.013, dynLoads: 3, dynShare: 0.6, magnetTime: 1.5,
   essK: 0.22, essP: 0.195, winEssence: 1.5, regrow: 0.6, offline: 0.4, offlineMax: 8 * 3600,
   chestAt: [0.88, 0.64, 0.4, 0.16], chestR: 1.5, chestDig: 0.45, chestPay: 10, boostHand: 2, boostHeat: 0.3, boostRobot: 3, taskPay: 40,
   crew: 12, craneTop: 40, craneHand: 1.09, model: 1.3, slowMax: 480, slowAgain: 75, liftShare: 0.3, liftAlone: 0.8, autoWait: 2.5, autoSpeed: 0.8,
@@ -110,7 +110,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     phase: 'title', mutator: null, runs: 0, runTime: 0, upgrades: {}, skills: {}, tree: {}, scoopScreen: { x: 0, y: 0, visible: false },
     achievements: ACH.map(a => ({ id: a[0], name: a[1], desc: a[2], done: false })), settings: blankSave().settings, stats: {}, fps: 60, armorNeed: null,
     cleared: false, won: false, paused: false, perfect: false, sweet: TUNE.sweet, digging: false, lowered: false, danger: false, tutAt: { x: 0, y: 0 }, bestLayer: 0, boost: null, boostLeft: 0,
-    daily: { tasks: [], done: 0, streak: 0, all: false },
+    daily: { tasks: [], done: 0, streak: 0, all: false }, fresh: 0,
   };
   for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, max: u.max, cost: u.cost, can: false, value: '', next: '', unit: '', note: '' };
   for (const u of TREE) state.tree[u.id] = { level: 0, max: u.max, cost: u.cost, can: false };
@@ -120,6 +120,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const D = { cap: 10, speed: 10, dig: 10, radius: 1.45, scale: 1, heat: 1, cool: 0.5, robots: 0, carry: 1, walk: 2, value: 1, hand: 1, robotMult: 1, veinExtra: 4, comboTime: 9, perfect: 0.25, bombs: 1, window: 0.14, mass: 1250, lift: 1, pay: 1 };
 
   let time = 0, runEarned = 0, bestLayer = 0, bestWin = 0, pendingMut = null, tut = 0, tutShown = undefined, tutT = 0, veinT = 0, moved = 0, slept = 0, doneT = 0, doneV = 0, tailSaid = false;
+  let lesson = null, lessonT = 0, lessonN = {}, clicks = 0, pressT = 0, early = 0, pileT = 0; // tips that answer a mistake, see teach()
   let bonus = 0, over = 0, stunT = 0, heatWarned = false, blockDig = false, wasDown = false, wasPress = false, engaged = false, dugPress = 0, perfectLoad = false, streak = 0;
   let comboT = 0, anger = 0, eruptT = 0, eruptHits = 0, eruptDeliv = 0, bombsLeft = 0, bombT = 0, angryWarned = false, invuln = 0, lavaY = 0;
   let frostT = 0, magnetT = 0, frostVis = 0, geyserCd = 6, openT = 0, digFx = 0, clinkT = 0, pulseT = 0, magFx = 0;
@@ -238,6 +239,11 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     for (const u of UPGRADES) { const s = state.upgrades[u.id]; s.can = s.level < s.max && state.money >= s.cost; }
     for (const u of TREE) { const s = state.tree[u.id]; s.can = s.level < s.max && state.essence >= s.cost; }
   }
+  // Until the first load is in the hopper nothing can go wrong: the scoop neither spills nor melts and the volcano sleeps.
+  const training = () => tut < 4 && L.deliveries === 0;
+  const firstFloor = () => state.layer === 0 && bestLayer === 0 && state.runs === 0;
+  // How much a first-time player has earned; the HUD opens its parts by it. Everyone who has been deeper sees everything.
+  const setFresh = () => { state.fresh = bestLayer > 0 || state.runs > 0 ? -1 : L.earned; };
   const needArmor = () => !bottom() && up.armor < below().armor;
   const incomeFloor = () => D.cap * D.lift * layer().value * D.value * 0.25;
   const chestBase = () => Math.max(ema, incomeFloor());
@@ -312,10 +318,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (bonus > D.cap) { fx.coinBurst(hopTop, 14); world.miner.cheer(); } else if (perfectLoad && state.combo >= 5) world.miner.cheer();
     game.loadView?.jiggle?.(0.6);
     state.load = 0; bonus = 0; over = 0; perfectLoad = false; state.perfect = false; openT = 0.45;
-    if (tut === 3 || (tut < 3 && f >= 0.6)) tut = 4;
+    if (tut === 3 || (tut < 3 && (f >= 0.6 || L.deliveries > 1))) tut = 4;
+    setFresh();
   }
 
   function overheat() {
+    if (!auto.on) teach(state.load >= D.cap * 0.85 ? 'late' : 'edge', 7);
     L.overheats++; ev.onMelt();
     fx.burst(scoopPos, '#ff5a1e', 26, 1.2); fx.splash(scoopPos, 1.3);
     sfx('overheat', 1, 1, scoop.x); shake(0.5); world.miner.scared();
@@ -398,6 +406,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const press = self ? auto.down : play && pointer.down && pointer.active !== false;
     if (self) blockDig = false; else if (press && !wasPress) blockDig = clickAt(pointer.x, pointer.z);
     if (!press) blockDig = false;
+    if (training() && !self) { if (press) pressT += dt; else { if (pressT > 0 && pressT < 0.4 && state.fill < 0.2) { if (++clicks > 1) teach('hold', 6); } else if (pressT > 0) clicks = 0; pressT = 0; } }
     wasPress = press;
     // a press outside the mound only steers; a press far from the scoop travels first, then digs (one finger is enough)
     const inBed = ((px - FLD.cx) / 7.4) ** 2 + ((pz - FLD.cz) / 6.4) ** 2 < 1;
@@ -437,14 +446,15 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       } else if (f >= 1) { over = Math.min(0.2, over + want / D.cap); digging = true; }
       if (f < 1 && state.load >= D.cap * 0.9999) { state.load = D.cap; sfx('full', 0.8, 1, scoop.x); }
     }
+    if (training()) over = 0;
     state.digging = digging;
 
     // heat
     if (stunT > 0) state.heat = Math.max(0.3, state.heat - 0.32 * dt);
     else if (frostT > 0) state.heat = Math.max(0, state.heat - 0.6 * dt);
     else if (down && scoop.y < TUNE.low + surf) {
-      const h = layer().heatRate * D.heat * ev.M.heat * clamp(1.22 - 0.09 * surf, 0.85, 1.22) * (over > 0 ? TUNE.overHeat : contact ? 1 : 0.4) * (boosted('breeze') ? TUNE.boostHeat : 1);
-      state.heat += h * dt;
+      const h = layer().heatRate * D.heat * ev.M.heat * clamp(1.22 - 0.09 * surf, 0.85, 1.22) * (over > 0 ? TUNE.overHeat : contact ? (firstFloor() ? (bed ? 0.85 : 0.3) : 1) : 0.4) * (boosted('breeze') ? TUNE.boostHeat : 1);
+      state.heat = training() ? Math.min(0.6, state.heat + h * dt) : state.heat + h * dt;
       if (state.heat >= 1) overheat();
       else if (state.heat > 0.72 && !heatWarned) { heatWarned = true; sfx('hot', 0.8, 1, scoop.x); }
     } else state.heat = Math.max(0, state.heat - D.cool * ev.M.cool * dt);
@@ -454,11 +464,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     // release
     if (wasDown && !down && dugPress > 0 && stunT <= 0) {
       const f = state.load / D.cap; ev.onLift(f);
-      if (over > TUNE.grace) { streak = 0; perfectLoad = false; floatAt(scoop.x, scoop.y + 1, scoop.z, 'Taştı!', 'bad'); }
+      if (over > TUNE.grace) { streak = 0; perfectLoad = false; floatAt(scoop.x, scoop.y + 1, scoop.z, 'Taştı!', 'bad'); teach('late', 6); }
       else if (f >= TUNE.sweet) markPerfect();
       else if (state.load > 0) { perfectLoad = false; if (f < 0.9) streak = 0; }
       dugPress = 0;
-      if (tut === 2 && state.load >= D.cap * 0.6) tut = 3;
+      if (tut <= 2 && f >= 0.6) tut = 3;
+      else if (tut <= 2 && f > 0.05) { if (early++ < 1 && f < 0.6) teach('more', 5); else tut = 3; }
     }
     if (!down) over = 0;
     wasDown = down;
@@ -665,7 +676,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function stepAnger(dt) {
     if (state.phase === 'play') {
       if (!state.erupting) {
-        addAnger(dt / TUNE.angerTime);
+        if (!training()) addAnger(dt / TUNE.angerTime);
         if (anger > 0.82 && !angryWarned) { angryWarned = true; sfx('angry', 0.5, 1.2); UI.toast('Volkan kızıyor, hazır ol!', 'danger'); }
         if (anger >= 1) beginEruption();
       } else {
@@ -841,12 +852,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     layerTime += dt; state.runTime += dt; L.playTime += dt;
     // last crumbs come by themselves, no hunting for the final pebble
     if (rem < 0.1 && ev.fighting()) { field.setLayer(state.layer, 0.3); UI.toast('Bekçi yeni maden püskürttü, atışa devam!', 'danger'); shake(0.4); return; }
-    const fast = ev.fast();
-    if (rem > 0 && (rem < TUNE.tail || fast)) {
+    const fast = ev.fast(), first = firstFloor(); // it must not end in a hunt for pebbles
+    if (rem > 0 && (rem < (first ? TUNE.tailFirst : TUNE.tail) || fast)) {
       if (sweep === 0 && !tailSaid && !state.cleared && !fast) { tailSaid = true; UI.toast('Son kırıntılar kendiliğinden uçuyor!', 'info'); }
       sweep += dt;
       if (sweep > 0.16) {
-        const got = clamp(fin(field.takeAnywhere(Math.min(rem, (fast ? 0.12 : 0.0085) * sweep), HOP.x, HOP.z), 0), 0, 1) * D.mass; sweep = 0;
+        const got = clamp(fin(field.takeAnywhere(Math.min(rem, (fast ? 0.12 : first ? TUNE.tailRateFirst : TUNE.tailRate) * sweep), HOP.x, HOP.z), 0), 0, 1) * D.mass; sweep = 0;
         const v = got * layer().value * D.value + dust, w = Math.floor(v); dust = v - w;
         if (w > 0) { const p = field.topPoint(); P1.x = fin(p?.x, 0); P1.y = 0.4; P1.z = fin(p?.z, 0); payStream(P1, hopTop, field.pickColor(), 4, { spread: 0.8, arc: 1.6, time: 0.8 }, w, 'hand'); }
       }
@@ -1029,10 +1040,10 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const s = sanitize(raw); if (!s) return false;
     settleAll(); clearHazards(); resetRun(); cineCb = null; cineEnd = 0;
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
-    runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0;
+    runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; clicks = early = 0;
     Object.assign(up, s.up); Object.assign(tree, s.tree); for (const k of LIFE) L[k] = fin(s.life[k], 0);
     ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); state.relics = [...ev.relics];
-    setRoad();
+    setRoad(); setFresh();
     for (const a of state.achievements) a.done = s.ach.includes(a.id);
     for (const k of SKILLS) state.skills[k.id].cd = s.cd[k.id];
     Object.assign(state.settings, s.settings); audio.setMusic(state.settings.music); audio.setSfx(state.settings.sfx);
@@ -1077,12 +1088,14 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function tutorial(dt) {
     if (state.phase !== 'play') return show(null);
-    if (tut === 0 && moved > 5) tut = 1;
+    if (tut === 0 && (moved > 5 || state.load > 0)) tut = 1;
     if (tut === 1 && state.load > D.cap * 0.2) tut = 2;
     if ((tut === 2 || tut === 3) && state.load <= 0 && !state.lowered) tut = 1; // melted or spilled: once more
     let s = null;
     if (tut <= 3) s = TUT[tut];
     if (tut === 2 && !state.lowered) s = 'dig';
+    if (tut < 3 && (pileT -= dt) <= 0) { pileT = 0.4; const p = field.topPoint(); if (p) { pile.x = fin(p.x, FLD.cx); pile.y = fin(p.y, 2); pile.z = fin(p.z, FLD.cz); } }
+    if (tut < 3) tutAt(pile.x, pile.y, pile.z);
     if (tut === 4) { if (tutT === 0) tutT = time + 6; s = 'heat'; if (time > tutT) { tut = 5; } }
     if (tut === 5 && state.upgrades.scoop.can) s = 'upgrade';
     if (tut === 6 && vein.on && L.veins === 0 && veinT < 12) { veinT += dt; s = 'vein'; tutAt(vein.x, vein.y + 0.4, vein.z); }
@@ -1090,8 +1103,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (tut >= 5 && chest.on && L.chests === 0 && !state.erupting && s !== 'upgrade') { s = 'chest'; tutAt(chest.x, chest.y + 1.6, chest.z); }
     if (tut === 7 && !state.erupting) tut = 8;
     if (tut >= 5 && L.robotFixes === 0) for (const r of robots) if (r.down) { s = 'robot'; tutAt(r.x, r.y + 1.4, r.z); break; }
+    if (lessonT > 0 && !(state.erupting && lesson !== 'late')) { lessonT -= dt; if (lesson === 'more' && state.lowered && state.fill > 0.5) lessonT = 0; if (lesson === 'hold' && state.fill > 0.3) lessonT = 0; if (lessonT > 0) s = lesson; if (lesson === 'hold') tutAt(pile.x, pile.y, pile.z); }
     show(s);
   }
+  const pile = { x: FLD.cx, y: 2, z: FLD.cz };
+  // answers a mistake where it happens; each one a few times at most
+  function teach(id, sec) { if (state.phase !== 'play' || L.playTime > 900 || (lessonN[id] || 0) >= 3) return; lessonN[id] = (lessonN[id] || 0) + 1; lesson = id; lessonT = sec; }
   function tutAt(x, y, z) { const p = game.project?.(x, y, z); if (p) { state.tutAt.x = p.x; state.tutAt.y = p.y; } }
   function show(s) { if (s !== tutShown) { tutShown = s; UI.tutorial(s); } }
 
@@ -1106,7 +1123,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (secT >= 0.5) {
       // average over ~20 s, honest from the first second
       emaN = Math.min(1, emaN + secT / 20); ema += (secAcc / secT - ema) * Math.min(1, secT / (20 * Math.max(0.12, emaN))); state.moneyPerSec = ema < 0.05 ? 0 : ema;
-      secT = 0; secAcc = 0; preview(); checkAch(); stats(); stepDaily();
+      secT = 0; secAcc = 0; preview(); checkAch(); stats(); stepDaily(); setFresh();
     }
   }
 

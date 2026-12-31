@@ -198,7 +198,7 @@ export function createPanels(ctx, modals, open) {
       c.append(btn('Continue', 'go big', () => m.close(), true));
       const g = el('div', 'menu-g');
       for (const [ic, l, fn] of [['gear', 'Settings', settings], ['map', 'Museum', () => open.atlas()], ['daily', 'Tasks', daily], ['trophy', 'Achievements', achievements], ['stats', 'Statistics', stats], ['essence', 'Magma Essence', tree], ['news', 'What’s new', news], ...(canWrite() ? [['chat', 'Send feedback', feedback]] : [])]) { const x = el('button', 'tile', `${icon(ic)}<span>${l}</span>`); x.addEventListener('click', () => { ctx.click(); fn(); }); g.append(x); }
-      c.append(g); b.append(c);
+      c.append(g); const exit = ctx.exit?.(); if (exit) c.append(btn('Exit game', 'ghost', exit)); b.append(c);
     } });
   }
 
