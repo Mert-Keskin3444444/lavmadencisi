@@ -102,7 +102,7 @@ export function createPower(g) {
   }
 
   // ---------- the Lava Tornado ----------
-  let ot = 0, ok = 0, payT = 0, pot = 0, acc = 0, shout = 0;
+  let ot = 0, ok = 0, payT = 0, pot = 0, acc = 0, shout = 0, bite = 0;
   const T = { on: false, x: 0, y: 0, z: 0, top: 0, k: 0, color: '#ffffff' };
   function charge(v) {
     if (u.on || state.phase !== 'play' || L.deliveries < ULT.from) return;
@@ -112,7 +112,7 @@ export function createPower(g) {
   function use() {
     if (state.phase !== 'play' || state.paused || u.on || u.k < 1) { if (!u.on) g.deny(); return false; }
     if (state.load > 0) g.deliver();
-    u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = 0; shout = 0; L.ults++;
+    u.on = true; u.k = 0; u.n = 0; u.left = 1; ot = ULT.time; payT = 0.5; pot = acc = shout = bite = 0; L.ults++;
     g.calm(); audio.sfx('ult'); audio.setFever?.(1); W.fever?.(1); W.cam?.play?.('ult', g.scoopPos, 1); W.cam?.storm?.(true); slow(0.35, 0.3); g.shake(0.7); W.miner.awe?.(g.scoopPos, 3);
     if (L.ults <= 3) g.UI().banner(t('LAV HORTUMU!', 'LAVA TORNADO!'), t('Hortumu yığının üstünde gezdir', 'Steer the tornado over the pile'), 'win', 2.2);
     return true;
@@ -122,8 +122,7 @@ export function createPower(g) {
     if (!u.on || scene) return; // a scene in the middle of it (a guardian falls) holds the storm
     ot -= dt; u.left = clamp(ot / ULT.time, 0, 1);
     if (state.phase !== 'play') { end(true); return; }
-    const got = g.rip(scoop.x, scoop.z, ULT.r * Math.max(1, g.D.scale * 0.85), ULT.loads / ULT.time * dt); // in loads, veins included in its worth
-    pot += got.worth; acc += got.loads;
+    if ((bite += dt) >= 0.1 || ot <= 0) { const got = g.rip(scoop.x, scoop.z, ULT.r * Math.max(1, g.D.scale * 0.85), ULT.loads / ULT.time * bite); bite = 0; pot += got.worth; acc += got.loads; } // in loads, veins included in its worth
     const n = Math.floor(acc + 1e-6); if (n > u.n) { L.deliveries += n - u.n; g.ev().onStorm(ULT.boss * (n - u.n)); u.n = n; }
     if ((payT -= dt) <= 0) { payT = 0.28; if (pot >= 1) { const v = Math.round(pot); pot = 0; g.throwOre(v, 12); shout += v; if (++T.beat % 3 === 0) { g.floatHopper('+' + g.fmt(shout)); shout = 0; } } }
     if (ot <= 0) end(false);

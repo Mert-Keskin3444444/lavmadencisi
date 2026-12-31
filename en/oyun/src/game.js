@@ -190,7 +190,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     // tears ore out of the hill around the scoop, in loads; whatever a vein or a chest holds comes along
     rip(x, z, r, loads) {
       const m = D.mass / D.lift, frac = Math.min(loads * D.cap / m, field.remaining); if (!(frac > 0)) return { loads: 0, worth: 0 };
-      const got = clamp(fin(field.suck(x, z, r, frac), 0), 0, frac) * m, keep = bonus; bonus = 0; mineVein(x, z, r, got); if (got > 0) hitChest(x, z, r, got); const ex = bonus; bonus = keep;
+      let q = clamp(fin(field.suck(x, z, r, frac), 0), 0, frac); if (q < frac * 0.9) q += clamp(fin(field.suck(x, z, r * 2.4, (frac - q) * 0.6), 0), 0, frac); // over bare ground the wind still pulls ore in from further away, a little slower
+      const got = q * m, keep = bonus; bonus = 0; mineVein(x, z, r, got); if (got > 0) hitChest(x, z, r, got); const ex = bonus; bonus = keep;
       return { loads: got / D.cap, worth: (got + ex) * layer().value * D.value * D.pay * ev.M.hand * ULT.pay * state.comboMult };
     },
     throwOre(v, n) { P1.x = scoop.x; P1.y = scoop.y - 1.2; P1.z = scoop.z; payStream(P1, hopTop, field.pickColor(), n, { spread: 1.5, arc: 1.4, time: 0.6, stagger: 0.3 }, v, 'ult'); },

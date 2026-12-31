@@ -29,4 +29,4 @@ while (t < hours * 3600) {
   log();
   if (pr && st.layer + 1 >= pr && st.phase === 'play') g.actions.prestige();
 }
-console.log('hortum', ults); console.log('end layer', st.layer + 1, 'progress', st.progress.toFixed(2), 'since', ((t - tL) / 60).toFixed(0), 'min', JSON.stringify(st.daily));
+console.log("hortum", ults, "en iyi", g.debug.L.ultBest, "son", st.ult.n); console.log('end layer', st.layer + 1, 'progress', st.progress.toFixed(2), 'since', ((t - tL) / 60).toFixed(0), 'min', JSON.stringify(st.daily));
