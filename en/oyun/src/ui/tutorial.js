@@ -20,9 +20,9 @@ const T = {
   robot: ['Robot down', 'Click it to get it back on its feet.', 'Tap it to get it back on its feet.', 'spot', 'ptr'],
   ult: ['Lava Tornado ready!', 'Click the glowing orb or press R. Sweep the tornado over the pile and it throws the ore into the hopper.', 'Tap the glowing orb. Sweep the tornado over the pile with your finger and it throws the ore into the hopper.', 'orb', 'ptr'],
   // things without an end, each told once (game.js endless)
-  star: ['Milestone ahead', 'This upgrade doubles at every milestone. Nearly there!', null, 'star', 'ptr'],
+  star: ['A star is coming', 'Every star makes this upgrade twice as strong. Nearly there!', null, 'star', 'ptr'],
   ring: ['A new ring on the tree', 'Fill a ring and the next one opens above it, without an end. Look here.', null, 'ess', 'ptr'],
-  stars: ['Your stars add up', 'Every star raises all your income, and there is always another. Find them in Achievements.', null, 'trophy', 'ptr'],
+  stars: ['Your achievement stars add up', 'Every one raises all your income, and there is always another. Find them in Achievements.', null, 'trophy', 'ptr'],
 };
 
 const FIXED = { card: 1, star: 1, anger: 1, skill: 1, orb: 1, ess: 1, trophy: 1 }, TOP = { anger: 1, ess: 1, trophy: 1 };

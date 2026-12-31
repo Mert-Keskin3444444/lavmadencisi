@@ -6,6 +6,7 @@ import { ringIds, nodeOf, ringName, ringNeed } from '../magma.js';
 import { el, txt, cls, esc } from './dom.js';
 import { icon } from './icons.js';
 import { fmt, essence } from './format.js';
+import { level } from './cards.js';
 
 const t = (tr, en) => (EN ? en : tr), TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = k => 1 - (1 - k) ** 3;
 export const TREE_NAME = t('Magma Özü Ağacı', 'Magma Essence Tree');
@@ -105,7 +106,7 @@ export function openTree(ctx, modals, erupt) {
     upd(getState());
   }
   function buy(n) {
-    const id = sel, a = st(id), lv = a?.level || 0, star = a?.star || 0; if (!a) return;
+    const id = sel, a = st(id), lv = a?.level || 0, star = a?.star || 0; if (!a || !card) return; // the window may be closing
     actions.buyTree?.(id, n); const b = st(id), o = nodeEl(id), got = (b?.level || 0) - lv;
     if (got <= 0) { if (!ctx.reduced) for (const e of [o?.orb, card.querySelector('.mc-1')]) e?.animate?.([{ translate: 0 }, { translate: '-5px' }, { translate: '5px' }, { translate: 0 }], { duration: 180 }); return; }
     if (!ctx.reduced && pulses.length < 8) pulses.push({ id, r: nodeOf(id).ring, t: 0, star: (b.star || 0) > star, n: got }); else land({ id, star: (b.star || 0) > star, n: got });
@@ -130,7 +131,7 @@ export function openTree(ctx, modals, erupt) {
     if (seenEss !== s.essence) { if (seenEss !== null && s.essence > seenEss && !ctx.reduced) ess.animate?.([{ scale: 1 }, { scale: 1.2 }, { scale: 1 }], { duration: 260 }); seenEss = s.essence; txt(ess, essence(s.essence || 0)); }
     txt(gain, s.canPrestige ? t(`Şimdi patlatırsan +${essence(s.essenceGain || 0)}`, `Erupt now for +${essence(s.essenceGain || 0)}`) : t('Patlatmak için Katman 3’e ulaş', 'Reach Layer 3 to erupt')); if (boom.disabled !== !s.canPrestige) boom.disabled = !s.canPrestige;
     for (const G of groups.values()) {
-      if (G.shut) { const q = s.treeNext || { have: 0, need: ringNeed(open - 1) }, k = clamp(q.have / Math.max(1, q.need), 0, 1), f = G.plate.querySelector('.fillb'); if (f && f._k !== k) { f._k = k; f.style.transform = `translate3d(${(k - 1) * 100}%,0,0)`; } const m = G.plate.querySelector('small'); if (m) txt(m, t(`Açılması için ${fmt(Math.max(0, q.need - q.have))} seviye daha al`, `Buy ${fmt(Math.max(0, q.need - q.have))} more levels to open it`)); continue; }
+      if (G.shut) { const q = s.treeNext || { have: 0, need: ringNeed(open - 1) }, k = clamp(q.have / Math.max(1, q.need), 0, 1), f = G.plate.querySelector('.fillb'); if (f && f._k !== k) { f._k = k; f.style.transform = `translate3d(${(k - 1) * 100}%,0,0)`; } const m = G.plate.querySelector('small'); if (m) txt(m, t(`Açılması için ${level(Math.max(0, q.need - q.have))} seviye daha al`, `Buy ${level(Math.max(0, q.need - q.have))} more level${q.need - q.have === 1 ? '' : 's'} to open it`)); continue; }
       for (const o of G.nodes) {
         const a = s.tree?.[o.id], lv = a?.level || 0, max = a && a.level >= (a.max ?? Infinity), from = a?.from || 0, k = max ? 1 : a?.goal ? (lv - from) / Math.max(1, a.goal - from) : lv ? 1 : 0;
         txt(o.l, max ? t(`${lv}, en üst`, `${lv}, maxed`) : lv ? t(`Sv. ${fmt(lv)}`, `Lv. ${fmt(lv)}`) : t('Yeni', 'New')); if (o.kv !== k) { o.kv = k; o.k.style.setProperty('--k', k.toFixed(3)); }
@@ -140,9 +141,9 @@ export function openTree(ctx, modals, erupt) {
     }
     if (!sel) return; const a = s.tree?.[sel], q = c => card.querySelector(c); if (!a) return;
     const lv = a.level, max = lv >= (a.max ?? Infinity), from = a.from || 0;
-    const line = a.value != null && a.value !== '' ? `<b>${esc(a.value)}</b>${max || !a.next ? '' : `<i>→</i><b class="up">${esc(a.next)}</b>`}${a.unit ? `<small>${esc(a.unit)}</small>` : ''}` : `<b>${t('Seviye', 'Level')} ${fmt(lv)}</b>`, vn = q('.mc-n'); if (vn._h !== line) { vn._h = line; vn.innerHTML = line; }
+    const line = a.value != null && a.value !== '' ? `<b>${esc(a.value)}</b>${max || !a.next || a.next === a.value ? '' : `<i>→</i><b class="up">${esc(a.next)}</b>`}${a.unit ? `<small>${esc(a.unit)}</small>` : ''}` : `<b>${t('Seviye', 'Level')} ${fmt(lv)}</b>`, vn = q('.mc-n'); if (vn._h !== line) { vn._h = line; vn.innerHTML = line; }
     const k = max ? 1 : a.goal ? clamp((lv - from) / Math.max(1, a.goal - from), 0, 1) : 0; q('.fillb').style.transform = `translate3d(${(k - 1) * 100}%,0,0)`; cls(q('.mc-v .track'), 'none', !a.goal && !max);
-    txt(q('.mc-s'), max ? t('Son seviyede', 'At its last level') : a.goal ? t(`Sv. ${fmt(lv)} · ${fmt(a.goal)}. seviyede gücü katlanır`, `Lv. ${fmt(lv)} · its power doubles at ${fmt(a.goal)}`) : t(`Sv. ${fmt(lv)}`, `Lv. ${fmt(lv)}`));
+    txt(q('.mc-s'), max ? t('Son seviyede', 'At its last level') : a.goal ? t(`Sv. ${level(lv)} · ${level(a.goal)}. seviyede gücü katlanır`, `Lv. ${level(lv)} · its power doubles at ${level(a.goal)}`) : t(`Sv. ${level(lv)}`, `Lv. ${level(lv)}`));
     txt(q('.mc-1 b'), max ? t('Tamam', 'Done') : essence(a.cost)); cls(q('.mc-1'), 'off', !a.can); cls(q('.mc-m'), 'off', !a.can);
   }
 

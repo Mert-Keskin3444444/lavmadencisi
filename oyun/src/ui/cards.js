@@ -33,7 +33,7 @@ export function createCards(ctx, juice, { shake, pop }) {
   // ---------- the cards
   let hold = null, holdT = 0, holdN = 0;
   UPGRADES.forEach((u, i) => {
-    const b = el('button', 'card', `<span class="cd-glow"></span><span class="cd-ic">${icon(u.id === 'storm' ? 'tornado' : u.id)}</span><span class="cd-tx"><span class="cd-nm">${u.name}</span><span class="cd-l2"><span class="cd-lv"></span><span class="cd-st">${icon('star')}<b></b></span></span></span><span class="cd-v"><span class="v0"></span>${icon('arrow')}<span class="v1"></span><span class="vu"></span></span><span class="cd-g"><span class="track"><span class="fillb"></span></span><span class="cd-k"></span><span class="cd-gn"></span></span><span class="cost"><span class="co-n"></span><span class="co-k"></span></span>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}<span class="need"></span><span class="cd-w"></span><span class="cd-sh"><i></i></span><span class="cd-up"></span>`);
+    const b = el('button', 'card', `<span class="cd-glow"></span><span class="cd-ic">${icon(u.id === 'storm' ? 'tornado' : u.id)}</span><span class="cd-tx"><span class="cd-nm">${u.name}</span><span class="cd-l2"><span class="cd-lv"></span><span class="cd-st">${icon('star')}<b></b></span></span></span><span class="cd-v"><span class="v0"></span><span class="vn">${icon('arrow')}<span class="v1"></span></span><span class="vu"></span></span><span class="cd-g"><span class="track"><span class="fillb"></span></span><span class="cd-k"></span><span class="cd-gn"></span></span><span class="cost"><span class="co-n"></span><span class="co-k"></span></span>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}<span class="need"></span><span class="cd-w"></span><span class="cd-sh"><i></i></span><span class="cd-up"></span>`);
     const q = (c) => b.querySelector(c);
     const c = cd[u.id] = { b, u, nm: q('.cd-nm'), lv: q('.cd-lv'), v0: q('.v0'), v1: q('.v1'), vu: q('.vu'), v: q('.cd-v'), cn: q('.co-n'), ck: q('.co-k'), need: q('.need'), ic: q('.cd-ic'), w: q('.cd-w'), up: q('.cd-up'), glow: q('.cd-glow'), st: q('.cd-st'), sn: q('.cd-st b'), f: q('.fillb'), gn: q('.cd-gn'), k: q('.cd-k'), sh: q('.cd-sh i'), level: -1, star: -1, can: false };
     list.push(c);
@@ -91,7 +91,7 @@ export function createCards(ctx, juice, { shake, pop }) {
         c.model = s.model;
         if (c.level >= 0 && st.level > c.level) { pop(c.b, 1.045); pop(c.ic, 1.3); }
         c.level = st.level; const l = tight && st.level >= 1e4 ? fmt(st.level) : level(st.level);
-        txt(c.lv, tight > 1 && !(id === 'robots' && s.model > 0) ? l : id === 'robots' ? (s.model > 0 ? `${tight ? 'M' : 'Model '}${s.model < (tight ? 999 : 9999) ? level(s.model + 1) : fmt(s.model + 1)}` : t(`${l} adet`, `${l} owned`)) : st.level < (tight ? 1e3 : 1e4) ? t(`Sv. ${l}`, `Lv. ${l}`) : l);
+        txt(c.lv, tight > 1 && !(id === 'robots' && s.model > 0) ? l : id === 'robots' ? (s.model > 0 ? `${tight > 1 || (tight && s.model > 8) ? 'M' : 'Model '}${s.model < (tight ? 999 : 9999) ? level(s.model + 1) : fmt(s.model + 1)}` : t(`${l} adet`, `${l} owned`)) : st.level < (tight ? 1e3 : 1e4) ? t(`Sv. ${l}`, `Lv. ${l}`) : l);
       }
       bar(c.f, (st.level - st.from) / Math.max(1, st.goal - st.from), 60); if (c.goal !== st.goal) txt(c.gn, level(c.goal = st.goal));
       const star = st.star;
