@@ -1,14 +1,14 @@
 # Lava Miner 3D / Lav Madencisi 3D
 
-[![Lava Miner 3D](img/share-en.jpg)](https://mert-keskin3444444.github.io/lavmadencisi/en/)
+[![Lava Miner 3D](img/share-en.jpg)](https://lavaminer.com.tr/en/)
 
-**[Play in English](https://mert-keskin3444444.github.io/lavmadencisi/en/)** · **[Türkçe oyna](https://mert-keskin3444444.github.io/lavmadencisi/)**
+**[Play in English](https://lavaminer.com.tr/en/)** · **[Türkçe oyna](https://lavaminer.com.tr/)**
 
 A free 3D incremental browser game about digging treasure out of a live volcano. Hold to fill the scoop, let go at the perfect moment, unload before it melts. Dodge lava bombs, build a robot crew, descend through 100 different layers, beat a guardian on every tenth one, erupt the volcano and start again stronger. Works with mouse and touch, no download or sign-up. Built with three.js.
 
 Volkanın içinde vinçle maden kazdığın ücretsiz 3D tarayıcı oyunu. İndirme ve üyelik yok.
 
-Press kit: [English](https://mert-keskin3444444.github.io/lavmadencisi/en/press.html) · [Türkçe](https://mert-keskin3444444.github.io/lavmadencisi/basin.html)
+Press kit: [English](https://lavaminer.com.tr/en/press.html) · [Türkçe](https://lavaminer.com.tr/basin.html)
 
 You are welcome to record, stream and monetize videos of the game.
 

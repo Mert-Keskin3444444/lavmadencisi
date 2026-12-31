@@ -3,7 +3,7 @@
 // New address: takes the save in before the game reads it. The old copy stays where it was.
 // Runs first in <head>, on its own, in old browsers too. The new address is written here by tools/adres.mjs; while it is empty nothing happens.
 (function () {
-  var OLD = 'mert-keskin3444444.github.io', ROOT = '/lavmadencisi/', NEW = '';
+  var OLD = 'mert-keskin3444444.github.io', ROOT = '/lavmadencisi/', NEW = 'lavaminer.com.tr';
   var SAVE = 'lav-madencisi-3d', TAG = '#tasi=', LAST = 'lm-gelen', here = location.hostname;
   var KEYS = [SAVE, 'lav-madencisi-rank', 'lm-surum', 'lm-gorus', 'lm-sure', 'lm-sayac-z', 'lm-sayac-o', 'lm-panel'];
   if (!NEW || (here !== OLD && here !== NEW)) return;

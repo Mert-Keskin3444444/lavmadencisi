@@ -2,7 +2,7 @@
 // İkisi de elle düzenlenmez. oyun/src/atlas.js ya da config.js değişince önce tools/en.mjs, sonra bu betik çalışır.
 // Üst menü ve alt bilgi rehber sayfalarından alınır. Resimler: img/katman/1..100.webp (her onuncusu geniş, bekçinin resmi).
 import fs from 'node:fs';
-const SITE = 'https://mert-keskin3444444.github.io/lavmadencisi/';
+const SITE = 'https://lavaminer.com.tr/';
 const RENK = [['#ff9a5c', '#2a1512'], ['#7fd8ff', '#0f2440'], ['#ffb02e', '#25202c'], ['#a6ff62', '#0e2a1c'], ['#ffd98a', '#33200f'], ['#4fe0c0', '#0a2c2c'], ['#c9b6ff', '#2a1644'], ['#ff6a78', '#30121a'], ['#9aa6ff', '#12123a'], ['#ff7fe2', '#321026']];
 const ALTI = [118, 157, 217, 254, 343, 1003]; // resimleri img/site/derin-1..6.webp (site-cekim/derinlik/yer.js)
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');

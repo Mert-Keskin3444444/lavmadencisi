@@ -237,7 +237,7 @@ export function createPanels(ctx, modals, open) {
   // Game portals do not allow outgoing links, so their builds (window.PORTAL) get no share button.
   function share(text) {
     if (window.PORTAL) return null;
-    const url = 'https://mert-keskin3444444.github.io/lavmadencisi/';
+    const url = 'https://lavaminer.com.tr/';
     return btn('Skorunu paylaş', 'ghost', async (b) => {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
       let ok = true; try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { ok = false; }
