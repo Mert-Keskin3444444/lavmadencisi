@@ -6,9 +6,9 @@ const t = (tr, en) => (EN ? en : tr), clamp = (v, a, b) => (v < a ? a : v > b ? 
 
 export const ULT = {
   time: 9, loads: 8, form: 1.5, bite: 0.03, pay: 1.5, r: 3.2, y: 7.7, speed: 15, blast: 2, boss: 0.45, bossNova: 2, combo: 3,
-  perfect: 0.045, streak: 0.004, full: 0.015, vein: 0.03, royal: 0.08, chest: 0.08, brave: 0.15, first: 2.2, auto: 0.4, from: 2,
+  perfect: 0.018, streak: 0.002, full: 0.012, vein: 0.02, royal: 0.06, chest: 0.06, brave: 0.08, first: 2.2, auto: 0.4, from: 2,
 };
-export const BIRD = { first: 70, gap: [100, 160], time: 10.5, need: 3, sec: 25, tap: 5, boost: 3, from: 6 };
+export const BIRD = { first: 70, gap: [150, 240], time: 10.5, need: 3, sec: 15, tap: 5, boost: 3, from: 6 };
 const FB = 0.1; // income per form
 
 // at: the layer (counted from 1) that brings the form. colours: old shell and new light of the transformation
