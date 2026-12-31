@@ -44,14 +44,14 @@ export function createTutorial(ctx, parent, hud) {
       if (id === 'move' && ctx.touch) id = 'dig'; // a finger moves and digs at once
       if (id === step) return;
       step = id; d = id ? T[id] : null; sx = -1;
-      cls(tip, 'on', !!d); cls(ctx.root, 'tut-on', !!d); const hi = d?.[3] === 'orb'; cls(tip, 'hi', hi); cls(ctx.root, 'tut-hi', hi); cls(ptr, 'on', !!(d && d[3]));
+      ctx.tip = !!d; cls(tip, 'on', !!d); cls(ctx.root, 'tut-on', !!d); const hi = d?.[3] === 'orb'; cls(tip, 'hi', hi); cls(ctx.root, 'tut-hi', hi); cls(ptr, 'on', !!(d && d[3]));
       if (!d) return;
       const body = ctx.touch && d[2] ? d[2] : d[1];
       tip.innerHTML = `<b>${d[0]}</b><span>${body}</span>`;
       const ic = d[4] === 'hand' && !ctx.touch ? 'mouse' : d[4];
       pin.innerHTML = ic ? icon(ic) : ''; ptr.className = `tut-p p-${d[3]} i-${ic}${d[3] ? ' on' : ''}`; ptr._c_on = !!d[3];
       if (!ctx.reduced) tip.animate?.([{ transform: 'translateY(24px) scale(.9)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.02)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' });
-      requestAnimationFrame(place);
+      requestAnimationFrame(place); setTimeout(place, 480); // a card that has just popped in has not reached its place yet
     },
     place,
     update(s) {

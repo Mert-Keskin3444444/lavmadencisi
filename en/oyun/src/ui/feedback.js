@@ -43,9 +43,11 @@ export function createFloats(ctx, parent, juice) {
 export function createToasts(ctx, parent) {
   const box = el('div', 'toasts'); box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
   parent.append(box);
-  const list = [], queue = [];
+  const list = [], queue = []; let held = 0;
   const IC = { info: 'gem', danger: 'flame', win: 'trophy' };
   function drop(i) { const o = list.splice(i, 1)[0]; cls(o.e, 'on', false); setTimeout(() => o.e.remove(), 260); }
+  // on a phone a tip and a message together would cover the hill, so praise waits a while for the tip to go
+  const busy = () => !ctx.big && ctx.tip && held < 7;
   function add(text, kind) {
     const e = el('div', 'toast t-' + kind, `${icon(IC[kind])}<span>${esc(text)}</span>`);
     box.append(e);
@@ -59,13 +61,14 @@ export function createToasts(ctx, parent) {
       if (same) { same.left = 3; return; }
       const max = ctx.big ? 2 : 1;
       // a warning is about right now, so it pushes the oldest one out; the rest wait for their turn
-      if (list.length >= max && kind !== 'danger') { queue.push({ text, kind }); if (queue.length > 4) queue.shift(); if (list[0].left > 1.1) list[0].left = 1.1; return; }
+      if ((list.length >= max || busy()) && kind !== 'danger') { queue.push({ text, kind }); if (queue.length > 4) queue.shift(); if (list[0]?.left > 1.1) list[0].left = 1.1; return; }
       while (list.length >= max) drop(0);
       add(text, kind);
     },
     update(dt) {
       for (let i = list.length - 1; i >= 0; i--) if ((list[i].left -= dt) <= 0) drop(i);
-      if (queue.length && list.length < (ctx.big ? 2 : 1)) { const o = queue.shift(); add(o.text, o.kind); }
+      held = ctx.tip && queue.length ? held + dt : 0;
+      if (queue.length && !busy() && list.length < (ctx.big ? 2 : 1)) { const o = queue.shift(); add(o.text, o.kind); }
     },
     clear() { queue.length = 0; while (list.length) drop(0); },
   };

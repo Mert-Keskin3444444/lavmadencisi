@@ -64,7 +64,15 @@ export function createPower(g) {
   function finish() { const s = scene; if (!s) return; scene = null; state.bars = false; if (state.phase === 'cinematic') state.phase = 'play'; s.end?.(); }
 
   // ---------- evolution ----------
-  const best = () => g.bestLayer(), earned = () => formAt(best());
+  // the second form comes half way through the very first layer, so that nobody leaves without having seen the machine change
+  let early = false;
+  const best = () => g.bestLayer(), earned = () => Math.max(formAt(best()), early ? 1 : 0);
+  function sooner() {
+    if (early || plain || best() > 0 || state.layer > 0 || state.progress < 0.5) return;
+    cue(0.5, function go() { if (early || best() > 0) return; if (state.phase !== 'play' || state.erupting || state.danger || u.on || state.load > 0 || g.pointer.down) return cue(0.5, go); early = true; evolve(); });
+    waiting = true;
+  }
+  let waiting = false;
   function showForms() { for (let i = 0; i < FORMS.length; i++) state.forms[i].have = i <= state.form; }
   const flashAt = { x: 0, y: 0, z: 0 };
   function evolve(end) {
@@ -188,12 +196,12 @@ export function createPower(g) {
     step(dt) { stepCues(dt); if (scene && (scene.t -= dt) <= 0) finish(); stepUlt(dt); stepBird(dt); },
     boostEnd() { if (!u.on) { audio.setFever?.(0); W.fever?.(0); } },
     onPerfect(streak) { charge(ULT.perfect + ULT.streak * Math.min(6, streak)); if (streak > 1) W.cam?.punch?.(0.12 + 0.03 * Math.min(6, streak)); },
-    onDeliver(full) { if (full) charge(ULT.full); }, onVein(royal) { charge(royal ? ULT.royal : ULT.vein); }, onChest() { charge(ULT.chest); }, onBrave() { charge(ULT.brave); },
+    onDeliver(full) { if (full) charge(ULT.full); if (!waiting) sooner(); }, onVein(royal) { charge(royal ? ULT.royal : ULT.vein); }, onChest() { charge(ULT.chest); }, onBrave() { charge(ULT.brave); },
     quit() { if (u.on) { u.on = false; u.left = 0; W.cam?.storm?.(false); audio.setFever?.(0); W.fever?.(0); } if (bird) { bird = null; B.on = false; B.k = 0; state.bird = null; } pot = 0; },
     save: () => ({ ult: u.k, form: state.form, seen }),
     load(s) {
       if (scene && state.phase === 'cinematic') state.phase = 'play'; cues.length = 0; scene = null; state.bars = false; u.on = false; u.k = clamp(s.ult || 0, 0, 1); u.ready = u.k >= 1; seen = !!s.seen; bird = null; B.on = false; state.bird = null; birdT = BIRD.first;
-      state.form = clamp(s.form >= 0 ? s.form : 0, 0, earned()); showForms(); W.crane.setForm?.(state.form, true); robotLook = plantLook = -1; look(true);
+      waiting = false; early = s.form >= 1; state.form = clamp(s.form >= 0 ? s.form : 0, 0, earned()); showForms(); W.crane.setForm?.(state.form, true); robotLook = plantLook = -1; look(true);
     },
   };
 }

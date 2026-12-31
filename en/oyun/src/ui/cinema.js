@@ -37,6 +37,7 @@ export function createCinema(ctx, layer, birdL, juice) {
     const title = o?.title || t('Lav Madencisi', 'Lava Miner'), sub = o?.sub || '';
     const c = el('div', 'arr'); c.setAttribute('role', 'status');
     c.innerHTML = `<div class="ar-sh"></div><div class="ar-in"><div class="ar-ray"></div><div class="ar-glow"></div><div class="ar-t">${letters(up(title))}</div><div class="ar-n">${twoSVG('n2b')}<div class="ar-hot"></div></div><div class="ar-s">${esc(sub)}</div></div>`;
+    c.querySelector('.ar-t').style.fontSize = `min(3.7em, ${Math.min(8.2, 136 / title.length).toFixed(1)}vw)`; // always on one line
     show(c, 3.1); const q = (s) => c.querySelector(s), cx = ctx.w / 2, cy = ctx.h / 2;
     play(q('.ar-sh'), [{ opacity: 0 }, { opacity: 1 }], 300); play(q('.ar-glow'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.25)', offset: 0.4 }, { opacity: 0.85, transform: 'scale(1)' }], 900, 330);
     play(q('.ar-ray'), [{ opacity: 0, transform: 'rotate(-30deg) scale(.4)' }, { opacity: 1, transform: 'rotate(0deg) scale(1)', offset: 0.35 }, { opacity: 0.8, transform: 'rotate(26deg) scale(1.08)' }], 2600, 380, 'ease-out');
