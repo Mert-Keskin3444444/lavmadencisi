@@ -1,6 +1,7 @@
-import { POS, UPGRADES, SKILLS, TREE, MUTATORS, BOOSTS, HEART, MAX_LAYER, layerAt, priceOf } from './config.js';
+import { POS, UPGRADES, SKILLS, MUTATORS, BOOSTS, HEART, MAX_LAYER, STAR, layerAt, lgMass, lgValue, priceOf, lgPrice, lgSum, levelsFor, starOf } from './config.js';
+import { nodeOf, ringIds, ringNeed, treeFx, lgNode, bounded } from './magma.js';
 import { SAVE_VERSION, readSave, writeSave, clearSave, sanitize, blankSave, encodeSave } from './save.js';
-import { suffix, zeros, ROAD, roadStep, zeroName } from './numbers.js';
+import { unit, lg, lgAdd, pow, coinU, treeU, handU, crewU, coin, fmt, fmtLg, roadNeed, roadStepLg, zeroName } from './numbers.js';
 import { createEvents } from './events.js';
 import { COUNT } from './atlas.js';
 import { createPower, POWER_ACH, ULT } from './power.js';
@@ -23,24 +24,15 @@ export const TUNE = {
 const HOP = POS.hopper, FLD = POS.field;
 const DROP = { x: 6.45, z: 2.55 }, PIER = { x: 2.95, z: 2.06 }; // robots cross on the gangway between these two
 const UP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
-const TR = Object.fromEntries(TREE.map(u => [u.id, u]));
 const SK = Object.fromEntries(SKILLS.map(u => [u.id, u]));
 const TUT = ['move', 'dig', 'release', 'unload'];
 const MAX_ROBOTS = 14;
+const UNIT = { might: 'income', scoop: 'by hand', robots: 'robot load', tornado: 'tornado', eye: 'veins', phoenix: 'phoenix', luck: 'chests', focus: 'perfect', dream: 'away', swift: 'speed', cool: 'cooling', crew: 'robots', chain: 'combo', arcane: 'cooldown' };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 
-// same rules as the HUD formatter, so every number on screen reads alike
 const tenth = v => 'x' + (v < 100 ? String(Math.round(v * 10) / 10).replace('.', '.') : fmt(v));
-export function fmt(n) {
-  if (!Number.isFinite(n)) return '0';
-  if (n < 0) return '-' + fmt(-n);
-  if (n < 1000) return n > 0 && n < 10 && !Number.isInteger(n) ? String(Math.floor(n * 10 + 1e-9) / 10).replace('.', '.') : String(Math.floor(n + 1e-9));
-  let e = 0; while (n >= 999.9999999 && e < 700) { n /= 1000; e++; }
-  const d = n >= 100 ? 0 : n >= 10 ? 1 : 2, p = 10 ** d;
-  let s = (Math.floor(n * p + 1e-6) / p).toFixed(d); if (d) s = s.replace(/\.?0+$/, '');
-  return s.replace('.', '.') + suffix(e);
-}
+export { fmt };
 const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : m ? `${m} min${s % 60 ? ` ${s % 60} s` : ''}` : `${s} s`; };
 
 const ACH = [
@@ -93,9 +85,10 @@ const ACH = [
   ['relic100', 'Complete Collection', 'Find all 100 relics', g => g.relics >= 100],
   ...POWER_ACH,
 ];
-const LIFE = ['earned', 'deliveries', 'perfects', 'bestStreak', 'bestCombo', 'veins', 'royals', 'overheats', 'hits', 'eruptions', 'cleanEruptions', 'braveBest', 'robotsBought', 'robotFixes', 'dynamites', 'frosts', 'magnets', 'wins', 'playTime', 'purchases', 'bestDelivery', 'essenceTotal', 'chests', 'dailies', 'dailyBest', 'zeroBest', 'autoTime', 'bosses', 'ults', 'ultBest', 'birds'];
+const LIFE = ['earned', 'deliveries', 'perfects', 'bestStreak', 'bestCombo', 'veins', 'royals', 'overheats', 'hits', 'eruptions', 'cleanEruptions', 'braveBest', 'robotsBought', 'robotFixes', 'dynamites', 'frosts', 'magnets', 'wins', 'playTime', 'purchases', 'bestDelivery', 'essenceTotal', 'chests', 'dailies', 'dailyBest', 'zeroBest', 'autoTime', 'bosses', 'ults', 'ultBest', 'birds', 'lgEarned', 'lgDelivery', 'lgEssence'];
 
 const TOP = 1e300; // every sum stays a finite number
+const AMPLE = 250, LEFT = 150, unitFor = (l, u) => (l - u > AMPLE ? Math.ceil((l - LEFT) / 3) * 3 : u); // see fit()
 const nullUI = new Proxy({}, { get: (_, k) => (k === 'isBlocking' ? () => false : () => undefined) });
 
 export function createGame({ world, fx, field, audio, ui = null, rng = Math.random, headless = false, persist = !headless, now = () => Date.now() }) {
@@ -104,7 +97,6 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const L = Object.fromEntries(LIFE.map(k => [k, 0]));
   const up = {}, tree = {};
   for (const u of UPGRADES) up[u.id] = 0;
-  for (const u of TREE) tree[u.id] = 0;
 
   const state = {
     money: 0, moneyPerSec: 0, essence: 0, essenceGain: 0, canPrestige: false, layer: 0, progress: 0, load: 0, cap: TUNE.cap0, fill: 0, heat: 0,
@@ -114,8 +106,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     cleared: false, won: false, paused: false, perfect: false, sweet: TUNE.sweet, digging: false, lowered: false, danger: false, tutAt: { x: 0, y: 0 }, bestLayer: 0, boost: null, boostLeft: 0,
     daily: { tasks: [], done: 0, streak: 0, all: false }, fresh: 0,
   };
-  for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, max: u.max, cost: u.cost, can: false, value: '', next: '', unit: '', note: '' };
-  for (const u of TREE) state.tree[u.id] = { level: 0, max: u.max, cost: u.cost, can: false };
+  for (const u of UPGRADES) state.upgrades[u.id] = { level: 0, cost: u.cost, lgCost: 0, can: false, open: !u.opens, star: 0, from: 0, goal: STAR, value: '', next: '', unit: '', note: '' };
   for (const s of SKILLS) state.skills[s.id] = { unlocked: s.layer === 0, cd: 0, cdMax: s.cooldown, active: 0 };
 
   // derived values, recomputed only when something is bought or reset
@@ -123,7 +114,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   let time = 0, runEarned = 0, bestLayer = 0, bestWin = 0, pendingMut = null, tut = 0, tutShown = undefined, tutT = 0, veinT = 0, moved = 0, slept = 0, doneT = 0, doneV = 0, tailSaid = false;
   let lesson = null, lessonT = 0, lessonN = {}, clicks = 0, pressT = 0, early = 0, pileT = 0; // tips that answer a mistake, see teach()
-  let bonus = 0, over = 0, stunT = 0, heatWarned = false, blockDig = false, wasDown = false, wasPress = false, engaged = false, dugPress = 0, perfectLoad = false, streak = 0;
+  let bonus = 0, rich = 0, over = 0, stunT = 0, heatWarned = false, blockDig = false, wasDown = false, wasPress = false, engaged = false, dugPress = 0, perfectLoad = false, streak = 0;
   let comboT = 0, anger = 0, eruptT = 0, eruptHits = 0, eruptDeliv = 0, bombsLeft = 0, bombT = 0, angryWarned = false, invuln = 0, lavaY = 0;
   let frostT = 0, magnetT = 0, frostVis = 0, geyserCd = 6, openT = 0, digFx = 0, clinkT = 0, pulseT = 0, magFx = 0;
   let cineT = 0, cineCb = null, cineEnd = 0, layerTime = 0, saveT = 0, secT = 0, secAcc = 0, ema = 0, emaN = 0, dust = 0, sweep = 0, hazardId = 1, denyT = 0, owed = 0;
@@ -153,7 +144,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     project: null, aspect: () => 1.7, loadView: null, onSetting: null, // optional hooks set by main
     flow: dt => pw.flow(dt), get scene() { return pw.scene; },
     get ui() { return UI; }, set ui(v) { UI = v || nullUI; tutShown = undefined; },
-    debug: { D, L, up, get ev() { return ev; }, tree, vein, chest, scoop, hazards, robots, pays, get runEarned() { return runEarned; }, get bonus() { return bonus; }, pending, robotRate, refresh, get time() { return time; }, get pw() { return pw; } },
+    debug: { D, L, up, get ev() { return ev; }, tree, vein, chest, scoop, hazards, robots, pays, get runEarned() { return runEarned; }, get bonus() { return bonus + more(rich, D.lgVein); }, fit, unit, pending, robotRate, refresh, get time() { return time; }, get pw() { return pw; } },
   };
 
   // ---------- helpers ----------
@@ -161,10 +152,9 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   const shake = p => { if (state.settings.shake) world.shake(state.settings.reducedMotion ? p * 0.35 : p); };
   const mut = id => state.mutator === id;
   const layer = () => layerAt(state.layer), below = () => layerAt(state.layer + 1), bottom = () => state.layer >= MAX_LAYER;
-  const cost = priceOf;
-  const robotMax = () => Math.min(TUNE.crew, MAX_ROBOTS - tree.crew); // the platform holds this many; every robot bought after that is a better model for the whole crew
+  let F = treeFx(tree); // what the tree does, see magma.js
+  const robotMax = () => Math.min(TUNE.crew, MAX_ROBOTS - F.crew); // the platform holds this many; every robot bought after that is a better model for the whole crew
   const model = () => Math.max(0, up.robots - robotMax());
-  const levelMax = id => UP[id].max;
   const ground = (x, z) => Math.max(0, fin(field.heightAt(x, z), 0));
   function floatAt(x, y, z, text, kind) {
     const s = game.project ? game.project(x, y, z) : state.scoopScreen;
@@ -174,8 +164,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     state, D, scoop, field, fx, rng, vein, chest, robots, HOP, FLD, sfx, shake, ground, hazard, clearHazards, addChest, float: floatAt, frozen: () => frostT > 0, auto: () => auto.on, crew: () => robots.length,
     hitCount: () => L.hits, bestLayer: () => bestLayer, banner: (...a) => UI.banner(...a), toast: (...a) => UI.toast(...a), calm: v => { anger = Math.max(0, anger - v); },
     drop(k, text) { if (state.load > 0) { floatAt(scoop.x, scoop.y + 1.3, scoop.z, text, 'bad'); fx.splash(scoopPos, 0.9); } dropLoad(k); },
-    leak(k) { state.load *= 1 - k; bonus *= 1 - k; }, gift(k) { state.load = Math.min(D.cap, state.load + D.cap * 0.25); bonus += D.cap * k; },
-    bonus(sec, x, y, z, text) { const v = Math.max(1, Math.round(chestBase() * sec)); P1.x = x; P1.y = y; P1.z = z; payStream(P1, hopTop, '#ffd75a', 26, { spread: 1.4, arc: 2, time: 1 }, v, 'bonus'); fx.coinBurst(P1, 26); floatAt(x, y + 1.2, z, `${text ? text + ' ' : ''}+${fmt(v)}`, 'crit'); },
+    leak(k) { state.load *= 1 - k; bonus *= 1 - k; rich *= 1 - k; }, gift(k) { state.load = Math.min(D.cap, state.load + D.cap * 0.25); bonus += D.cap * k; },
+    bonus(sec, x, y, z, text) { const v = Math.max(1, Math.round(chestBase() * sec)); P1.x = x; P1.y = y; P1.z = z; payStream(P1, hopTop, '#ffd75a', 26, { spread: 1.4, arc: 2, time: 1 }, v, 'bonus'); fx.coinBurst(P1, 26); floatAt(x, y + 1.2, z, `${text ? text + ' ' : ''}+${coin(v)}`, 'crit'); },
     scene: (name, at, sec, end) => pw.play(name, at, sec, end), cue: (sec, fn) => pw.cue(sec, fn), cam: on => world.cam?.boss?.(on), track: (on, k) => audio.setBoss?.(on, k),
     shot(b, big) { P2.x = b.x; P2.y = b.y || 3.6; P2.z = b.z; fx.stream(hopTop, P2, field.pickColor(), big ? 16 : 9, { spread: 0.6, arc: 3, time: 0.45 }); fx.burst(P2, big ? '#fff2b0' : '#ffb02e', big ? 30 : 16, big ? 1.6 : 1.1); sfx('bossHurt', big ? 1 : 0.7, 1, b.x); world.cam?.punch?.(big ? 0.8 : 0.45); },
     burst(x, y, z) { fx.nova?.(x, y, z + 1, '#ffd27a', 1); fx.confetti(); world.flash?.('#fff2d0', 0.6); shake(1); pw.slow(0.35, 0.4); world.miner.cheer(); P1.x = x; P1.y = y; P1.z = z + 1; fx.coinBurst(P1, 40); },
@@ -184,82 +174,128 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   });
   const loop = (n, v) => { v = Math.round(v * 20) / 20; if (loops[n] !== v) { loops[n] = v; audio.setLoop(n, v); } };
   const pw = createPower({
-    state, scoop, scoopPos, world, fx, audio, rng, L, D, up, pointer, loop, shake, ground, fmt, UI: () => UI, ev: () => ev, bestLayer: () => bestLayer, deny: () => deny(), refresh: () => refresh(), save: () => save(), deliver: () => deliver(),
-    color: () => layer().colors[0], project: (x, y, z) => game.project?.(x, y, z), aspect: () => game.aspect(),
+    state, scoop, scoopPos, world, fx, audio, rng, L, D, up, pointer, loop, shake, ground, fmt: coin, UI: () => UI, ev: () => ev, bestLayer: () => bestLayer, deny: () => deny(), refresh: () => refresh(), save: () => save(), deliver: () => deliver(),
+    color: () => layer().colors[0], cardName: id => UP[id]?.name || '', project: (x, y, z) => game.project?.(x, y, z), aspect: () => game.aspect(),
     calm() { engaged = false; dugPress = 0; over = 0; stunT = 0; state.heat = 0; clearHazards(); },
     // tears ore out of the hill around the scoop, in loads; whatever a vein or a chest holds comes along
     rip(x, z, r, loads) {
-      const m = D.mass / D.lift, frac = Math.min(loads * D.cap / m, field.remaining); if (!(frac > 0)) return { loads: 0, worth: 0 };
+      const m = D.hill, frac = Math.min(loads * D.cap / m, field.remaining); if (!(frac > 0)) return { loads: 0, worth: 0 };
       let q = clamp(fin(field.suck(x, z, r, frac), 0), 0, frac); if (q < frac * 0.9) q += clamp(fin(field.suck(x, z, r * 2.4, (frac - q) * 0.6), 0), 0, frac); // over bare ground the wind still pulls ore in from further away, a little slower
-      const got = q * m, keep = bonus; bonus = 0; mineVein(x, z, r, got); if (got > 0) hitChest(x, z, r, got); const ex = bonus; bonus = keep;
-      return { loads: got / D.cap, worth: (got + ex) * layer().value * D.value * D.pay * ev.M.hand * ULT.pay * state.comboMult };
+      const got = q * m, keep = rich; rich = 0; mineVein(x, z, r, got); if (got > 0) hitChest(x, z, r, got); const ex = rich; rich = keep;
+      return { loads: got / D.cap, worth: more(handPay(got, ex) * ev.M.hand * ULT.pay * state.comboMult, D.lgStorm) };
     },
     throwOre(v, n) { P1.x = scoop.x; P1.y = scoop.y - 1.2; P1.z = scoop.z; payStream(P1, hopTop, field.pickColor(), n, { spread: 1.5, arc: 1.4, time: 0.6, stagger: 0.3 }, v, 'ult'); },
     floatHopper(text, kind = 'money') { floatAt(HOP.x, HOP.y + 1.6, HOP.z, text, kind); },
     addCombo(n) { setCombo(state.combo + n); comboT = D.comboTime * ev.M.comboTime; },
-    bonus(sec, x, y, z) { const v = Math.max(1, Math.round(chestBase() * sec)); P1.x = x; P1.y = y; P1.z = z; payStream(P1, hopTop, '#ffd75a', sec > 10 ? 44 : 16, { spread: 1.6, arc: 1.4, time: 1 }, v, 'bonus'); fx.coinBurst(P1, sec > 10 ? 40 : 12); floatAt(x, y + 1, z, '+' + fmt(v), 'crit'); },
+    bonus(sec, x, y, z, l = 0) { const v = Math.max(1, Math.round(more(chestBase() * sec, l))); P1.x = x; P1.y = y; P1.z = z; payStream(P1, hopTop, '#ffd75a', sec > 10 ? 44 : 16, { spread: 1.6, arc: 1.4, time: 1 }, v, 'bonus'); fx.coinBurst(P1, sec > 10 ? 40 : 12); floatAt(x, y + 1, z, '+' + coin(v), 'crit'); },
     boost(id) { const b = BOOSTS.find(q => q.id === id); boostId = id; boostT = b.time; state.boost = id; state.boostLeft = boostT; refresh(); },
   });
 
+  // log10 of the endless part of a card: `grow` per level, doubled at every milestone
+  const L2 = Math.log10(2), lgCard = (id, grow, l = up[id]) => l * Math.log10(grow) + starOf(l) * L2;
+  const lgSoft = (id, add, l = up[id]) => Math.log10(1 + add * l) + starOf(l) * L2; // the four late cards add up instead of multiplying, so no single way of earning runs away from the others
   function refresh() {
-    const T = TUNE, s = up.scoop, giant = mut('giant');
-    D.cap = Math.round(T.cap0 * T.capGrow ** s * (giant ? 1.7 : 1) * 10) / 10;
+    const T = TUNE, s = up.scoop, giant = mut('giant'); F = treeFx(tree);
+    // everything without an end is summed as log10; convert() turns it into plain numbers
+    D.lgCap = Math.log10(T.cap0 * (giant ? 1.7 : 1)) + lgCard('scoop', T.capGrow);
+    D.lgCarry = Math.log10(T.robotCarry * (mut('swarm') ? 2.5 : 1)) + lgCard('belt', T.robotGrow) + model() * Math.log10(T.model) + starOf(up.robots) * L2 + F.robots;
+    D.lgHand = Math.max(0, up.crane - T.craneTop) * Math.log10(T.craneHand) + starOf(up.crane) * L2 + F.scoop + Math.log10(mut('swarm') ? 0.65 : 1);
+    D.lgWorth = lgCard('refinery', T.refGrow) + F.might + road * L2 + Math.log10((mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * ev.mult() * pw.mult() * (boosted('fire') ? T.boostFire : 1));
     D.scale = Math.min(1.7, (1 + 0.6 * (1 - Math.exp(-s / 16))) * (giant ? 1.12 : 1));
     D.radius = 1.45 * D.scale;
     const cr = 1 + T.craneSpeed * Math.min(up.crane, T.craneTop);
-    D.speed = Math.min(34, T.speed * cr * (1 + 0.08 * tree.swift) * (giant ? 0.7 : 1));
+    D.speed = Math.min(34, T.speed * cr * F.speed * (giant ? 0.7 : 1));
     D.dig = 1 / Math.max(T.digTimeMin, T.digTime / (1 + T.craneDig * Math.min(up.crane, T.craneTop)));
-    D.heat = (0.93 ** tree.cool) * (mut('ember') ? 1.4 : 1) / (1 + T.armorCool * up.armor);
-    D.cool = T.coolRate * (1 + 0.03 * up.armor);
-    D.robots = Math.min(MAX_ROBOTS, Math.min(up.robots, robotMax()) + tree.crew);
-    D.carry = T.robotCarry * T.robotGrow ** up.belt * T.model ** model();
+    D.heat = F.heat * (mut('ember') ? 1.4 : 1) / (1 + T.armorCool * up.armor) * 2 ** Math.max(-3, starOf(layer().armor) - starOf(up.armor)); // a layer that asks for a milestone of armour is as much hotter as the milestone helps
+    D.cool = T.coolRate * (1 + 0.03 * Math.min(up.armor, 400));
+    D.robots = Math.min(MAX_ROBOTS, Math.min(up.robots, robotMax()) + F.crew);
     D.walk = Math.min(4.6, 2.1 * (1 + 0.035 * up.belt));
-    D.robotMult = mut('swarm') ? 2.5 : 1;
-    D.value = T.refGrow ** up.refinery * (1 + 0.4 * tree.might) * (mut('rush') ? 1.8 : 1) * (1 + 0.01 * achCount()) * 2 ** road * ev.mult() * pw.mult() * (boosted('fire') ? TUNE.boostFire : 1);
-    D.hand = (mut('swarm') ? 0.65 : 1) * T.craneHand ** Math.max(0, up.crane - T.craneTop);
-    D.veinExtra = (T.veinMult - 1) * (1 + 0.5 * tree.eye) * (mut('ember') ? 4 : 1);
-    D.comboTime = T.comboTime + tree.chain;
-    D.perfect = T.perfect * (mut('glass') ? 7 : 1);
+    D.lgVein = lg((T.veinMult - 1) * (mut('ember') ? 4 : 1)) + F.eye + lgSoft('vein', 0.1);
+    D.comboTime = T.comboTime + F.chain;
+    D.lgPerfect = lg(T.perfect * (mut('glass') ? 7 : 1)) + F.focus + lgSoft('focus', 0.1);
+    D.lgStorm = F.tornado + lgSoft('storm', 0.1); D.lgBird = F.phoenix; D.lgLuck = F.luck + lgSoft('luck', 0.1); // what the tornado, the phoenix and a chest pay
     D.bombs = mut('storm') ? 1.6 : 1;
-    // a crew far too strong for its layer still needs a while: loads keep their full worth, only the mound does not vanish at once
-    // Deep down the crew is astronomically stronger than one scoop. So the scoop works at the pace of the crew (lift): a load by hand always counts, however deep the layer.
-    const wait = state.layer < bestLayer ? T.slowAgain : Math.min(T.slowMax, 30 + 90 * Math.max(0, state.layer - 3)), team = D.robots * D.carry * D.robotMult / robotTrip(), crew = ev.robotWork();
-    D.lift = Math.max(1, (crew ? T.liftShare : T.liftAlone) * team * 4.2 / D.cap); D.pay = Math.max(D.hand, D.lift);
-    D.mass = Math.max(layer().mass, wait * (D.cap * D.lift / 4.2 + crew * team));
+    convert();
     state.cap = D.cap;
-    state.comboMax = T.comboMax + 2 * tree.chain;
-    for (const k of SKILLS) state.skills[k.id].cdMax = k.cooldown * (1 - 0.08 * tree.arcane);
+    state.comboMax = T.comboMax + 2 * Math.min(5, tree.chain || 0);
+    for (const k of SKILLS) state.skills[k.id].cdMax = k.cooldown * F.cd;
     world.crane.setScale(D.scale);
     syncRobots();
     describe();
     afford();
+  }
+  // Plain numbers from the logs, in the floating units of numbers.js. The scoop and the crew each have their own, because deep down one is astronomically stronger than the other.
+  function convert() {
+    const T = TUNE, crew = ev.robotWork(), lgTeam = lg(D.robots / robotTrip()) + D.lgCarry;
+    // a crew far too strong for its layer still needs a while: loads keep their full worth, only the mound does not vanish at once
+    // Deep down the crew is astronomically stronger than one scoop. So the scoop works at the pace of the crew (lift): a load by hand always counts, however deep the layer.
+    const wait = state.layer < bestLayer ? T.slowAgain : Math.min(T.slowMax, 30 + 90 * Math.max(0, state.layer - 3));
+    const lift = Math.max(0, lg((crew ? T.liftShare : T.liftAlone) * 4.2) + lgTeam - D.lgCap), pay = Math.max(D.lgHand, lift);
+    D.lgPush = D.lgCap + lift; // what one load of the scoop moves
+    D.lgMound = Math.max(lgMass(state.layer), lg(wait) + lgAdd(D.lgPush - lg(4.2), lg(crew) + lgTeam));
+    D.lgCoin = D.lgWorth + lgValue(state.layer); // money for one unit of ore
+    D.cap = unit.H ? handU(D.lgCap) : Math.round(pow(D.lgCap) * 10) / 10; D.carry = crewU(D.lgCarry); D.push = crewU(D.lgPush); D.mass = crewU(D.lgMound);
+    D.hill = handU(D.lgMound - lift); // the whole mound in the measure of the scoop
+    D.worth = coinU(D.lgCoin + unit.M); D.handWorth = coinU(D.lgCoin + pay + unit.H); D.lgPay = pay;
+    D.value = pow(D.lgWorth); D.hand = pow(D.lgHand); D.lift = pow(lift); D.pay = pow(pay); // for the tests and the balance tools
+  }
+  // v times a bonus that has no end, given as log10
+  const more = (v, l) => (l < 200 && v < 1e100 ? v * 10 ** l : v > 0 ? pow(lg(v) + l) : 0);
+  // what ore in the scoop pays; the share from glowing veins is kept apart until here, because its bonus has no end
+  const handPay = (ore, gem) => ore * D.handWorth + more(gem * D.handWorth, D.lgVein);
+  // Keeps every amount far from the end of a double. When one kind outgrows its unit, the unit grows and every amount of that kind in play is rescaled in the same moment.
+  // Runs only where nobody holds an amount in a local variable: before a step, after loading and at the start of a run.
+  function fit() {
+    const extra = Math.max(0, D.lgVein + Math.max(0, D.lgStorm, D.lgPerfect), D.lgBird, D.lgLuck);
+    const U = unitFor(Math.max(lg(Math.max(state.money, runEarned)) + unit.U, D.lgCoin + Math.max(D.lgMound, D.lgCap + D.lgPay) + extra), unit.U), H = unitFor(D.lgCap, unit.H), M = unitFor(D.lgMound, unit.M), E = unitFor(Math.max(lg(state.essence) + unit.E, lgGain), unit.E);
+    if (U === unit.U && H === unit.H && M === unit.M && E === unit.E) return false;
+    if (U !== unit.U) {
+      const k = 10 ** (unit.U - U); state.money *= k; runEarned *= k; state.moneyPerSec *= k; ema *= k; secAcc *= k; dust *= k; doneV *= k; for (const p of pays) { p.total *= k; p.paid *= k; p.share *= k; } pw.rescale(k);
+      game.debug.spent *= k; for (const id in game.debug.by) game.debug.by[id] *= k;
+    }
+    if (H !== unit.H) { const k = 10 ** (unit.H - H); state.load *= k; bonus *= k; rich *= k; vein.budget *= k; vein.total *= k; }
+    if (M !== unit.M) { const k = 10 ** (unit.M - M); for (const r of robots) r.units *= k; }
+    if (E !== unit.E) state.essence *= 10 ** (unit.E - E);
+    unit.U = U; unit.H = H; unit.M = M; unit.E = E; refresh(); preview();
+    return true;
   }
   function achCount() { let n = 0; for (const a of state.achievements) if (a.done) n++; return n; }
 
   function describe() {
     const T = TUNE, U = state.upgrades;
     const set = (id, value, next, unit, note) => {
-      const u = U[id], l = up[id], m = levelMax(id);
-      u.level = l; u.max = m; u.cost = l >= m ? 0 : cost(UP[id], l); u.value = value; u.next = l >= m ? '' : next; u.unit = unit; u.note = note;
+      const u = U[id], l = up[id]; u.level = l; u.star = starOf(l); u.from = u.star * STAR; u.goal = u.from + STAR; u.lgCost = lgPrice(UP[id], l); u.cost = priceOf(UP[id], l, unit.U); u.value = value; u.next = next; u.unit = unit; u.note = note; u.open = bestLayer >= (UP[id].opens || 0);
     };
-    const g = mut('giant') ? 1.7 : 1, pct = v => Math.round(v * 100) + '%';
-    set('scoop', fmt(D.cap), fmt(T.cap0 * T.capGrow ** (up.scoop + 1) * g), 'load', 'More ore every trip');
-    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'pay', 'The crane is at top speed. From now on each level makes your own loads worth more');
+    const pct = v => Math.round(v * 100) + '%', times = l => (l < 2 ? tenth(10 ** l) : 'x' + fmtLg(l)), S = id => starOf(up[id] + 1) * L2;
+    set('scoop', fmtLg(D.lgCap), fmtLg(D.lgCap - lgCard('scoop', T.capGrow) + lgCard('scoop', T.capGrow, up.scoop + 1)), 'load', 'More ore every trip');
+    const hand = l => Math.max(0, l - T.craneTop) * Math.log10(T.craneHand) + starOf(l) * L2;
+    if (up.crane >= T.craneTop) set('crane', times(hand(up.crane)), times(hand(up.crane + 1)), 'pay', 'The crane is at top speed. From now on each level makes your own loads worth more');
     else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'speed', 'Moves faster, digs faster');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
-    if (up.armor >= 40) set('armor', tenth(1 + T.armorCool * up.armor), tenth(1 + T.armorCool * (up.armor + 1)), 'resist', needArmor() ? `Next layer needs Lv. ${below().armor}` : 'Scoop heats up slower');
-    else set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'cooling', needArmor() ? `Next layer needs Lv. ${below().armor}` : 'Scoop heats up slower');
+    const hold = l => Math.log10(1 + T.armorCool * l) + starOf(l) * L2;
+    if (up.armor >= 40) set('armor', times(hold(up.armor)), times(hold(up.armor + 1)), 'resist', needArmor() ? `Next layer needs Lv. ${below().armor}` : 'Scoop heats up slower');
+    else set('armor', pct(1 - 10 ** -hold(up.armor)), pct(1 - 10 ** -hold(up.armor + 1)), 'cooling', needArmor() ? `Next layer needs Lv. ${below().armor}` : 'Scoop heats up slower');
     state.model = model();
-    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'power', 'The platform is full. From now on each purchase upgrades the whole crew by one model');
+    const crew = l => Math.max(0, l - robotMax()) * Math.log10(T.model) + starOf(l) * L2;
+    if (up.robots >= robotMax()) set('robots', times(crew(up.robots)), times(crew(up.robots + 1)), 'power', 'The platform is full. From now on each purchase upgrades the whole crew by one model');
     else set('robots', String(D.robots), String(D.robots + 1), 'robots', 'Hauls ore on its own');
-    set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'load', D.robots ? 'Robots carry more, faster' : 'Buy a robot first');
-    set('refinery', 'x' + fmt(T.refGrow ** up.refinery), 'x' + fmt(T.refGrow ** (up.refinery + 1)), 'value', 'All ore sells for more');
-    for (const u of TREE) { const t = state.tree[u.id]; t.level = tree[u.id]; t.cost = t.level >= u.max ? 0 : cost(u, t.level); }
+    set('belt', fmtLg(D.lgCarry), fmtLg(D.lgCarry - lgCard('belt', T.robotGrow) + lgCard('belt', T.robotGrow, up.belt + 1)), 'load', D.robots ? 'Robots carry more, faster' : 'Buy a robot first');
+    set('refinery', 'x' + fmtLg(lgCard('refinery', T.refGrow)), 'x' + fmtLg(lgCard('refinery', T.refGrow, up.refinery + 1)), 'value', 'All ore sells for more');
+    const soft = (id, unit, note) => set(id, times(lgSoft(id, 0.1)), times(lgSoft(id, 0.1, up[id] + 1)), unit, note);
+    soft('storm', 'tornado', 'The Lava Tornado earns more'); soft('vein', 'veins', 'Glowing veins are worth more'); soft('focus', 'perfect', 'Perfect loads pay more'); soft('luck', 'chests', 'Chests hold more money');
+    // the tree: every open ring, and the way to the next one
+    let open = 1; const sum = r => ringIds(r).reduce((n, id) => n + (tree[id] || 0), 0); while (sum(open - 1) >= ringNeed(open - 1)) open++;
+    const have = sum(open - 1), N = state.treeNext ||= { have: 0, need: 0 }; N.have = have; N.need = ringNeed(open - 1); state.treeOpen = open;
+    for (let r = 0; r < open; r++) for (const id of ringIds(r)) {
+      const n = nodeOf(id), l = tree[id] || 0, q = state.tree[id] ||= {}; q.level = l; q.star = starOf(l); q.from = q.star * STAR; q.goal = q.from + STAR; q.lgCost = lgPrice(n, l); q.cost = priceOf(n, l, unit.E);
+      const early = n.top && l < n.top, v = m => (early ? (id === 'crew' ? String(m) : id === 'chain' ? `+${m} s` : id === 'cool' ? pct(1 - 0.93 ** m) : pct(id === 'arcane' ? 1 - bounded(n, m) : 1 + bounded(n, m))) : times(lgNode(n, m)));
+      q.value = v(l); q.next = early && l + 1 > n.top ? times(lgNode(n, l + 1)) : v(l + 1); q.unit = early ? UNIT[id] : UNIT[n.kind];
+    }
     state.armorNeed = needArmor() && (state.cleared || state.progress > 0.4) ? below().armor : null;
   }
   function afford() {
-    for (const u of UPGRADES) { const s = state.upgrades[u.id]; s.can = s.level < s.max && state.money >= s.cost; }
-    for (const u of TREE) { const s = state.tree[u.id]; s.can = s.level < s.max && state.essence >= s.cost; }
+    for (const u of UPGRADES) { const s = state.upgrades[u.id]; s.can = s.open && state.money >= s.cost; }
+    for (const id in state.tree) { const s = state.tree[id]; s.can = state.essence >= s.cost; }
   }
   // Until the first load is in the hopper nothing can go wrong: the scoop neither spills nor melts and the volcano sleeps.
   const training = () => tut < 4 && L.deliveries === 0;
@@ -267,25 +303,27 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // How much a first-time player has earned; the HUD opens its parts by it. Everyone who has been deeper sees everything.
   const setFresh = () => { state.fresh = bestLayer > 0 || state.runs > 0 ? -1 : L.earned; };
   const needArmor = () => !bottom() && up.armor < below().armor;
-  const incomeFloor = () => D.cap * D.lift * layer().value * D.value * 0.25;
+  const incomeFloor = () => D.push * D.worth * 0.25;
   const chestBase = () => Math.max(ema, incomeFloor());
 
   // ---------- money ----------
   function earn(v, kind) {
     if (!Number.isFinite(v)) return;
-    state.money = Math.min(TOP, state.money + v); runEarned = Math.min(TOP, runEarned + v); L.earned = Math.min(TOP, L.earned + v);
+    state.money = Math.min(TOP, state.money + v); runEarned = Math.min(TOP, runEarned + v);
+    // the lifetime total: a plain number as long as it fits, its log10 for ever
+    const l = lg(v) + unit.U; if (l < 299 && L.lgEarned < 299) { L.earned += v * 10 ** unit.U; L.lgEarned = Math.max(0, lg(L.earned)); } else { L.lgEarned = lgAdd(L.lgEarned, l); L.earned = pow(L.lgEarned); }
     if (kind !== 'bonus') secAcc += v;
-    if (L.earned >= roadAt) walkRoad();
+    if (L.lgEarned >= roadAt) walkRoad();
     game.debug.by[kind] = (game.debug.by[kind] || 0) + v;
   }
-  // ---------- the road to 100 zeros ----------
-  let road = 0, roadAt = 1e10;
-  function setRoad() { road = roadStep(L.earned); roadAt = road < ROAD.length ? 10 ** ROAD[road] : Infinity; state.road = road; state.earned = L.earned; }
+  // ---------- the road of zeros ----------
+  let road = 0, roadAt = 10;
+  function setRoad() { road = roadStepLg(L.lgEarned); roadAt = roadNeed(road) - 1e-9; state.road = road; state.earned = L.earned; state.lgEarned = L.lgEarned; }
   function walkRoad() {
-    setRoad(); const z = ROAD[road - 1], end = road === ROAD.length;
+    setRoad(); const z = roadNeed(road - 1), end = z === 100;
     if (!L.zeroBest || z > L.zeroBest) {
       L.zeroBest = z; fx.confetti(); sfx('survive', 1, end ? 0.9 : 1.1); world.miner.cheer();
-      UI.banner(end ? '100 ZEROS!' : `${z} ZEROS!`, end ? 'You earned a googol. All your income doubled once more' : `You have earned ${zeroName(z)} in total. Everything pays double from now on`, 'win', end ? 6 : 3.6);
+      UI.banner(`${z} ZEROS!`, end ? 'You earned a googol. All your income doubled once more' : `You have earned ${zeroName(z)} in total. Everything pays double from now on`, 'win', end ? 6 : 3.6);
     }
     refresh();
   }
@@ -323,23 +361,23 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (state.combo >= 2) { sfx('comboLost', Math.min(1, 0.4 + state.combo * 0.06)); floatAt(scoop.x, scoop.y + 1.6, scoop.z, 'Combo lost', 'bad'); }
     setCombo(0); comboT = 0;
   }
-  function dropLoad(k) { state.load *= 1 - k; bonus *= 1 - k; perfectLoad = false; over = 0; if (state.load < 1e-6) { state.load = 0; bonus = 0; } }
-  const loadValue = () => (state.load + bonus) * layer().value * D.value * D.pay * ev.M.hand * (boosted('gold') ? TUNE.boostHand : 1);
+  function dropLoad(k) { state.load *= 1 - k; bonus *= 1 - k; rich *= 1 - k; perfectLoad = false; over = 0; if (state.load < D.cap * 1e-7) { state.load = 0; bonus = 0; rich = 0; } }
+  const loadValue = () => handPay(state.load + bonus, rich) * ev.M.hand * (boosted('gold') ? TUNE.boostHand : 1);
 
   function deliver() {
     const f = state.load / D.cap, tail = field.remaining < 0.12, full = f >= TUNE.comboFill || tail;
     if (full && !auto.on) { const c = state.combo; setCombo(c + 1); ev.onCombo(state.combo); comboT = D.comboTime * ev.M.comboTime; if (state.combo > c && state.combo >= 2) { sfx('combo', 0.7, 1 + state.combo * 0.06); floatAt(HOP.x, HOP.y + 2.6, HOP.z, `Combo x${state.combo}`, 'combo'); } }
-    const total = Math.max(1, Math.round(loadValue() * state.comboMult * (perfectLoad ? 1 + D.perfect : 1)));
-    L.deliveries++; if (total > L.bestDelivery) L.bestDelivery = total;
+    const plain = loadValue() * state.comboMult, total = Math.max(1, Math.round(plain + (perfectLoad ? more(plain, D.lgPerfect) : 0)));
+    L.deliveries++; const size = lg(total) + unit.U; if (size > L.lgDelivery) { L.lgDelivery = size; L.bestDelivery = unit.U ? pow(size) : total; }
     if (state.erupting) eruptDeliv++;
     ev.onDeliver(f, full, perfectLoad); pw.onDeliver(full);
     P1.x = scoop.x; P1.y = scoop.y - 0.6; P1.z = scoop.z;
     payStream(P1, hopTop, field.pickColor(), 10 + 26 * Math.min(1, f), { spread: 0.7, arc: 0.6, time: 0.5, stagger: 0.75 }, total, 'hand');
-    floatAt(HOP.x, HOP.y + 1.5, HOP.z, '+' + fmt(total), bonus > state.load * 0.5 ? 'crit' : 'money');
+    floatAt(HOP.x, HOP.y + 1.5, HOP.z, '+' + coin(total), more(rich, D.lgVein) + bonus > state.load * 0.5 ? 'crit' : 'money');
     sfx('unload', 0.8, 1, HOP.x);
-    if (bonus > D.cap) { fx.coinBurst(hopTop, 14); world.miner.cheer(); } else if (perfectLoad && state.combo >= 5) world.miner.cheer();
+    if (more(rich, D.lgVein) + bonus > D.cap) { fx.coinBurst(hopTop, 14); world.miner.cheer(); } else if (perfectLoad && state.combo >= 5) world.miner.cheer();
     game.loadView?.jiggle?.(0.6);
-    state.load = 0; bonus = 0; over = 0; perfectLoad = false; state.perfect = false; openT = 0.45;
+    state.load = 0; bonus = 0; rich = 0; over = 0; perfectLoad = false; state.perfect = false; openT = 0.45;
     if (tut === 3 || (tut < 3 && (f >= 0.6 || L.deliveries > 1))) tut = 4;
     setFresh();
   }
@@ -411,9 +449,9 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     auto.buyT = 0; const U = state.upgrades, need = state.armorNeed ? U.armor.cost : 0;
     for (let k = 0; k < 8; k++) {
       let best = Infinity, pick = null;
-      for (const u of UPGRADES) if (U[u.id].level < U[u.id].max) best = Math.min(best, U[u.id].cost);
+      for (const u of UPGRADES) if (U[u.id].open) best = Math.min(best, U[u.id].cost);
       if (need && state.money >= U.armor.cost) pick = 'armor';
-      else for (const id of ['scoop', 'refinery', 'robots', 'belt', 'crane', 'armor']) { const u = U[id]; if (u.level < u.max && u.cost <= state.money && u.cost <= best * 2.5 && (!need || u.cost < need * 0.2)) { pick = id; break; } }
+      else for (const id of ['scoop', 'refinery', 'robots', 'belt', 'crane', 'armor', 'storm', 'vein', 'focus', 'luck']) { const u = U[id]; if (u.open && u.cost <= state.money && u.cost <= best * 2.5 && (!need || u.cost < need * 0.2)) { pick = id; break; } }
       if (!pick || !buy(pick, 1, true)) break;
     }
   }
@@ -529,7 +567,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   // takes `units` of mineral into the scoop, vein share included; returns units taken
   function dig(x, z, y, r, units, suck) {
-    const m = D.mass / D.lift, frac = Math.min(units / m, field.remaining);
+    const m = D.hill, frac = Math.min(units / m, field.remaining);
     if (!(frac > 0)) return 0;
     const got = clamp(fin(suck ? field.suck(x, z, r, frac) : field.dig(x, z, y, r, frac), 0), 0, frac) * m;
     if (!(got > 0)) return 0;
@@ -540,9 +578,9 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function mineVein(x, z, r, got) {
     if (!vein.on || Math.hypot(x - vein.x, z - vein.z) > vein.r + r * 0.35) return 0;
-    const v = Math.min(got, vein.budget), ex = v * D.veinExtra * ev.M.vein * (vein.royal ? TUNE.royalMult : 1);
-    bonus += ex; vein.budget -= v;
-    if (vein.budget <= 1e-9) {
+    const v = Math.min(got, vein.budget), ex = v * ev.M.vein * (vein.royal ? TUNE.royalMult : 1);
+    rich += ex; vein.budget -= v;
+    if (vein.budget <= vein.total * 1e-9) {
       L.veins++; if (vein.royal) L.royals++;
       P1.x = vein.x; P1.y = vein.y + 0.4; P1.z = vein.z;
       fx.burst(P1, vein.royal ? '#ffe27a' : layer().gem, vein.royal ? 60 : 34, vein.royal ? 1.8 : 1.3);
@@ -597,12 +635,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function openChest() {
     const extra = chest.extra; chest.on = false; L.chests++; ev.onChest(); pw.onChest();
-    const pool = BOOSTS.filter(b => !b.bird && (b.id !== 'turbo' || D.robots > 0)), b = pool[Math.floor(rng() * pool.length)] || pool[0], v = Math.max(1, Math.round(chestBase() * TUNE.chestPay * (extra ? 0.6 : 1)));
+    const pool = BOOSTS.filter(b => !b.bird && (b.id !== 'turbo' || D.robots > 0)), b = pool[Math.floor(rng() * pool.length)] || pool[0], v = Math.max(1, Math.round(more(chestBase() * TUNE.chestPay * (extra ? 0.6 : 1), D.lgLuck)));
     if (!extra && !boosted('fire')) { boostId = b.id; boostT = b.time; }
     P1.x = chest.x; P1.y = chest.y + 0.8; P1.z = chest.z;
     fx.coinBurst(P1, 34); fx.burst(P1, '#7dffb6', 30, 1.4); sfx('survive', 0.7, 1.15, chest.x); shake(0.2); world.miner.cheer(); sfx('treasure', 0.7, 1, chest.x);
     payStream(P1, hopTop, '#ffd75a', 22, { spread: 1, arc: 2, time: 0.9 }, v, 'bonus');
-    floatAt(chest.x, chest.y + 1.6, chest.z, '+' + fmt(v), 'crit');
+    floatAt(chest.x, chest.y + 1.6, chest.z, '+' + coin(v), 'crit');
     if (!extra && !boosted('fire')) UI.banner(b.name + '!', b.desc, 'win', 2.6);
   }
 
@@ -614,13 +652,13 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     for (const t of daily.t) {
       if (!t.done && (L[t.id] || 0) - t.base >= t.goal && state.phase !== 'title') {
         t.done = won = true; const v = Math.max(1, Math.round(chestBase() * TUNE.taskPay)); earn(v, 'bonus');
-        sfx('achievement', 0.8); UI.toast(`Daily task done: ${dailyText(t.id, t.goal)}. +${fmt(v)}`, 'win');
+        sfx('achievement', 0.8); UI.toast(`Daily task done: ${dailyText(t.id, t.goal)}. +${coin(v)}`, 'win');
       }
       if (t.done) n++;
     }
     if (won && n === daily.t.length) {
       daily.streak = daily.last === dayBefore(today) ? daily.streak + 1 : 1; daily.last = today; L.dailies++; L.dailyBest = Math.max(L.dailyBest, daily.streak);
-      const e = dailyEssence(daily.streak); state.essence += e; L.essenceTotal += e;
+      const e = dailyEssence(daily.streak); giveEssence(treeU(lg(e)));
       fx.confetti(); sfx('survive'); UI.banner('Daily tasks complete!', `+${e} Magma Essence. New ones arrive tomorrow`, 'win', 3.4);
     }
     if (won) { afford(); save(); }
@@ -677,7 +715,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
           if (near(h)) hit('bomb');
           for (const r of robots) if (!r.down && frostT <= 0 && Math.hypot(r.x - h.x, r.z - h.z) < h.r + 0.3) knock(r);
           if (y > 0.3 && field.remaining > 0.05) {
-            const m = D.mass, got = clamp(fin(field.blast(h.x, h.z, h.r, Math.min(0.002, D.cap * D.lift * 0.4 / m)), 0), 0, 1) * m, v = Math.round(got * layer().value * D.value);
+            const m = D.mass, got = clamp(fin(field.blast(h.x, h.z, h.r, Math.min(0.002, D.push * 0.4 / m)), 0), 0, 1) * m, v = Math.round(got * D.worth);
             if (v > 0) { P1.x = h.x; P1.y = y + 0.4; P1.z = h.z; payStream(P1, hopTop, field.pickColor(), 6, { spread: 1.4, arc: 2.6, time: 0.9 }, v, 'hand'); }
           }
           h.on = false;
@@ -737,7 +775,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       P1.x = FLD.cx; P1.y = 5; P1.z = FLD.cz;
       payStream(P1, hopTop, '#ffd75a', 46, { spread: 2.2, arc: 2.4, time: 1.2 }, v, 'bonus');
       fx.coinBurst(P1, 30); fx.confetti(); sfx('survive'); world.miner.cheer();
-      UI.banner('UNTOUCHED!', `Bravery bonus +${fmt(v)}`, 'win', 3);
+      UI.banner('UNTOUCHED!', `Bravery bonus +${coin(v)}`, 'win', 3);
     } else UI.toast('Eruption over. Stay untouched next time for a big bonus!', 'info');
     if (tut === 6) tut = 7;
   }
@@ -784,7 +822,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     fix(b, true); return true;
   }
   function robotTrip() { return 2 * 6.2 / D.walk + 0.9; }
-  function robotRate() { return D.robots * D.carry * D.robotMult / robotTrip() * layer().value * D.value; }
+  function robotRate() { return D.robots * D.carry / robotTrip() * D.worth; }
   function stepRobots(dt) {
     const work = state.phase === 'play' || state.phase === 'done';
     for (const r of robots) {
@@ -792,7 +830,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       if (r.st === 1) {
         r.t -= dt;
         if (r.t <= 0) {
-          const want = D.carry * D.robotMult * ev.M.robot, m = D.mass, left = field.remaining;
+          const want = D.carry * ev.M.robot, m = D.mass, left = field.remaining;
           const got = work && left > 0 ? clamp(fin(field.takeAnywhere(Math.min(want / m, left), r.x, r.z), 0), 0, 1) * m : 0;
           if (got > 0) { r.units = got; r.carry = clamp(got / want, 0.25, 1); r.st = 2; r.tx = DROP.x + (rng() - 0.5) * 0.7; r.tz = DROP.z + (rng() - 0.5) * 0.7; r.via = true; } else r.t = 0.5;
         }
@@ -807,7 +845,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
         r.x = r.tx; r.z = r.tz;
         if (r.st === 0) { r.st = 1; r.t = 0.5; }
         else {
-          const v = r.units * layer().value * D.value + dust, w = Math.floor(v); dust = v - w;
+          const v = r.units * D.worth + dust, w = Math.floor(v); dust = v - w;
           if (w > 0) { P1.x = r.x; P1.y = r.y + 0.9; P1.z = r.z; payStream(P1, hopTop, field.pickColor(), 3, { spread: 0.25, arc: 1.2, time: 0.5 }, w, 'robot'); }
           r.units = 0; r.carry = 0; aim(r); ev.onRobot();
         }
@@ -842,13 +880,13 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function blast() {
     fuse.on = false;
-    const m = D.mass / D.lift, want = Math.min(0.16, TUNE.dynLoads * D.cap / m), r = 2.3;
+    const m = D.hill, want = Math.min(0.16, TUNE.dynLoads * D.cap / m), r = 2.3;
     const got = clamp(fin(field.blast(fuse.x, fuse.z, r, Math.min(want, field.remaining)), 0), 0, 1) * m;
     fx.explode(fuse.x, fuse.y, fuse.z, r); sfx('dynamite', 1, 1, fuse.x); shake(1); ev.onBlast();
-    const keep = bonus; bonus = 0; mineVein(fuse.x, fuse.z, r, got); hitChest(fuse.x, fuse.z, r, D.cap); const ex = bonus; bonus = keep;
-    const v = Math.round((got + ex) * layer().value * D.value * D.pay * TUNE.dynShare);
+    const keep = rich; rich = 0; mineVein(fuse.x, fuse.z, r, got); hitChest(fuse.x, fuse.z, r, D.cap); const ex = rich; rich = keep;
+    const v = Math.round(handPay(got, ex) * TUNE.dynShare);
     P1.x = fuse.x; P1.y = fuse.y + 0.6; P1.z = fuse.z;
-    if (v > 0) { payStream(P1, refIn, field.pickColor(), 48, { spread: 2.4, arc: 4, time: 1.2 }, v, 'dyn'); floatAt(fuse.x, fuse.y + 2.4, fuse.z, '+' + fmt(v), 'crit'); }
+    if (v > 0) { payStream(P1, refIn, field.pickColor(), 48, { spread: 2.4, arc: 4, time: 1.2 }, v, 'dyn'); floatAt(fuse.x, fuse.y + 2.4, fuse.z, '+' + coin(v), 'crit'); }
     for (const q of robots) if (!q.down && Math.hypot(q.x - fuse.x, q.z - fuse.z) < r * 0.6) knock(q);
   }
   function stepSkills(dt) {
@@ -882,7 +920,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
       sweep += dt;
       if (sweep > 0.16) {
         const got = clamp(fin(field.takeAnywhere(Math.min(rem, (fast ? 0.12 : first ? TUNE.tailRateFirst : TUNE.tailRate) * sweep), HOP.x, HOP.z), 0), 0, 1) * D.mass; sweep = 0;
-        const v = got * layer().value * D.value + dust, w = Math.floor(v); dust = v - w;
+        const v = got * D.worth + dust, w = Math.floor(v); dust = v - w;
         if (w > 0) { const p = field.topPoint(); P1.x = fin(p?.x, 0); P1.y = 0.4; P1.z = fin(p?.z, 0); payStream(P1, hopTop, field.pickColor(), 4, { spread: 0.8, arc: 1.6, time: 0.8 }, w, 'hand'); }
       }
     }
@@ -915,10 +953,10 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     state.phase = 'done';
     const i = state.layer, next = below();
     if (i === HEART && reward) { // the finish: the medal first, the way down is in the same dialog
-      UI.showWin({ name: layer().name, reward, runTime: state.runTime, time: clock(state.runTime), best: clock(bestWin || state.runTime), earned: fmt(runEarned), essenceGain: state.essenceGain, canPrestige: state.canPrestige, runs: state.runs, perfects: L.perfects, bestCombo: L.bestCombo, layer: i }, nextLayer, toPlay);
+      UI.showWin({ name: layer().name, reward, runTime: state.runTime, time: clock(state.runTime), best: clock(bestWin || state.runTime), earned: coin(runEarned), essenceGain: state.essenceGain, canPrestige: state.canPrestige, runs: state.runs, perfects: L.perfects, bestCombo: L.bestCombo, layer: i }, nextLayer, toPlay);
       return;
     }
-    UI.showLayerDone({ layer: i, name: layer().name, next: next.name, armorNeed: needArmor() ? next.armor : null, armorHave: up.armor, canDescend: !needArmor(), reward, rewardText: fmt(reward), time: clock(layerTime), relic: state.goal.relic && (state.goal.done ? state.goal.relic : 'Still waiting for you, keep digging'), essenceGain: state.essenceGain, canPrestige: state.canPrestige, bestCombo: L.bestCombo }, nextLayer, toPlay);
+    UI.showLayerDone({ layer: i, name: layer().name, next: next.name, armorNeed: needArmor() ? next.armor : null, armorHave: up.armor, canDescend: !needArmor(), reward, rewardText: coin(reward), time: clock(layerTime), relic: state.goal.relic && (state.goal.done ? state.goal.relic : 'Still waiting for you, keep digging'), essenceGain: state.essenceGain, canPrestige: state.canPrestige, bestCombo: L.bestCombo }, nextLayer, toPlay);
   }
   // back to digging on a refilled mound, so there is always income
   function toPlay() {
@@ -937,7 +975,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     state.phase = 'cinematic'; pw.quit(); world.regions?.prepare?.(state.layer + 1);
     cinematic(cb => world.descend(cb), 3, 1.15, () => {
       state.layer++; state.cleared = false; layerTime = 0; if (state.layer > bestLayer) state.bestLayer = bestLayer = state.layer;
-      applyLayer(1, false); refresh(); preview();
+      applyLayer(1, false); refresh(); fit(); preview();
     }, () => { state.phase = 'play'; pw.evolve(landed); });
     const landed = () => { audio.setCalm(false); introduce(); save(); const k = SKILLS.find(q => q.layer === state.layer && state.runs === 0); if (k) UI.toast(`New skill: ${k.name} (${k.key})`, 'info'); };
     return true;
@@ -957,15 +995,20 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function applyLayer(remaining, instant) {
     field.setLayer(state.layer, remaining); world.setTheme(state.layer, instant); fx.setTheme?.(state.layer, instant); audio.setLayer(state.layer);
-    ev.enter(state.layer); if (state.layer % 10 === 9) world.bosses?.prepare?.(Math.floor(state.layer / 10) % 10); tailSaid = false; vein.on = false; vein.t = 2; chest.on = chest.hidden = false; chest.next = remaining < 1 ? chestNext(remaining) : 0; geyserCd = 5; state.load = 0; bonus = 0; over = 0; perfectLoad = false; state.heat = 0; stunT = 0; anger = 0; angryWarned = false;
+    ev.enter(state.layer); if (state.layer % 10 === 9) world.bosses?.prepare?.(Math.floor(state.layer / 10) % 10); tailSaid = false; vein.on = false; vein.t = 2; chest.on = chest.hidden = false; chest.next = remaining < 1 ? chestNext(remaining) : 0; geyserCd = 5; state.load = 0; bonus = 0; rich = 0; over = 0; perfectLoad = false; state.heat = 0; stunT = 0; anger = 0; angryWarned = false;
     for (const r of robots) { r.units = 0; r.carry = 0; r.down = false; r.x = DROP.x + (rng() - 0.5) * 0.7; r.z = DROP.z + (rng() - 0.5) * 0.7; aim(r); }
   }
 
   // ---------- prestige ----------
+  let lgGain = -Infinity;
   function preview() {
     state.canPrestige = state.layer >= 2;
-    const g = TUNE.essK * Math.max(0, runEarned) ** TUNE.essP * (state.won ? TUNE.winEssence : 1);
-    state.essenceGain = Math.max(state.canPrestige ? 1 : 0, Math.floor(fin(g, 0)));
+    lgGain = lg(TUNE.essK * (state.won ? TUNE.winEssence : 1)) + TUNE.essP * (lg(runEarned) + unit.U); const g = Math.floor(treeU(lgGain) + 1e-9), least = state.canPrestige ? 1 : 0;
+    state.essenceGain = Math.max(least, g);
+  }
+  function giveEssence(v) {
+    state.essence = Math.min(TOP, state.essence + v);
+    if (!unit.E && L.lgEssence < 299) { L.essenceTotal += v; L.lgEssence = Math.max(0, lg(L.essenceTotal)); } else { L.lgEssence = lgAdd(L.lgEssence, lg(v) + unit.E); L.essenceTotal = pow(L.lgEssence); }
   }
   function prestige() {
     preview();
@@ -974,10 +1017,10 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     settleAll(); clearHazards(); preview();
     state.phase = 'cinematic'; pw.quit(); sfx('prestige'); audio.setCalm(true);
     cinematic(cb => world.eruptFinale(cb), 4, 0.6, () => {
-      state.essence += state.essenceGain; L.essenceTotal += state.essenceGain; state.runs++;
+      giveEssence(state.essenceGain); state.runs++;
       const pool = MUTATORS.map(m => m.id);
       pendingMut = []; while (pendingMut.length < 3) pendingMut.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
-      resetRun(); applyLayer(1, true); pw.look(true); refresh(); preview(); checkAch(); save();
+      resetRun(); applyLayer(1, true); pw.look(true); refresh(); fit(); preview(); checkAch(); save();
     }, chooseMutator);
     return true;
   }
@@ -996,7 +1039,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   }
   function resetRun() {
     settleAll();
-    state.money = 0; runEarned = 0; state.runTime = 0; state.layer = 0; state.cleared = false; state.won = false; state.mutator = null; layerTime = 0; ema = 0; emaN = 0; secAcc = 0; dust = 0; anger = 0;
+    unit.U = unit.H = unit.M = 0; state.money = 0; runEarned = 0; state.runTime = 0; state.layer = 0; state.cleared = false; state.won = false; state.mutator = null; layerTime = 0; ema = 0; emaN = 0; secAcc = 0; dust = 0; anger = 0;
     for (const u of UPGRADES) up[u.id] = 0;
     for (const k of SKILLS) state.skills[k.id].cd = 0;
     state.erupting = false; eruptT = 0; bombsLeft = 0; frostT = 0; magnetT = 0; fuse.on = false; if (boosted('fire')) pw.boostEnd(); boostT = 0; chest.on = false; robots.length = 0; streak = 0; doneT = 0; state.fill = 0;
@@ -1005,11 +1048,19 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
 
   // ---------- actions ----------
   function deny() { if (time - denyT > 0.15) { denyT = time; sfx('deny', 0.6); } }
+  // how many levels an order means: a number, 'next' or 'star' (up to the next milestone) or 'max'. Always "up to": with less money it is what the purse can pay, and at least one
+  const wish = (n, l) => (n === 'max' ? Infinity : n === 'next' || n === 'star' ? (starOf(l) + 1) * STAR - l : clamp(Math.floor(fin(n, 1)), 1, 1e6));
+  function order(u, l, n, purse) { return Math.min(wish(n, l), Math.max(1, levelsFor(u, l, purse))); }
+  const priceFor = (u, l, k, U) => { if (k <= 1) return priceOf(u, l, U); const p = lgSum(u, l, k); return !U && p < 15 ? Math.ceil(10 ** p - 1e-6) : pow(p - U); };
+  const quoted = { n: 1, cost: 0 };
+  function quote(id, n = 1) { const u = UP[id], l = up[id]; quoted.n = order(u, l, n, lg(state.money) + unit.U); quoted.cost = priceFor(u, l, quoted.n, unit.U); return quoted; }
+  function quoteTree(id, n = 1) { const u = nodeOf(id), l = tree[id] || 0; quoted.n = order(u, l, n, lg(state.essence) + unit.E); quoted.cost = priceFor(u, l, quoted.n, unit.E); return quoted; }
   function buy(id, n = 1, quiet = false) {
-    const u = UP[id]; if (!u || state.phase === 'cinematic' || state.phase === 'title') return 0;
-    let left = n === 'max' ? 999 : clamp(Math.floor(fin(n, 1)), 1, 999), got = 0;
-    while (left-- > 0 && up[id] < levelMax(id)) { const c = cost(u, up[id]); if (state.money < c) break; state.money -= c; game.debug.spent += c; up[id]++; got++; }
+    const u = UP[id]; if (!u || !state.upgrades[id].open || state.phase === 'cinematic' || state.phase === 'title') return 0;
+    const q = quote(id, n), got = state.money >= q.cost ? q.n : 0, star = starOf(up[id]);
     if (!got) { deny(); return 0; }
+    state.money -= q.cost; game.debug.spent += q.cost; up[id] += got;
+    if (starOf(up[id]) > star) pw.milestone?.('card', id, starOf(up[id]));
     L.purchases += got; if (id === 'robots') L.robotsBought += got;
     refresh(); pw.look(); if (quiet) return got;
     sfx('buy', 0.9, 1 + Math.min(0.5, up[id] * 0.02));
@@ -1019,11 +1070,12 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (id === 'armor' && state.cleared && !bottom() && !needArmor() && state.phase === 'play') { sfx('layerDone', 0.6); UI.banner('Your armor is ready!', `${below().name} awaits, use the button above to descend`, 'win', 3); }
     return got;
   }
-  function buyTree(id) {
-    const u = TR[id]; if (!u || tree[id] >= u.max) { deny(); return false; }
-    const c = cost(u, tree[id]); if (state.essence < c) { deny(); return false; }
-    state.essence -= c; tree[id]++; sfx('buy', 1, 0.8);
-    refresh(); save(); return true;
+  function buyTree(id, n = 1) {
+    if (!state.tree[id]) { deny(); return 0; }
+    const q = quoteTree(id, n), l = tree[id] || 0; if (state.essence < q.cost) { deny(); return 0; }
+    const got = q.n; state.essence -= q.cost; tree[id] = l + got; sfx('buy', 1, 0.8);
+    if (starOf(l + got) > starOf(l)) pw.milestone?.('tree', id, starOf(l + got));
+    refresh(); save(); return got;
   }
   function setSetting(k, v) {
     const s = state.settings; if (!(k in s)) return;
@@ -1045,17 +1097,20 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     return true;
   }
   const writeOnce = () => { if (persist) writeSave(getSnapshot()); };
-  game.actions = { loadCode, exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, skill, ult: () => pw.use(), nextLayer, setSetting, resetSave, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
+  game.actions = { loadCode, exportCode: () => encodeSave(getSnapshot()), start: () => start(), buy, buyTree, prestige, skill, ult: () => pw.use(), sound: (n, v = 1) => sfx(n, v), nextLayer, setSetting, resetSave, quote, quoteTree, pause(b) { state.paused = !!b; if (b) { pointer.down = false; for (const k in loops) loop(k, 0); } else angerSent = -1; save(); }, click() { sfx('click', 0.5); }, clickAt };
 
   // ---------- save ----------
   function getSnapshot() {
     let carried = 0; for (const r of robots) carried += r.units;
     const s = blankSave();
     // gems in the air and in the scoop are paid, so a reload never loses anything
-    const extra = Math.floor(pending() + loadValue() + carried * layer().value * D.value);
+    const extra = Math.floor(pending() + loadValue() + carried * D.worth), purse = Math.min(TOP, state.money + extra), sum = Math.min(TOP, runEarned + extra);
+    // past 1e250 the amounts go into `big` with their unit; the old fields then hold the closest plain number, so that an older copy of the game still opens the save
+    const whole = (v, u) => (u ? pow(lg(v) + u) : v);
+    if (unit.U || unit.E) s.big = { u: unit.U, m: purse, r: sum, e: unit.E, s: state.essence };
     Object.assign(s, {
-      v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: state.money + extra, essence: state.essence, runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics],
-      up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: runEarned + extra, runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, bestWin,
+      v: SAVE_VERSION, t: state.phase === 'title' && game.savedAt > 0 ? game.savedAt : owed || now(), money: whole(purse, unit.U), essence: whole(state.essence, unit.E), runs: state.runs, layer: state.layer, remaining: clamp(fin(field.remaining, 1), 0, 1), cleared: state.cleared, won: state.won, relics: [...ev.relics],
+      up: { ...up }, tree: { ...tree }, mutator: state.mutator, pendingMut: pendingMut ? [...pendingMut] : null, runEarned: whole(sum, unit.U), runTime: state.runTime, anger: clamp(anger, 0, 0.95), bestLayer, bestWin,
       ach: state.achievements.filter(a => a.done).map(a => a.id), life: { ...L }, settings: { ...state.settings }, tut, daily: { d: daily.d, t: daily.t.map(t => ({ id: t.id, goal: t.goal, base: t.base, done: t.done })), streak: daily.streak, last: daily.last },
     });
     for (const k of SKILLS) s.cd[k.id] = state.skills[k.id].cd;
@@ -1066,21 +1121,23 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function load(raw) {
     const s = sanitize(raw); if (!s) return false;
     settleAll(); clearHazards(); resetRun(); cineCb = null; cineEnd = 0; owed = 0;
+    unit.E = 0; if (s.big) { unit.U = s.big.u; unit.E = s.big.e; s.money = s.big.m; s.runEarned = s.big.r; s.essence = s.big.s; }
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
     runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; clicks = early = 0;
     Object.assign(up, s.up); Object.assign(tree, s.tree); for (const k of LIFE) L[k] = fin(s.life[k], 0);
+    L.lgEarned = Math.max(L.lgEarned, lg(L.earned)); L.lgDelivery = Math.max(L.lgDelivery, lg(L.bestDelivery)); L.lgEssence = Math.max(L.lgEssence, lg(L.essenceTotal)); // saves from before these had a logarithm
     ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); state.relics = [...ev.relics];
     setRoad(); setFresh();
     for (const a of state.achievements) a.done = s.ach.includes(a.id);
     for (const k of SKILLS) state.skills[k.id].cd = s.cd[k.id];
     Object.assign(state.settings, s.settings); audio.setMusic(state.settings.music); audio.setSfx(state.settings.sfx);
-    refresh(); applyLayer(s.cleared ? Math.max(s.remaining, 0) : s.remaining, true); anger = s.anger; pw.load(s); refresh(); preview(); stats(); game.savedAt = s.t; stepDaily();
+    refresh(); fit(); applyLayer(s.cleared ? Math.max(s.remaining, 0) : s.remaining, true); anger = s.anger; pw.load(s); refresh(); fit(); preview(); stats(); game.savedAt = s.t; stepDaily();
     return true;
   }
   function away(sec) {
     if (!(sec > 60) || D.robots === 0 || pendingMut) return 0;
-    sec = Math.min(sec, TUNE.offlineMax);
-    const v = Math.floor(robotRate() * (1 + TUNE.idleShare * state.layer) * TUNE.offline * (1 + 0.25 * tree.dream) * sec);
+    sec = Math.min(sec, F.hours * 3600);
+    const v = Math.floor(robotRate() * (1 + TUNE.idleShare * state.layer) * TUNE.offline * 10 ** F.dream * sec);
     if (v <= 0) return 0;
     earn(v, 'bonus'); afford(); preview(); save();
     UI.showOffline(v, () => { P1.x = HOP.x; P1.y = HOP.y + 1; P1.z = HOP.z; fx.coinBurst(P1, 24); sfx('coin', 0.8); }, sec);
@@ -1103,8 +1160,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // ---------- slow tick ----------
   function stats() {
     const s = state.stats;
-    s['Total earned'] = fmt(L.earned); s['Earned this run'] = fmt(runEarned); s['Play time'] = clock(L.playTime); s['Deliveries'] = fmt(L.deliveries);
-    s['Perfect scoops'] = fmt(L.perfects); s['Longest perfect streak'] = fmt(L.bestStreak); s['Highest combo'] = fmt(L.bestCombo); s['Biggest delivery'] = fmt(L.bestDelivery);
+    s['Total earned'] = fmtLg(L.lgEarned); s['Earned this run'] = coin(runEarned); s['Play time'] = clock(L.playTime); s['Deliveries'] = fmt(L.deliveries);
+    s['Perfect scoops'] = fmt(L.perfects); s['Longest perfect streak'] = fmt(L.bestStreak); s['Highest combo'] = fmt(L.bestCombo); s['Biggest delivery'] = fmtLg(L.lgDelivery);
     s['Veins dug'] = fmt(L.veins); s['Untouched eruptions'] = `${fmt(L.cleanEruptions)} / ${fmt(L.eruptions)}`; s['Robots repaired'] = fmt(L.robotFixes); s['Hits taken'] = fmt(L.hits); s['Scoops melted'] = fmt(L.overheats);
     s['Volcano resets'] = fmt(state.runs); s['Fastest finish'] = bestWin ? clock(bestWin) : 'none yet'; s['Achievement bonus'] = `+${achCount()}% income`;
     s['Deepest layer'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Chests opened'] = fmt(L.chests); s['Days completed'] = fmt(L.dailies); s['Longest daily streak'] = fmt(L.dailyBest); s['Relics found'] = `${ev.relics.size} / ${COUNT}`; s['Guardians beaten'] = fmt(L.bosses);
@@ -1145,7 +1202,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   function show(s) { if (s !== tutShown) { tutShown = s; UI.tutorial(s); } }
 
   function step(dt) {
-    time += dt;
+    fit(); time += dt;
     if (invuln > 0) invuln -= dt;
     pw.step(dt); ev.step(dt); stepScoop(dt); stepSkills(dt); stepVein(dt); stepChest(dt); stepHazards(dt); stepAnger(dt); stepRobots(dt); stepLayer(dt); stepAutoBuy(dt); stepCine(dt);
     if (state.phase === 'play' && state.combo > 0 && !pw.lifted) { comboT -= dt; if (comboT <= 0) loseCombo(); }

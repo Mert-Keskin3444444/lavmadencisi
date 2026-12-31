@@ -9,6 +9,7 @@ import { Bombs } from './fx/bombs.js';
 import { Geysers, Dynamite, Loops, veinBeam, magnetField } from './fx/skills.js';
 import { Tornado } from './fx/tornado.js';
 import { Blasts, BLAST, Aura, Fountains, makeFeathers, makeShards } from './fx/blast.js';
+import { createShow, makeDusk } from './fx/show.js';
 
 const EPOCH = 1024, R = Math.random, TAU = Math.PI * 2;
 const COIN = ['#ffc62e', '#ffd95a', '#ffb01f'], PARTY = ['#ff3f6e', '#ffd23a', '#3fd8ff', '#8f5bff', '#4be88a', '#ff8a2e'];
@@ -28,7 +29,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
   const beam = veinBeam(u), chestBeam = veinBeam(u, '.85', '2.4'), mag = magnetField(u), tor = new Tornado(u, ctx), blasts = new Blasts(u), feather = makeFeathers(u, 64), shard = makeShards(u, 72), aura = new Aura(u), fount = new Fountains(u, ctx);
   const pools = [glow, puff, gem, blob, coin, conf, spike, rings, bombs.pool, geysers.pool, blasts, feather, shard];
   // what no first minute needs waits in a group of its own: world.js opens the game without it, compiles it in the background and then wakes it
-  const rare = new THREE.Group(), seldom = [blasts, feather, shard]; rare.matrixAutoUpdate = false; root.add(rare); rare.userData.later = () => { for (const o of [...seldom, dyn, aura, fount, tor]) o.warm = 3; };
+  const rare = new THREE.Group(), seldom = [blasts, feather, shard]; rare.matrixAutoUpdate = false; root.add(rare); rare.userData.later = () => { duskW = 3; for (const o of [...seldom, dyn, aura, fount, tor]) o.warm = 3; };
   for (const p of pools) { const g = seldom.includes(p) ? rare : root; g.add(p.mesh); for (const f of p.followers) g.add(f); }
   root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, loops.mesh, beam, chestBeam, mag); rare.add(dyn.mesh, aura.mesh, fount.mesh, ...tor.meshes);
   const vU = beam.userData.uni, mU = mag.userData.uni, lU = loops.uni;
@@ -52,8 +53,20 @@ export function createFX({ scene, camera, quality = 'high' }) {
     }
   }
 
+  const show = createShow({ glow, rings, camera, num, now: () => now }), dusk = makeDusk(); let duskT = 0, duskW = 3; rare.add(dusk);
+
   const api = {
     root,
+    // fireworks from a number: the same number is always the same show, and no two numbers look alike. o: { n shells, word (digits and x), tint 0..1, size, delay }
+    show(seed, o) { duskT = Math.max(duskT, show(seed, o)); },
+    // a part of the mine gets stronger: a column of light, a ring, stars that wind up around it
+    power(x, y, z, color, s = 1) {
+      const c = col(color || '#ffb02e'), l = Math.max(c.r, c.g, c.b, 0.3), r = c.r / l, g = c.g / l, b = c.b / l, fl = Math.max(0, Math.min(y, ground(x, z)));
+      glow.add(x, y, z, now, 0, 0, 0, 0.24, 1.4 + r, 1.4 + g, 1.4 + b, 1, 2.6 * s, 4.4 * s, 0, 0, R(), 0, 0, GLOW.FLASH);
+      blasts.add(now, x, fl - 0.3, z, 1.3 * s, 17 * s, 0.95, BLAST.COLUMN, r * 1.2 + 0.2, g * 1.2 + 0.2, b * 1.2 + 0.2);
+      rings.add(now, x, y, z, 0, 1, 0, 1, 7 * s, 0.7, RING.BLAST, r * 1.5 + 0.3, g * 1.5 + 0.3, b * 1.5 + 0.3, 1); rings.add(now + 0.12, x, fl + 0.2, z, 0, 1, 0, 0.6, 6 * s, 0.8, RING.SOFT, r + 0.5, g + 0.5, b + 0.5, 0.8);
+      for (let i = 0, m = num(30); i < m; i++) { const a = i * 0.62, q = 1.9 * s, co = Math.cos(a), si = Math.sin(a), w = i % 3 === 0; glow.add(x + co * q, fl + 0.3 + i / m * 5.5 * s, z + si * q, now + i / m * 0.5, -si * 3.2, 3.2, co * 3.2, rnd(0.5, 0.9), w ? 2 : r * 1.4 + 0.5, w ? 1.8 : g * 1.4 + 0.5, w ? 1.2 : b * 1.4 + 0.5, 1, rnd(0.4, 0.8), 0.1, 0, 0.8, R(), 0, 0, GLOW.STAR, true); }
+    },
     update(dt) {
       if (!(dt > 0)) dt = 0;
       now += dt;
@@ -86,6 +99,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
       beam.visible = vs > 0 && tor.k < 0.98 || warm > 0; mag.visible = ms > 0 || warm > 0;
       chest.show += ((chest.on ? 1 : 0) - chest.show) * Math.min(1, dt * 6); chestBeam.visible = chest.show > 0.004 || warm > 0; chestBeam.userData.uni.uPos.value.set(chest.x, chest.y, chest.z, 1.9); chestBeam.userData.uni.uCol.value.set(0.01, 0.8, 0.2, chest.show < 0.004 ? 0 : chest.show);
       if (warm > 0) warm--;
+      { const q = dusk.material.uniforms.k; q.value += ((duskT > 0 ? 1 : 0) - q.value) * Math.min(1, dt * (duskT > 0 ? 6 : 2.2)); if (duskT > 0) duskT -= dt; else if (q.value < 0.01) q.value = 0; dusk.visible = q.value > 0 || duskW > 0; if (duskW > 0) duskW--; }
       // drip
       const rate = clamp01(drip.rate);
       if (rate > 0.02) {
@@ -112,7 +126,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
       const t = TIERS[q] || TIERS.high; k = t.k;
       glow.limit = t.glow; puff.limit = t.puff; gem.limit = t.gem; blob.limit = t.blob; coin.limit = t.coin; conf.limit = t.confetti; spike.limit = t.spike;
       streams.gems.limit = t.stream; streams.cap = t.perStream; loops.setCount(t.ambient);
-      tor.setQuality(t === TIERS[q] ? q : 'high'); aura.warm = 3; fount.setCount(k); feather.limit = Math.round(48 * Math.min(1.3, k + 0.2)); shard.limit = Math.round(54 * Math.min(1.3, k + 0.2)); warm = 3; warns.warm = 3; dyn.warm = 3; streams.gems.warm = 3; for (const p of pools) p.warm = 3;
+      tor.setQuality(t === TIERS[q] ? q : 'high'); aura.warm = 3; duskW = 3; fount.setCount(k); feather.limit = Math.round(48 * Math.min(1.3, k + 0.2)); shard.limit = Math.round(54 * Math.min(1.3, k + 0.2)); warm = 3; warns.warm = 3; dyn.warm = 3; streams.gems.warm = 3; for (const p of pools) p.warm = 3;
     },
     setHeightFn(fn) { if (typeof fn === 'function') heightFn = fn; },
     setLavaLevel(y) { lavaY = warns.floor = Math.max(0, y || 0); },
