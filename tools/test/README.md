@@ -10,6 +10,8 @@ Tek parça: `hepsi.mjs win` ya da `hepsi.mjs mantik gecis`. Başka bir oyun klas
 
 Ölçüm (`NODE_PATH` ile):
 
+- `sim/deep.test.js` (parça adı `derinlik`): 100. katmanın altı; adlar, bölgeler, yıldızlı bekçiler, hazine kaydı
+- `perf/anlar.js high derin` ve `perf/anlar.js high yıldızlı`: 100. katmanın altında bölge geçişi ve bekçiler
 - `perf/cpu.js <katman 0-99> <low|medium|high|ultra> <saniye>`: kare başına işlemci süresi, en kötü kareler, derlenen program
 - `perf/boot.js`: açılış ve her kalite geçişi
 - `perf/gecis.js`: kalite geçişinde geç derlenen program (0 olmalı)
