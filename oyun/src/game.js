@@ -1073,7 +1073,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     const s = sanitize(raw); if (!s) return false;
     settleAll(); clearHazards(); resetRun(); cineCb = null; cineEnd = 0; owed = 0;
     state.money = s.money; state.essence = s.essence; state.runs = s.runs; state.layer = s.layer; state.cleared = s.cleared; state.won = s.won; state.mutator = s.mutator; pendingMut = s.pendingMut;
-    runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; clicks = early = 0;
+    runEarned = s.runEarned; state.runTime = s.runTime; state.bestLayer = bestLayer = s.bestLayer; bestWin = s.bestWin; daily = s.daily; tut = s.tut; moved = tut > 0 ? 9 : 0; tutT = 0; veinT = 0; lesson = null; lessonT = 0; lessonN = {}; endId = ''; endT = 6; clicks = early = 0;
     Object.assign(up, s.up); Object.assign(tree, s.tree); for (const k of LIFE) L[k] = fin(s.life[k], 0);
     ev.relics.clear(); for (const i of s.relics) ev.relics.add(i); state.relics = [...ev.relics];
     setRoad(); setFresh();
@@ -1150,9 +1150,23 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (tut === 7 && !state.erupting) tut = 8;
     if (tut >= 5 && L.robotFixes === 0) for (const r of robots) if (r.down) { s = 'robot'; tutAt(r.x, r.y + 1.4, r.z); break; }
     if (introT > 0) introT -= dt; else if ((!s || s === 'chest' || s === 'vein') && state.ult.ready && L.ults === 0 && !state.erupting) s = 'ult'; // the chest waits, and the tornado digs it up too
+    if (!s && tut >= 8 && introT <= 0 && !state.erupting && !state.danger) s = endless(dt);
     if (lessonT > 0 && !(state.erupting && lesson !== 'late')) { lessonT -= dt; if (lesson === 'more' && state.lowered && state.fill > 0.5) lessonT = 0; if (lesson === 'hold' && state.fill > 0.3) lessonT = 0; if (lessonT > 0) s = lesson; if (lesson === 'hold') tutAt(pile.x, pile.y, pile.z); }
     show(s);
   }
+  // The things without an end, each explained once, the first time it matters. `tut` goes on past 8 with one bit for each, so the save needs no new field.
+  const ENDLESS = [
+    [1, 'star', () => { for (const id in state.upgrades) { const u = state.upgrades[id]; if (u.goal > 0 && u.level > 0 && u.goal - u.level <= 3) { state.tutCard = id; return true; } } return false; }],
+    [2, 'ring', () => state.treeOpen > 1],
+    [4, 'stars', () => stars.total >= 12],
+  ];
+  function endless(dt) {
+    if ((endT -= dt) > 0) { if (endId === 'star' && !ENDLESS[0][2]()) { endT = 30; endId = ''; } return endId || null; }
+    if (endId) { endId = ''; endT = 30; return null; } // a pause before the next one
+    for (const [bit, id, when] of ENDLESS) if (!((tut - 8) & bit) && when()) { tut += bit; endId = id; endT = 9; return id; }
+    endT = 0.5; return null;
+  }
+  let endId = '', endT = 6;
   const pile = { x: FLD.cx, y: 2, z: FLD.cz };
   // answers a mistake where it happens; each one a few times at most
   function teach(id, sec) { if (state.phase !== 'play' || L.playTime > 900 || (lessonN[id] || 0) >= 3) return; lessonN[id] = (lessonN[id] || 0) + 1; lesson = id; lessonT = sec; }

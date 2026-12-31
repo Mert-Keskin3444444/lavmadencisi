@@ -73,3 +73,11 @@ test('a day finished in 2.0 goes on with extra tasks after the update', () => {
   const k = dayKey(T0), g = make({ tut: 8, life: { deliveries: 100, dailies: 5, dailyBest: 5 }, daily: { d: k, t: [{ id: 'veins', goal: 4, base: 0, done: true }, { id: 'chests', goal: 2, base: 0, done: true }, { id: 'frosts', goal: 2, base: 0, done: true }], streak: 5, last: k } });
   g.run(1); assert.equal(g.S.daily.set, 1); assert.equal(g.S.daily.streak, 5); assert.equal(g.S.daily.tasks.filter(t => t.done).length, 0); assert.equal(g.L.dailies, 5);
 });
+
+test('the new things are told once each, in the right moment, and not to a newcomer', () => {
+  const g = make({ life: { deliveries: 5 }, tut: 8 }), tips = []; g.g.ui = new Proxy({}, { get: (o, k) => (k === 'tutorial' ? (x) => tips.push(x) : () => {}) }); g.run(20); assert.ok(!tips.some(x => ['star', 'ring', 'stars'].includes(x)), tips.join());
+  const u = g.S.upgrades.crane; Object.defineProperty(g.S.upgrades, 'crane', { value: { ...u, level: 23, goal: 25, star: 0 }, writable: true, enumerable: true }); g.run(3); assert.equal(g.S.tutCard, 'crane'); assert.ok(tips.includes('star'), tips.join());
+  g.run(60); assert.equal(tips.filter(x => x === 'star').length, 1, 'once'); g.S.treeOpen = 2; g.L.perfects = 1e5; g.L.deliveries = 1e5; g.L.veins = 1e4; g.run(80);
+  assert.equal(tips.filter(x => x === 'ring').length, 1); assert.equal(tips.filter(x => x === 'stars').length, 1); assert.equal(g.g.getSnapshot().tut, 15); g.run(60); assert.equal(tips.filter(x => ['star', 'ring', 'stars'].includes(x)).length, 3);
+  const n = make(), first = []; n.g.ui = new Proxy({}, { get: (o, k) => (k === 'tutorial' ? (x) => first.push(x) : () => {}) }); n.L.deliveries = 0; n.S.upgrades.scoop.goal = 1; n.run(20); assert.ok(!first.some(x => ['star', 'ring', 'stars'].includes(x)), first.join());
+});

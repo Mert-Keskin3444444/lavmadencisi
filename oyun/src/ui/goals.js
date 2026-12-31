@@ -26,13 +26,13 @@ export function openDaily(ctx, modals) {
   let list, head, row, foot, last = '';
   const upd = (s) => {
     const d = s.daily, key = JSON.stringify(d); if (key === last || !list) return; last = key;
-    txt(head, !d.set ? (d.streak ? t(`${d.streak} gündür aksatmadın. Üçünü de bitir, seri sürsün`, `${d.streak} days in a row. Finish all three to keep it going`) : t('Üçünü de bitir, serin başlasın', 'Finish all three to start a streak'))
-      : t(`Bugünlük bitti, ${d.streak} günlük serin güvende. İstersen ek görevlerle devam et`, `All done for today, your streak is ${d.streak} day${d.streak > 1 ? 's' : ''}. Extra tasks are here if you want more`));
+    txt(head, !d.set ? (d.streak ? t(`${d.streak} gündür aksatmadın. Üçünü de bitir, seri sürsün`, `${d.streak} days in a row. Finish all three to keep it going`) : t('Üçünü de bitir, seriyi başlat', 'Finish all three to start a streak'))
+      : t(`Bugünlük bitti, ${d.streak} günlük seri güvende. İstersen ek görevlerle devam et`, `All done for today, your streak is ${d.streak} day${d.streak > 1 ? 's' : ''}. Extra tasks are here if you want more`));
     list.innerHTML = d.tasks.map((q) => `<li class="${q.done ? 'done' : ''}"><span class="a-ic">${icon(q.done ? 'check' : 'daily')}</span><div><b>${esc(q.text)}</b>${track(q.have / q.goal)}</div><span class="dy-n">${fmt(q.have)} / ${fmt(q.goal)}</span></li>`).join('');
     txt(foot, d.set ? t(`Bu üçü için: +${fmt(d.reward)} Magma Özü`, `For these three: +${fmt(d.reward)} Magma Essence`) : t(`Üçü için: +${fmt(d.reward)} Magma Özü`, `For all three: +${fmt(d.reward)} Magma Essence`));
     row.innerHTML = d.next.map((n, i) => `<li class="${i ? '' : 'now'}"><small>${i || d.set ? t(`${n.day}. gün`, `Day ${n.day}`) : t('Bugün', 'Today')}</small><b>+${fmt(n.e)}</b>${icon('essence')}</li>`).join('') + '<li class="more" aria-hidden="true">…</li>';
   };
   modals.open({ id: 'daily', title: t('Günün görevleri', 'Daily tasks'), ic: 'daily', cls: 'mid', build(b) {
-    head = el('p', 'lead'); list = el('ul', 'ach dy'); foot = el('p', 'dy-f'); row = el('ul', 'dy-row'); b.append(head, list, foot, el('h3', 'st-h', t('Serin büyüdükçe ödül büyür', 'The longer the streak, the bigger the reward')), row, el('p', 'note', t('Her görev para da kazandırır. Bir gün atlarsan seri baştan başlar.', 'Every task pays money too. Miss a day and the streak starts over.'))); upd(ctx.getState());
+    head = el('p', 'lead'); list = el('ul', 'ach dy'); foot = el('p', 'dy-f'); row = el('ul', 'dy-row'); b.append(head, list, foot, el('h3', 'st-h', t('Seri uzadıkça ödül büyür', 'The longer the streak, the bigger the reward')), row, el('p', 'note', t('Her görev para da kazandırır. Bir gün atlarsan seri baştan başlar.', 'Every task pays money too. Miss a day and the streak starts over.'))); upd(ctx.getState());
   }, update: upd });
 }

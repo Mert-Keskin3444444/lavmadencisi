@@ -4,19 +4,20 @@
 import { EN } from './atlas.js';
 
 const t = (tr, en) => (EN ? en : tr);
-// a fourth entry: only for players who have already used it
+// SLOW: the volcano, the chests or a cooldown set the pace, so these goals grow half as fast. NEW: only for players who have already used it
+const SLOW = 1, NEW = 2;
 const POOL = [
   ['perfects', [10, 15, 20], n => t(`${n} kusursuz kepçe al`, `Get ${n} perfect scoops`)],
   ['deliveries', [20, 30, 40], n => t(`${n} yük teslim et`, `Deliver ${n} loads`)],
   ['veins', [4, 6, 8], n => t(`${n} parlayan damar kaz`, `Dig ${n} glowing veins`)],
-  ['cleanEruptions', [1, 2, 2], n => t(`${n} patlamayı hiç vurulmadan atlat`, `Survive ${n} eruption${n > 1 ? 's' : ''} without a hit`)],
-  ['chests', [2, 3, 4], n => t(`${n} hazine sandığı aç`, `Open ${n} treasure chests`)],
+  ['cleanEruptions', [1, 2, 2], n => t(`${n} patlamayı hiç vurulmadan atlat`, `Survive ${n} eruption${n > 1 ? 's' : ''} without a hit`), SLOW],
+  ['chests', [2, 3, 4], n => t(`${n} hazine sandığı aç`, `Open ${n} treasure chests`), SLOW],
   ['purchases', [8, 12, 16], n => t(`${n} yükseltme al`, `Buy ${n} upgrades`)],
-  ['frosts', [2, 3, 3], n => t(`Buz Dalgasını ${n} kez kullan`, `Use Frost Wave ${n} times`)],
-  ['ults', [2, 3, 3], n => t(`Lav Hortumunu ${n} kez kullan`, `Use the Lava Tornado ${n} times`), true],
-  ['magnets', [2, 3, 4], n => t(`Mıknatısı ${n} kez kullan`, `Use the Magnet ${n} times`), true],
-  ['dynamites', [2, 3, 3], n => t(`${n} dinamit patlat`, `Set off ${n} dynamites`), true],
-  ['robotFixes', [2, 3, 4], n => t(`${n} robot tamir et`, `Fix ${n} robots`), true],
+  ['frosts', [2, 3, 3], n => t(`Buz Dalgasını ${n} kez kullan`, `Use Frost Wave ${n} times`), SLOW],
+  ['ults', [2, 3, 3], n => t(`Lav Hortumunu ${n} kez kullan`, `Use the Lava Tornado ${n} times`), SLOW | NEW],
+  ['magnets', [2, 3, 4], n => t(`Mıknatısı ${n} kez kullan`, `Use the Magnet ${n} times`), SLOW | NEW],
+  ['dynamites', [2, 3, 3], n => t(`${n} dinamit patlat`, `Set off ${n} dynamites`), SLOW | NEW],
+  ['robotFixes', [2, 3, 4], n => t(`${n} robot tamir et`, `Fix ${n} robots`), SLOW | NEW],
 ];
 export const DAILY_IDS = POOL.map(p => p[0]);
 const two = n => String(n).padStart(2, '0'), key = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -30,8 +31,8 @@ export const setPay = (days, set = 0) => dailyScale(days) * (1 + 0.25 * set);
 export function dailyTasks(k, { days = 0, set = 0, used = () => false } = {}) {
   let a = 2166136261; for (const c of set ? `${k}#${set}` : k) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
   const rnd = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
-  const pool = POOL.filter(p => !p[3] || used(p[0])), out = [], f = dailyScale(days, set);
-  while (out.length < 3) { const [id, goals] = pool.splice(Math.floor(rnd() * pool.length), 1)[0], g = goals[Math.floor(rnd() * goals.length)] * f; out.push({ id, goal: g >= 20 ? Math.round(g / 5) * 5 : Math.round(g) }); }
+  const pool = POOL.filter(p => !(p[3] & NEW) || used(p[0])), out = [], f = dailyScale(days, set);
+  while (out.length < 3) { const [id, goals, , kind] = pool.splice(Math.floor(rnd() * pool.length), 1)[0], g = goals[Math.floor(rnd() * goals.length)] * (kind & SLOW ? Math.sqrt(f) : f); out.push({ id, goal: g >= 20 ? Math.round(g / 5) * 5 : Math.round(g) }); }
   return out;
 }
 export const dailyText = (id, n) => (POOL.find(p => p[0] === id) || POOL[0])[2](n);
