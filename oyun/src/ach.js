@@ -26,6 +26,7 @@ export const FAMILIES = [
   F('forms', 'evolve', g => g.form + 1, [[5, 'form5'], [10, 'form10']], n => t(`${n}. evrime ulaş`, `Reach evolution ${n}`), slow, g => g.formTop),
   F('relics', 'map', g => g.relics, [[1, 'relic1'], [10, 'relic10'], 25, [50, 'relic50'], [100, 'relic100']], (n, s) => t(`${n} hazine bul`, `Find ${n} relic${s}`), slow),
   F('runs', 'volcano', g => g.runs, [[1, 'prestige'], 4, [10, 'prestige10'], 25], (n, s) => t(`Volkanı ${n} kez patlat`, `Erupt the volcano ${n} time${s}`)),
+  F('novas', 'nova', g => g.novas, [1, 3, 10, 25], (n, s) => t(`${n} Süpernova yap`, `Set off ${n} Supernova${s}`), slow, undefined, t('Yıldız Tozu', 'Stardust')),
   F('wins', 'flame', g => g.L.wins, [[1, 'win'], 5, 15], (n, s) => t(`Volkanın Kalbini ${n} kez temizle`, `Clear the Heart of the Volcano ${n} time${s}`)),
   F('fixes', 'robots', g => g.L.robotFixes, [[10, 'fix10'], 30], n => t(`${n} robot tamir et`, `Fix ${n} robots`)),
   F('dynamites', 'dynamite', g => g.L.dynamites, [[10, 'boom'], 40], n => t(`${n} dinamit patlat`, `Set off ${n} dynamites`)),

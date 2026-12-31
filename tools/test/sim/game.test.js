@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, TUNE, fmt } from '../../../oyun/src/game.js';
+import { offered, skyOf } from '../../../oyun/src/evren.js';
 import { LAYERS, POS, UPGRADES, TREE, MUTATORS, SFX, STAR, layerAt, lgPrice, lgSum, levelsFor, lgMass, pace, leap, PACE, NOVA, novaNeed, novaDust, novaQuick, LAW, lawsFit, lawFx as W } from '../../../oyun/src/config.js';
-import { LAWS } from '../../../oyun/src/adlar.js';
+import { LAWS, universeName } from '../../../oyun/src/adlar.js';
 import { nodeOf, ringIds, treeFx } from '../../../oyun/src/magma.js';
 import { unit } from '../../../oyun/src/numbers.js';
 import { sanitize, blankSave, SAVE_KEY } from '../../../oyun/src/save.js';
@@ -303,6 +304,12 @@ test('a Süpernova takes the universe and leaves what is for ever; the choice su
   const kept = JSON.parse(JSON.stringify(g.game.getSnapshot())); const h = make({ noStart: true }); h.game.load(kept); h.game.start(); h.run(1); assert.equal(h.S.phase, 'cinematic'); assert.deepEqual(h.S.nova.picks.flatMap(p => p.laws.map(l => l.id)), ids, 'the same three');
   assert.equal(h.game.actions.universe(1), true); assert.equal(h.S.phase, 'play'); assert.equal(h.S.nova.picks, null); assert.deepEqual(h.S.nova.laws.map(l => l.id), ids.slice(2, 4)); assert.equal(h.game.actions.universe(0), false);
   const again = make({ save: h.game.getSnapshot() }); assert.deepEqual(again.S.nova.laws.map(l => l.id), ids.slice(2, 4)); assert.equal(again.S.nova.n, 1); assert.equal(again.S.nova.at, 100); assert.equal(again.S.phase, 'play'); near(again.S.nova.dust, h.S.nova.dust, 1e-9);
+});
+
+test('every universe has its own number, sky and name, never one twice', () => {
+  const seen = new Set(), names = new Set(); for (let n = 1; n <= 40; n++) for (const u of offered(n)) { assert.ok(!seen.has(u), 'offered twice: ' + u); seen.add(u); names.add(universeName(u)); const o = skyOf(u); for (const c of [o.a, o.b, o.c]) assert.match(c, /^#[0-9a-f]{6}$/); } assert.ok(names.size > 100, 'names: ' + names.size);
+  const g = make({ save: DEEP }); g.game.actions.supernova(); g.until(() => g.S.nova.picks, 20); assert.deepEqual(g.S.nova.picks.map(p => p.n), offered(1)); g.game.actions.universe(2); assert.equal(g.S.nova.u, 3); assert.equal(g.S.nova.name, universeName(3));
+  const s = sanitize(JSON.parse(JSON.stringify(g.game.getSnapshot()))); assert.equal(s.nova.u, 3); for (const u of [NaN, -4, 'x', null, undefined]) assert.equal(sanitize({ ...s, nova: { ...s.nova, u } }).nova.u, 1, 'a save without the number still has a universe'); assert.equal(sanitize({ ...s, nova: undefined }).nova.u, 0);
 });
 
 test('the scene of the Süpernova is asked for, and its absence or silence does no harm', () => {

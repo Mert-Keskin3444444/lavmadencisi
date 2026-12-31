@@ -387,7 +387,7 @@ export function createSfx(e, th) {
     } },
   };
 
-  const TRIM = { dig: 1.292, clink: 0.647, full: 0.601, perfect: 0.422, unload: 0.526, coin: 1.467, buy: 0.894, deny: 0.523, click: 0.837, hot: 0.846, overheat: 0.443, warn: 1.536, bomb: 0.711, hit: 1.287, geyser: 0.388, frost: 0.958, magnet: 0.502, dynamite: 0.398, vein: 0.724, combo: 0.726, comboLost: 0.52, angry: 0.393, survive: 0.584, layerDone: 0.648, prestige: 0.737, robotDown: 0.478, robotFix: 0.575, achievement: 0.466, ultReady: 0.599, ult: 0.709, nova: 0.9, evolve: 0.498, evolveDone: 0.582, phoenix: 0.376, phoenixHit: 0.432, treasure: 0.569, bossIn: 0.377, roar: 0.338, rage: 0.352, bossHurt: 0.588, bossDown: 0.503, arrive: 0.6, slam: 0.83, step: 0.51, ignite: 0.43, wing: 1.127, omen: 0.6, supernova: 0.6, warp: 0.5 };
+  const TRIM = { dig: 1.292, clink: 0.647, full: 0.601, perfect: 0.422, unload: 0.526, coin: 1.467, buy: 0.894, deny: 0.523, click: 0.837, hot: 0.846, overheat: 0.443, warn: 1.536, bomb: 0.711, hit: 1.287, geyser: 0.388, frost: 0.958, magnet: 0.502, dynamite: 0.398, vein: 0.724, combo: 0.726, comboLost: 0.52, angry: 0.393, survive: 0.584, layerDone: 0.648, prestige: 0.737, robotDown: 0.478, robotFix: 0.575, achievement: 0.466, ultReady: 0.599, ult: 0.709, nova: 0.9, evolve: 0.498, evolveDone: 0.582, phoenix: 0.376, phoenixHit: 0.432, treasure: 0.569, bossIn: 0.377, roar: 0.338, rage: 0.352, bossHurt: 0.588, bossDown: 0.503, arrive: 0.6, slam: 0.83, step: 0.51, ignite: 0.43, wing: 1.127, omen: 0.95, supernova: 0.6, warp: 0.5 };
   const state = {}; for (const n in D) state[n] = { ends: new Float64Array(D[n].max), last: -9, trim: TRIM[n] || 1 };
   let busy = new Float64Array(28);
 

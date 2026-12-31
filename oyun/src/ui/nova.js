@@ -2,7 +2,7 @@
 // Texts stay in both languages side by side, so this file is copied to en/ as it is.
 import { EN } from '../atlas.js';
 import { LAWS, universeName } from '../adlar.js';
-import { skyOf } from '../evren.js';
+import { offered, skyOf } from '../evren.js';
 import { fmtLg } from '../numbers.js';
 import { el, esc, txt } from './dom.js';
 import { icon } from './icons.js';
@@ -12,12 +12,11 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = 
 
 // ---------- the world of a universe, painted once: a ball of its own stuff with glowing veins, some with a ring
 const shots = new Map();
-export function planet(n, size = 200) {
-  const key = n + ':' + size; let c = shots.get(key); if (c) return c.cloneNode ? copy(c) : c;
+function* paint(n, size) {
   const o = skyOf(n), A = rgb(o.a), B = rgb(o.b), C = rgb(o.c), seed = n * 37.7, R = size * 0.33, m = size / 2, x2 = document.createElement('canvas').getContext('2d'); x2.canvas.width = x2.canvas.height = size;
   const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + seed) * 43758.5453; return v - Math.floor(v); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; }, fb = (x, y) => vn(x, y) * 0.55 + vn(x * 2.1 + 7, y * 2.1) * 0.29 + vn(x * 4.3, y * 4.3 + 3) * 0.16;
   const img = x2.createImageData(size, size), D = img.data, ring = n % 3 !== 1, tilt = 0.24 + (n % 5) * 0.03, bands = n % 2 === 0, dark = mix([14, 8, 26], A, 0.16), rock = mix([52, 34, 66], A, 0.5), lit = mix(A, C, 0.55);
-  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k += 4) {
+  for (let j = 0, k = 0; j < size; j++, yield) for (let i = 0; i < size; i++, k += 4) {
     const px = (i + 0.5 - m) / R, py = (j + 0.5 - m) / R, r = Math.hypot(px, py); let c = [0, 0, 0], a = 0;
     if (r < 1.02) {
       const z = Math.sqrt(Math.max(0, 1 - r * r)), u = Math.atan2(px, z) * 1.5, v = Math.asin(cl((py + 1) / 2) * 2 - 1) * 1.7, w = fb(u * 1.6 + 9, v * 1.6), q = bands ? fb(u * 0.6 + w * 1.4, v * 3.4) : fb(u * 2.3 + w, v * 2.3 + 4), e = Math.abs(fb(u * 1.9 + 20, v * 1.9 + w * 1.5) - 0.5), light = cl(-px * 0.52 - py * 0.6 + z * 0.62);
@@ -27,7 +26,16 @@ export function planet(n, size = 200) {
     if (ring) { const s = px * 0.94 + py * 0.34, y = (py * 0.94 - px * 0.34) / tilt, q = Math.hypot(s, y); if (q > 1.22 && q < 1.62 && (y > 0 || r > 1)) { const b = ss(1.22, 1.27, q) * ss(1.62, 1.57, q) * (0.55 + 0.45 * Math.sin(q * 46 + n)) * (0.5 + 0.5 * cl(1 - s * 0.4)); c = mix(c, mix(C, B, ss(1.3, 1.6, q)), b); a = Math.max(a, b * 0.92); } }
     D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = a * 255;
   }
-  x2.putImageData(img, 0, 0); if (shots.size > 24) shots.clear(); shots.set(key, x2.canvas); return copy(x2.canvas);
+  x2.putImageData(img, 0, 0); return x2.canvas;
+}
+const keyOf = (n, size) => n + ':' + size, keep = (key, c) => { if (shots.size > 24) shots.clear(); shots.set(key, c); return c; }, open = new Map();
+export function planet(n, size = 200) {
+  const key = keyOf(n, size); let c = shots.get(key); if (!c) { const g = open.get(key) || paint(n, size); open.delete(key); let r; do r = g.next(); while (!r.done); c = keep(key, r.value); } return copy(c);
+}
+// paints them ahead of time, a few rows a frame, so that the window with the three universes opens without a pause
+export function ahead(list, size = 200) {
+  for (const n of list) { const key = keyOf(n, size); if (!shots.has(key) && !open.has(key)) open.set(key, paint(n, size)); }
+  const go = () => { const end = performance.now() + 3; for (const [key, g] of open) { let r; do r = g.next(); while (!r.done && performance.now() < end); if (r.done) { open.delete(key); keep(key, r.value); } if (performance.now() >= end) break; } if (open.size) requestAnimationFrame(go); }; requestAnimationFrame(go);
 }
 const copy = (c) => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
 
@@ -38,6 +46,7 @@ export function createNovaUI(ctx, modals) {
 
   function ask() {
     const s = getState(), N = s.nova || {}, quick = Math.round((N.faster || 0) * 100); if (modals.stack.some((m) => m.id === 'nova')) return;
+    if (N.open) ahead(offered((N.n || 0) + 1), ctx.big ? 240 : 150);
     modals.open({ id: 'nova', title: t('Süpernova', 'Supernova'), ic: 'nova', cls: 'mid novam', build(b, m) {
       if (!N.open) {
         const at = N.at || 50, have = Math.min(at, (N.best || 0) + 1);

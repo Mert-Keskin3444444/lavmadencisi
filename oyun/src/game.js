@@ -322,9 +322,10 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // layers seen before are known ground: no armour is asked for on the way back down, and it grows back by itself
   const needArmor = () => !bottom() && state.layer >= bestLayer && up.armor < below().armor;
   // How many layers the next way down takes. New ground goes one by one; on the way back the crew falls through many at once, and by hand it stops where a treasure is still missing.
+  // Below the first hundred only a guardian near the record holds it up: with a stop at every missing treasure the way back to layer 600 took over two hours instead of twelve minutes.
   function dropOf() {
     const i = state.layer, far = bestLayer - i; if (far < 2) return 1;
-    const n = Math.min(far, leap(D.lgNeed, i, deep, bestLayer)); if (!auto.on) for (let k = 1; k < n; k++) if (!ev.relics.has(i + k)) return k;
+    const n = Math.min(far, leap(D.lgNeed, i, deep, bestLayer)); if (!auto.on) for (let k = 1; k < n; k++) if ((i + k < COUNT || ((i + k) % 10 === 9 && far - k <= 100)) && !ev.relics.has(i + k)) return k;
     return n;
   }
   const incomeFloor = () => D.push * D.worth * 0.25;
@@ -1082,7 +1083,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     settleAll(); clearHazards();
     state.phase = 'cinematic'; pw.quit(); sfx(world.space?.enter ? 'omen' : 'prestige'); audio.setCalm(true);
     // the scene (world/nova.js): the volcano erupts for 3 s, out of the white comes the old world, cracks and bursts. Everything is taken back behind that burst; the nebula stands 2 s later. A scene that never calls back is cut short.
-    const own = !!world.nova; cinematic(cb => (own ? world.nova(cb, offered(nova.n + 1)[1], () => sfx('supernova')) : world.eruptFinale(cb)), own ? 12 : 4, own ? 2.2 : 0.6, () => {
+    const own = !!world.nova; cinematic(cb => (own ? world.nova(cb, offered(nova.n + 1)[1], () => sfx('supernova')) : world.eruptFinale(cb)), own ? 10 : 4, own ? 2.2 : 0.6, () => {
       nova = { n: nova.n + 1, u: nova.u, dust: newDust(), lg: 0, from: bestLayer, best: 0, laws: [], pick: drawLaws(rng, nova.laws) }; W = lawFx(); deep = 0; state.vent = 0; clearTree(); state.essence = 0; unit.E = 0;
       resetRun(); applyLayer(1, true); pw.look(true); refresh(); fit(); preview(); showLaws(); checkAch(); save();
     }, chooseUniverse);
@@ -1246,6 +1247,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     s['En derin katman'] = `${bestLayer + 1}: ${layerAt(bestLayer).name}`; s['Açılan sandık'] = fmt(L.chests); s['Biten günlük görev'] = fmt(L.dailies); s['En uzun gün serisi'] = fmt(L.dailyBest); s['Bulunan hazine'] = fmt(ev.relics.size); s['Yenilen bekçi'] = fmt(L.bosses);
   }
   const achCtx = {
+    get novas() { return nova.n; },
     L, get runs() { return state.runs; }, get bestLayer() { return bestLayer; }, get model() { return model(); }, get relics() { return ev.relics.size; }, get form() { return state.form; },
     get zeros() { return zerosLg(L.lgEarned); }, get formTop() { return Infinity; }, get essence() { return Math.max(0, L.lgEssence); },
   };
