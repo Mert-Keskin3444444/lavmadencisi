@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a0a1e;color-scheme:d
 <body>
 <canvas id="c" tabindex="-1" aria-label="Volkan madeni"></canvas>
 <div id="ui"></div>
-<div id="boot" role="status"><span id="bootText">Volkan ısınıyor</span><i><b id="bootBar"></b></i><button id="bootBtn" type="button" hidden onclick="location.reload()">Tekrar dene</button></div>
+<div id="boot" role="status"><span id="bootText">Volkan ısınıyor</span><i><b id="bootBar"></b></i><button id="bootBtn" type="button" hidden onclick="__lmAgain()">Tekrar dene</button></div>
 <script>
 // Runs without the game's own files, so it can also report that they did not arrive.
 (function () {
@@ -38,11 +38,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a0a1e;color-scheme:d
     $('bootBar').parentElement.style.display = 'none'; $('bootBtn').hidden = false;
   };
   // Right after an update the browser may hold half of the old files: fetch them all afresh and open again, once.
-  function fresh() {
-    try { if (!window.fetch || !window.Promise || sessionStorage.getItem('lm-taze')) return false; sessionStorage.setItem('lm-taze', '1'); } catch (e) { return false; }
-    var all = [].map.call(document.querySelectorAll('link[rel=modulepreload]'), function (l) { return fetch(l.href, { cache: 'reload' }); });
-    Promise.all(all).then(function () { location.reload(); }, function () { window.__lmFail('net'); }); return true;
+  function again() {
+    var urls = ['src/main.js', 'style.css', 'src/live.worker.js', 'src/audio/worker.js'].concat([].map.call(document.querySelectorAll('link[rel=modulepreload]'), function (l) { return l.href; }));
+    return Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }); })).then(function () { location.reload(); });
   }
+  function fresh() {
+    try { if (!window.fetch || !window.Promise || Date.now() - sessionStorage.getItem('lm-taze') < 30000) return false; sessionStorage.setItem('lm-taze', Date.now()); } catch (e) { return false; }
+    again().catch(function () { window.__lmFail('net'); }); return true;
+  }
+  window.__lmAgain = function () { if (!window.fetch || !window.Promise) return location.reload(); again().catch(function () { location.reload(); }); };
   var gone = false;
   addEventListener('error', function (e) { if (gone || window.__lmStarted || !(e.target === window || (e.target && e.target.tagName === 'SCRIPT'))) return; gone = true; if (!fresh()) window.__lmFail('net'); }, true);
   setTimeout(function () { if (!window.__lmStarted && $('bootBtn').hidden) { $('bootText').textContent = 'Yükleme uzun sürüyor, bağlantın yavaş olabilir'; $('bootBtn').hidden = false; } }, 25000);
@@ -70,7 +74,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a0a1e;color-scheme:d
 <link rel="modulepreload" href="src/fx/streams.js">
 <link rel="modulepreload" href="src/fx.js">
 <link rel="modulepreload" href="src/game.js">
-<link rel="modulepreload" href="src/gorus.js">
+<link rel="modulepreload" href="src/gorus.js"><link rel="modulepreload" href="src/stats.js"><link rel="modulepreload" href="src/live.common.js">
 <link rel="modulepreload" href="src/live.js">
 <link rel="modulepreload" href="src/playtime.js">
 <link rel="modulepreload" href="src/main.js">
