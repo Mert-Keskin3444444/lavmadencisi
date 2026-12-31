@@ -12,6 +12,7 @@ export const MODES = [1, 10, 100, 'next', 'max'];
 const NAMES = { 1: 'x1', 10: 'x10', 100: 'x100', next: icon('star'), max: 'MAX' };
 const SAYS = { 1: t('Birer birer al', 'Buy one at a time'), 10: t('Onar onar al', 'Buy ten at a time'), 100: t('Yüzer yüzer al', 'Buy a hundred at a time'), next: t('Sıradaki yıldıza kadar al', 'Buy up to the next star'), max: t('Paran yettiği kadar al', 'Buy as many as you can afford') };
 export const STARS = ['#e79a5c', '#cfdcf2', '#ffd23f', '#4fe596', '#63d3ff', '#b88cff', '#ff5f86', '#ff8a2a']; // bronze, silver, gold, emerald, ice, violet, ruby, sun; then around again with a second rim
+export const SIDE = new Set(['storm', 'vein', 'focus', 'luck']); // a star of these doubles all income (game.js lateStars)
 // every digit up to a million, short after that
 export const level = (n) => (n < 1000 ? String(n) : n < 1e6 ? String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, EN ? ',' : '.') : fmt(n));
 
@@ -106,13 +107,13 @@ export function createCards(ctx, juice, { shake, pop }) {
       txt(c.v0, st.value ?? ''); txt(c.v1, max ? '' : st.next ?? ''); txt(c.vu, st.unit ?? '');
       cls(c.v, 'last', max || st.next == null || st.next === '' || st.next === st.value); // "x12,8K > x12,8K" says nothing
       const p = max ? null : price(id, c.u, st, s.money), can = !!p && p.can;
-      txt(c.cn, max ? t('EN ÜST', 'MAX') : coin(p.cost)); const k = p && p.n > 1 ? '+' + level(p.n) : ''; txt(c.ck, k); txt(c.k, k);
+      const pay = max ? t('EN ÜST', 'MAX') : coin(p.cost); txt(c.cn, pay); cls(c.cn, 'long', pay.length > 7); const k = p && p.n > 1 ? '+' + level(p.n) : ''; txt(c.ck, k); txt(c.k, k);
       if (can !== c.can) { c.can = can; cls(c.b, 'can', can); if (can && !ctx.reduced) c.glow.animate?.([{ opacity: 0 }, { opacity: 1 }, { opacity: 0.55 }], { duration: 480 }); }
       cls(c.b, 'max', max);
       const need = id === 'armor' && s.armorNeed && st.level < s.armorNeed;
       cls(c.b, 'needed', need); cls(c.b, 'urgent', need && s.progress >= 1); if (need) txt(c.need, t(`Sv. ${level(s.armorNeed)} gerek`, `Need Lv. ${level(s.armorNeed)}`));
       attr(c.b, 'aria-label', `${c.u.name}, ${t('seviye', 'level')} ${st.level}, ${star ? `${star} ${t('yıldız', star > 1 ? 'stars' : 'star')}, ` : ''}${max ? t('en üst seviye', 'max level') : `${t('fiyatı', 'cost')} ${coin(p.cost)}`}`);
-      attr(c.b, 'title', goal ? `${st.note ? st.note + '. ' : ''}${t(`${level(st.goal)}. seviyede bir yıldız daha: gücü ikiye katlanır`, `One more star at level ${level(st.goal)}: it doubles the power`)}` : st.note || null);
+      attr(c.b, 'title', goal ? `${st.note ? st.note + '. ' : ''}${t(SIDE.has(id) ? `Sıradaki yıldız ${level(st.goal)}. seviyede` : `Sıradaki yıldız ${level(st.goal)}. seviyede, gücü ikiye katlanır`, SIDE.has(id) ? `Next star at level ${level(st.goal)}` : `Next star at level ${level(st.goal)}, it doubles the power`)}` : st.note || null);
       attr(c.b, 'aria-disabled', can ? null : 'true');
     }
     cls(modes, 'nostar', !stars);
