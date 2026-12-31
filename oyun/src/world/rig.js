@@ -91,7 +91,7 @@ export function createRig(camera, post, lava) {
   }
 
   const api = {
-    lavaBoost: 0, angerBoost: 0, dist: 37, cam,
+    lavaBoost: 0, angerBoost: 0, dist: 37, cam, get inPit() { return pit.visible; },
     aspect(a, h) {
       camera.aspect = asp = a; const n = 1 - ss(.55, 1.75, a), f = lerp(POS.camera.fov, 40, n), pos = play.p, look = play.l, dir = v; camera.fov = play.f = f;
       look.set(lerp(1.5, .55, n), lerp(1.2, .2, n), lerp(.1, .2, n)); dir.set(...POS.camera.pos).sub(P.set(...POS.camera.look)); const base = dir.length(); dir.normalize(); dir.lerp(P.set(.05, .74, .67), n).normalize(); w.copy(dir);

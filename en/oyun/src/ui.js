@@ -101,7 +101,7 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
       cls(root, 'cine', cine); hostShow(s.phase === 'title' ? '' : 'hidden');
       ring.update(s, dt); hud.update(s, dt); tut.update(s); cls(root, 'ulting', !!s.ult?.on);
       // a message that something else covers waits until it can be read
-      if (!(!ctx.big && view.shown()) && !(banner.shown() && (root._c_bossing || !ctx.big && (!ctx.tall || root['_c_tut-on'])))) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s); cinema.update(s, dt);
+      if (!(!ctx.big && view.shown()) && !(ctx.tall && s.ult?.on) && !(banner.shown() && (root._c_bossing || !ctx.big && (!ctx.tall || root['_c_tut-on'])))) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s); cinema.update(s, dt);
       const top = (s.boss ? 1 : 0) + (s.erupting ? 2 : 0) + (s.boost ? 4 : 0) + (s.event?.text ? 8 : 0) + (s.cleared ? 16 : 0) + (cine ? 32 : 0) + (root._c_bossing ? 64 : 0); if (top !== under) { under = top; requestAnimationFrame(place); }
       const lv = s.erupting ? 3 : s.anger > 0.9 ? 2 : s.anger > 0.75 ? 1 : 0;
       if (danger._l !== lv) { danger._l = lv; danger.dataset.l = lv; }

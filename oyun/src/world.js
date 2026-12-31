@@ -82,7 +82,7 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
       post.frost.value = frost; post.anger.value = U.uAnger.value;
       const flick = 1 + Math.sin(time * 3.1) * .03 + Math.sin(time * 7.7) * .02 * (1 + anger * 2); themes.update(dt, U.uAnger.value, frost, flick);
       const Sc = U.uScoop.value; Sc.w = damp(Sc.w, pool, 8, dt);
-      crane.update(dt, time); props.update(dt, time); robots.update(dt, time); sig.update(time); chest.update(dt, time); actors.update(dt, time); each('update', dt, time); miner.update(dt, time, crane.pos, anger); rig.update(dt, time, anger > .55 ? (anger - .55) * 2.2 : 0);
+      crane.update(dt, time); props.update(dt, time); robots.update(dt, time); sig.update(time); chest.update(dt, time); actors.update(dt, time); each('update', dt, time); miner.update(dt, time, crane.pos, anger); rig.update(dt, time, anger > .55 ? (anger - .55) * 2.2 : 0); if (rig.inPit) scene.background.setRGB(.02, .004, .012); // falling down the shaft one can look past the edge of the place
       if (field) sampleMound();
       if (sun.castShadow && ++frame % every === 0) renderer.shadowMap.needsUpdate = true;
     },
