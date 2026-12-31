@@ -44,6 +44,11 @@ test('a lost record is carried to the relay that misses it', async () => {
 test('no connection gives a clear state and keeps the name', async () => {
   const x = player({ a: relay({ dead: true }) }, S(5000)); assert.match(await x.r.join('Can'), /yeniden/); await x.r.refresh(); assert.equal(x.r.state.status, 'error'); assert.equal(x.r.state.name, 'Can');
 });
+test('a finish under three minutes keeps the player on every board', async () => {
+  const net = { a: relay() }, x = player(net, S(5000, 90000, 131.6, 4)), y = player(net, S(9000, 90000, 200, 4)); await x.r.join('Hızlı'); await y.r.join('Yavaş'); await y.r.refresh();
+  assert.deepEqual(y.r.board('speed').rows.map(r => [r.name, r.best]), [['Hızlı', 131], ['Yavaş', 200]]); assert.equal(y.r.board('earned').rows.length, 2);
+  const c = JSON.parse([...net.a.db.values()].find(e => e.content.includes('Hızlı')).content); assert.equal(c.b, 180); assert.equal(c.f, 131); // versions before 2.0 read b and drop anything lower
+});
 test('names and records are cleaned', () => {
   assert.equal(cleanName('  <b>İnci\u202e  Şen</b> '), 'bİnci Şenb'); assert.ok(nameProblem('a')); assert.ok(nameProblem('0r0spu')); assert.ok(nameProblem('...')); assert.equal(nameProblem('Işık Öz'), ''); for (const n of ['Kamil', 'Nazik', 'Amina', 'Raşit', 'Işık', 'Sıkı Kazıcı']) assert.equal(nameProblem(n), '', n);
   const ev = c => ({ kind: 30078, pubkey: 'a'.repeat(64), id: 'b'.repeat(64), sig: 'c'.repeat(128), created_at: 1e9, tags: [['d', 'lavmadencisi/skor/1']], content: JSON.stringify(c) });
