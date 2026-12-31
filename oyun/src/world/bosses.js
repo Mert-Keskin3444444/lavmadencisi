@@ -44,8 +44,8 @@ export function createBosses(scene) {
   const P = new Float32Array(POOL * 16), D = sp.data; let head = 0, alive = 0, lim = POOL; const col = new T.Color(), pal = new Map(), tint = (c) => { let o = pal.get(c); if (!o) pal.set(c, o = new T.Color(c)); return o; }, rnd = (a, b) => a + (b - a) * Math.random();
   function emit(x, y, z, vx, vy, vz, life, s0, s1, c, kind = 0, k = 1, g = 0, drag = 0) { const o = head * 16; head = (head + 1) % lim; P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = vx; P[o + 4] = vy; P[o + 5] = vz; P[o + 6] = P[o + 7] = life; P[o + 8] = s0; P[o + 9] = s1; P[o + 10] = c.r * k; P[o + 11] = c.g * k; P[o + 12] = c.b * k; P[o + 13] = kind; P[o + 14] = g; P[o + 15] = drag; alive = Math.max(alive, life); }
   function sparks(dt, dim) {
-    let n = 0; const L = cast.spots; for (let i = 0; i < L.length && n < SPOTS; i++) { const s = L[i], k = K[s.ch] * dim; if (k < .02) continue; at(s, v); const o = n++ * 12, z = s.size * (.72 + .28 * Math.min(2.2, k)); D[o] = v.x; D[o + 1] = v.y; D[o + 2] = v.z; D[o + 3] = z; D[o + 4] = s.c.r; D[o + 5] = s.c.g; D[o + 6] = s.c.b; D[o + 7] = Math.min(1, (s.ch === 1 || s.ch === 2 ? .3 : .45) * k); D[o + 8] = s.kind; D[o + 9] = s.kind === 1 ? .2 : 0; D[o + 10] = 0; D[o + 11] = s.size * .45; }
-    if (alive > 0) { alive -= dt; for (let i = 0; i < lim; i++) { const p = i * 16; if (!(P[p + 6] > 0)) continue; P[p + 6] -= dt; const l = P[p + 6]; if (l <= 0) continue; const f = Math.exp(-P[p + 15] * dt); P[p + 3] *= f; P[p + 5] *= f; P[p + 4] = P[p + 4] * f - P[p + 14] * dt; P[p] += P[p + 3] * dt; P[p + 1] += P[p + 4] * dt; P[p + 2] += P[p + 5] * dt; const e = 1 - l / P[p + 7], o = n++ * 12, kd = P[p + 13]; D[o] = P[p]; D[o + 1] = P[p + 1]; D[o + 2] = P[p + 2]; D[o + 3] = lerp(P[p + 8], P[p + 9], 1 - (1 - e) * (1 - e)); D[o + 4] = P[p + 10]; D[o + 5] = P[p + 11]; D[o + 6] = P[p + 12]; D[o + 7] = kd === 3 ? .7 * Math.min(1, e * 6) * (1 - e) : Math.min(1, 1.6 * (1 - e)); D[o + 8] = kd; D[o + 9] = i * 1.7 + (kd === 5 ? e * 9 : kd === 3 ? e : 0); D[o + 10] = 0; D[o + 11] = .3; } }
+    let n = 0; const L = cast.spots, soft = q === 'low' ? .7 : 1; for (let i = 0; i < L.length && n < SPOTS; i++) { const s = L[i], k = K[s.ch] * dim; if (k < .02) continue; at(s, v); const o = n++ * 12, z = s.size * (.72 + .28 * Math.min(2.2, k)); D[o] = v.x; D[o + 1] = v.y; D[o + 2] = v.z; D[o + 3] = z; D[o + 4] = s.c.r; D[o + 5] = s.c.g; D[o + 6] = s.c.b; D[o + 7] = Math.min(1, (s.ch === 1 || s.ch === 2 ? .3 : .45) * k) * soft; D[o + 8] = s.kind; D[o + 9] = s.kind === 1 ? .2 : 0; D[o + 10] = 0; D[o + 11] = s.size * .45; }
+    if (alive > 0) { alive -= dt; for (let i = 0; i < lim; i++) { const p = i * 16; if (!(P[p + 6] > 0)) continue; P[p + 6] -= dt; const l = P[p + 6]; if (l <= 0) continue; const f = Math.exp(-P[p + 15] * dt); P[p + 3] *= f; P[p + 5] *= f; P[p + 4] = P[p + 4] * f - P[p + 14] * dt; P[p] += P[p + 3] * dt; P[p + 1] += P[p + 4] * dt; P[p + 2] += P[p + 5] * dt; const e = 1 - l / P[p + 7], o = n++ * 12, kd = P[p + 13]; D[o] = P[p]; D[o + 1] = P[p + 1]; D[o + 2] = P[p + 2]; D[o + 3] = lerp(P[p + 8], P[p + 9], 1 - (1 - e) * (1 - e)); D[o + 4] = P[p + 10]; D[o + 5] = P[p + 11]; D[o + 6] = P[p + 12]; D[o + 7] = kd === 3 ? .7 * Math.min(1, e * 6) * (1 - e) : Math.min(1, 1.6 * (1 - e)) * soft; D[o + 8] = kd; D[o + 9] = i * 1.7 + (kd === 5 ? e * 9 : kd === 3 ? e : 0); D[o + 10] = 0; D[o + 11] = .3; } }
     sp.quad.instanceCount = n; sp.mesh.visible = n > 0; if (n) { sp.buf.clearUpdateRanges(); sp.buf.addUpdateRange(0, n * 12); sp.buf.needsUpdate = true; }
   }
   const few = () => (q === 'low' ? .5 : 1);
@@ -62,16 +62,16 @@ export function createBosses(scene) {
     else if (c === 'wisp') { for (let i = 0; i < 7 * few(); i++) { const g = rnd(0, 6.283), r = rnd(2, 5); emit(HOME.x + Math.cos(g) * r, rnd(.3, 2), HOME.z + Math.sin(g) * r * .5 + 1, -Math.sin(g) * 3.5, rnd(2.5, 5), Math.cos(g) * 1.5, rnd(.9, 1.4), .5, 1.2, G, 0, 1.2); } }
     else if (c === 'surge') { u.uWaveK.value = .7; wave = .0001; splash(12, 1); }
     else if (c === 'burst') { at(p.heart, v); burst(v.x, v.y, v.z + .4, 6, G, 1.1); }
-    else if (c === 'roar') { at(p.mouth || p.heart, v); emit(v.x, v.y, v.z + .5, 0, 0, 1, .5, .8, 6.5, G, 4, .8); emit(v.x, v.y, v.z + .5, 0, 0, 1, .7, .4, 9, W, 4, .4); shakeT = .5; }
+    else if (c === 'roar') { at(p.mouth || p.heart, v); emit(v.x, v.y, v.z + .5, 0, 0, 1, .5, .8, 6.5, G, 4, .5); emit(v.x, v.y, v.z + .5, 0, 0, 1, .7, .4, 9, W, 4, .25); shakeT = .5; }
   }
 
   // ---------- life ----------
-  let view = null, st = 0, age = 0, wave = 0, prevHurt = 0, prevAct = 0, clipNow = null, ct = 0, idleT = 6, idleN = 0, puff = 0, shakeT = 0, mv = 0, tick = 0;
+  let view = null, st = 0, age = 0, wave = 0, prevHurt = 0, prevAct = 0, clipNow = null, ct = 0, idleT = 6, idleN = 0, puff = 0, shakeT = 0, mv = 0, tick = 0, hu = 0;
   const raw = new Float32Array(CH.length), cur = new Float32Array(CH.length), spring = { x: 0, v: 0 };
   const a = { t: 0, br: 0, rise: 1, fall: 0, hurt: 0, rage: 0, lx: 0, ly: 0, blink: 1, rec: 0, roll: 0, heart: 0, act: 0, walk: 0, dt: 0 }; for (const c of CH) a[c] = 0;
   const play = (name) => { clipNow = CLIPS[name]; ct = 0; tick = 0; };
   const quiet = () => { for (const m of all) m.visible = false; };
-  function wake(i) { use(i); st = 1; age = 0; wave = 0; u.uBreak.value = u.uBlaze.value = u.uRay.value = u.uHurt.value = 0; spring.x = spring.v = 0; a.rage = 0; prevHurt = 0; prevAct = 1; idleT = 6; soak = 0; body.castShadow = true; cur.fill(0); P.fill(0); alive = 0; for (const m of all) m.visible = m !== rays; veil.visible = !!cast.veil; play('rise'); }
+  function wake(i) { use(i); st = 1; age = 0; wave = 0; u.uBreak.value = u.uBlaze.value = u.uRay.value = u.uHurt.value = 0; spring.x = spring.v = 0; a.rage = 0; prevHurt = hu = 0; prevAct = 1; idleT = 6; soak = 0; body.castShadow = true; cur.fill(0); P.fill(0); alive = 0; for (const m of all) m.visible = m !== rays; veil.visible = !!cast.veil; play('rise'); }
 
   const api = {
     HOME, heart, attach(vw, heightAt) { view = vw; vw.boss.x = HOME.x; vw.boss.z = HOME.z; vw.boss.y = 4; },
@@ -80,18 +80,18 @@ export function createBosses(scene) {
     heartOf(i) { return BODIES[((i % 10) + 10) % 10].heart; },
     setQuality(n) { q = n; lim = n === 'low' ? 40 : POOL; head = 0; P.fill(0); }, setTheme() {},
     warm(on) { if (on) { if (!cast) { u.uK.value.fill(1); } for (const m of all) m.visible = true; sp.quad.instanceCount = 1; sp.data[3] = .01; pool.position.y = -30; pool.updateMatrix(); u.uPool.value = u.uHalo.value = .001; } else { pool.position.y = 0; pool.updateMatrix(); if (!st) quiet(); } },
-    get busy() { return st > 0; }, get stats() { return cast && { id, tris: cast.tris, veil: cast.veil ? cast.veil.attributes.position.count / 3 : 0, bones: cast.bones.length, spots: cast.spots.length }; },
+    get busy() { return st > 0 && st < 5; }, get stats() { return cast && { id, tris: cast.tris, veil: cast.veil ? cast.veil.attributes.position.count / 3 : 0, bones: cast.bones.length, spots: cast.spots.length }; },
     update(dt, t) {
-      if (!view) return; const B = view.boss;
+      if (!view) return; const B = view.boss, gone = B.dead || B.mode === 'fall';
       if (!st) {
-        if (B.on && !B.dead) wake(B.id);
+        if (B.on && !gone) wake(B.id);
         else { if (soak > 0) { soak--; const on = soak > 0; body.visible = on; veil.visible = on && !!cast?.veil; body.geometry.setDrawRange(0, on ? 3 : Infinity); veil.geometry.setDrawRange(0, on ? 3 : Infinity); if (on) { rig.position.set(0, -60, 0); rig.updateMatrixWorld(true); } } return; } // first draw uploads the new body while nobody looks
         body.geometry.setDrawRange(0, Infinity); veil.geometry.setDrawRange(0, Infinity);
       }
-      if (st === 5) { if (!B.on || !B.dead) { st = 0; if (B.on && !B.dead) wake(B.id); } if (st !== 1) return; }
-      if (st < 3) { if (B.dead || B.mode === 'fall') { st = 3; age = 0; play('fall'); } else if (!B.on) { st = 4; age = 0; } else if (B.id !== id) wake(B.id); }
+      if (st === 5) { if (!B.on || !gone) { st = 0; if (B.on && !gone) wake(B.id); } if (st !== 1) return; }
+      if (st < 3) { if (gone) { st = 3; age = 0; play('fall'); } else if (!B.on) { st = 4; age = 0; } else if (B.id !== id) wake(B.id); }
       dt = Math.min(dt, .05); age += dt; if (st === 1 && age > RISE) st = 2;
-      const D = cast.def, low = B.hp < .35 && st < 3; a.rage = damp(a.rage, low ? 1 : 0, 2.5, dt); a.dt = dt; mv += dt * (1 + a.rage * .75); a.t = mv; a.hurt = B.hurt; a.br = Math.sin(mv * 1.7);
+      const D = cast.def, low = B.hp < .35 && st < 3; a.rage = damp(a.rage, low ? 1 : 0, 2.5, dt); a.dt = dt; mv += dt * (1 + a.rage * .75); a.t = mv; hu = B.hurt > prevHurt + .01 ? B.hurt : Math.min(B.hurt, Math.max(0, hu - 3 * dt)); a.hurt = hu; a.br = Math.sin(mv * 1.7);
 
       // which clip: an attack, small talk or none
       if (st === 2) {
@@ -100,18 +100,18 @@ export function createBosses(scene) {
       } prevHurt = B.hurt;
       if (clipNow) { const c0 = ct; ct += dt; sample(clipNow, ct, raw); while (tick < clipNow.cues.length && clipNow.cues[tick][0] <= ct) cue(clipNow.cues[tick++][1]); if (clipNow.breath && ct > clipNow.breath[0] && ct < clipNow.breath[1] && c0 >= 0) puffing(dt, B); if (ct >= clipNow.len && st !== 3) { clipNow = null; idleT = Math.max(idleT, 2.5); } } else raw.fill(0);
       const sm = 1 - Math.exp(-26 * dt); for (let i = 0; i < CH.length; i++) { cur[i] += (raw[i] - cur[i]) * sm; a[CH[i]] = cur[i]; }
-      a.mouth = clamp(a.mouth + .1 + .05 * a.br + a.rage * .22 + B.hurt * .5, 0, 1); a.shake = (a.shake + a.rage * .12 + B.hurt * .7) * calm; a.act = clipNow ? 1 : 0; a.spin = cur[12];
-      spring.v += (-90 * spring.x - 11 * spring.v) * dt; spring.x += spring.v * dt; a.rec = spring.x; const bl = (mv * .31) % 1; a.blink = bl > .965 || (bl > .9 && bl < .925 && (mv * .31 | 0) % 3 === 0) ? .12 : 1; if (B.hurt > .4) a.blink = .35; if (st === 3) a.blink = 1;
+      a.mouth = clamp(a.mouth + .1 + .05 * a.br + a.rage * .22 + hu * .5, 0, 1); a.shake = (a.shake + a.rage * .12 + hu * .7) * calm; a.act = clipNow ? 1 : 0; a.spin = cur[12];
+      spring.v += (-90 * spring.x - 11 * spring.v) * dt; spring.x += spring.v * dt; a.rec = spring.x; const bl = (mv * .31) % 1; a.blink = bl > .965 || (bl > .9 && bl < .925 && (mv * .31 | 0) % 3 === 0) ? .12 : 1; if (hu > .4) a.blink = .35; if (st === 3) a.blink = 1;
 
       // the whole figure: entrance, fight, end
       let y = 0, melt = -9, blaze = 0, ray = 0, bulge = 0, eye = 1 + a.rage * .5 + a.charge * .5, halo = 1, dim = 1; if (wave > 0) wave += dt; u.uPool.value = 1; const H = D.h || 9;
       if (st === 1) {
-        const c = age, e = clamp((c - .45) / .8), f = 1 - (1 - e) ** 3; y = -(H + 1.4) * (1 - f) + Math.sin(clamp((c - .45) / 1.05) * Math.PI) * 1.5; melt = lerp(H + 3, -2.2, ss(.85, 2.5, c)); bulge = ss(0, .42, c) * (1 - ss(.5, .85, c)); halo = ss(.3, 1.4, c); eye = c < 1.25 ? 0 : 1 + 1.8 * (1 - ss(1.3, 2.3, c)); u.uPool.value = ss(0, .3, c); ray = ss(1.55, 1.8, c) * (1 - ss(1.9, 2.5, c)) * .75;
+        const c = age, e = clamp((c - .45) / .8), f = 1 - (1 - e) ** 3; y = -(H + 1.4) * (1 - f) + Math.sin(clamp((c - .45) / .85) * Math.PI) * 1.4; melt = lerp(H + 3, -2.2, ss(.7, 1.85, c)); bulge = ss(0, .42, c) * (1 - ss(.5, .85, c)); halo = ss(.3, 1.4, c); eye = ss(1, 1.12, c) * (1 + 1.6 * (1 - ss(1.2, 2.2, c))); u.uPool.value = ss(0, .3, c); ray = ss(1.3, 1.5, c) * (1 - ss(1.6, 2.2, c)) * .5;
         if (c - dt < .5 && c >= .5) { u.uWaveK.value = 1; wave = .0001; splash(34, 1.25); } if (c > .5 && c < 1.3 && (puff -= dt) < 0) { puff = .07; splash(3, 1); } if (c < .42 && (puff -= dt) < 0) { puff = .06; splash(2, .5); }
       } else if (st === 3) {
         const c = age; blaze = ss(.1, BREAK, c) * .17 * (1 - .8 * ss(BREAK + .1, BREAK + .9, c)); ray = ss(.3, BREAK, c) * (1 - ss(BREAK + .05, BREAK + .55, c)); u.uBreak.value = Math.max(0, c - BREAK); y = .5 * ss(.5, BREAK, c); eye = 1 + 2 * ss(.4, BREAK, c); halo = 1 - ss(BREAK + .3, 2.3, c); dim = c > BREAK ? 0 : 1; u.uPool.value = 1 - ss(1.9, FALL, c); a.fall = c;
         if (c < BREAK && (puff -= dt) < 0) { puff = .09; v.set(HOME.x + rnd(-2.4, 2.4), rnd(1.5, 7), HOME.z + 1.6); burst(v.x, v.y, v.z, 4, cast.glow, .7, 5); }
-        if (c - dt < BREAK && c >= BREAK) { body.castShadow = false; const W = tint('#fff6e0'); emit(heart.x, heart.y, heart.z, 0, 0, 0, .55, 3, 13, W, 0, 1.6); emit(heart.x, heart.y, heart.z, 0, 0, 0, .7, 1, 13, cast.glow, 4, 1.4); emit(heart.x, heart.y, heart.z, 0, 0, 0, .5, 5, 9, W, 1, 1.5); burst(heart.x, heart.y, heart.z, 26, cast.glow, 1.7, 5); splash(16, 1); u.uWaveK.value = 1; wave = .0001; }
+        if (c - dt < BREAK && c >= BREAK) { body.castShadow = false; const W = tint('#fff6e0'); emit(heart.x, heart.y, heart.z, 0, 0, 0, .5, 3, 11, W, 0, 1.15); emit(heart.x, heart.y, heart.z, 0, 0, 0, .7, 1, 13, cast.glow, 4, 1.4); emit(heart.x, heart.y, heart.z, 0, 0, 0, .5, 5, 9, W, 1, 1.5); burst(heart.x, heart.y, heart.z, 26, cast.glow, 1.7, 5); splash(16, 1); u.uWaveK.value = 1; wave = .0001; }
         if (c > FALL) { st = 5; quiet(); return; }
       } else if (st === 4) { const e = age / SINK; if (e >= 1) { st = 0; quiet(); return; } y = -(H + 1) * e * e; halo = 1 - e; u.uPool.value = 1 - e; }
       if (st === 2 || st === 1 && age > 2.2) { if (a.rage > .5 && (puff -= dt) < 0) { puff = .16; emit(HOME.x + rnd(-2.6, 2.6), rnd(3, 6), HOME.z + rnd(0, 1.5), rnd(-.4, .4), rnd(2, 4), rnd(0, .8), rnd(.8, 1.3), .2, .04, cast.glow, 2, 1.2); } }
@@ -121,9 +121,9 @@ export function createBosses(scene) {
       const j = a.shake * .055; rig.position.set(HOME.x + Math.sin(t * 57) * j, HOME.y + y, HOME.z + Math.sin(t * 43 + 1) * j - a.rec * .7); rig.scale.setScalar(D.k || 1); rig.rotation.set(-a.rec * .34 - (D.tilt ?? .06), ry + Math.sin(t * 49) * j * .3, a.roll * a.rec * .28, 'YXZ');
 
       // light channels
-      const beat = Math.max(0, Math.sin(mv * 3.6)) ** 6 + .6 * Math.max(0, Math.sin(mv * 3.6 - .9)) ** 8; a.heart = beat; K[1] = eye * (st === 3 ? 1 : .95 + .05 * Math.sin(mv * 9)); K[2] = (.8 + .45 * beat + a.rage * .3 + B.hurt * 1.6 + a.charge * .25) * (st === 1 ? ss(1.2, 1.8, age) + .1 : 1) + blaze * 6; K[3] = .35 + .9 * a.mouth + a.charge * .5; K[4] = .22 + a.charge * 1.5 + a.rage * .2; K[5] = K[6] = 1; K[7] = 1 + a.rage * .35 + a.charge * .3; K[8] = 1; K[9] = 1 + a.charge * .4 + a.rage * .25; K[10] = .75 + .35 * Math.sin(mv * 2.4) + a.charge * .5;
-      u.uCrack.value = .055 + (1 - B.hp) * .06 + a.rage * (.07 + .025 * Math.sin(mv * 5)) + a.charge * .03; u.uDmg.value = (1 - B.hp) * .32 + a.rage * .2; u.uBlaze.value = blaze; u.uMelt.value = Math.max(melt, -2.2) + U.uLavaY.value; u.uHurt.value = B.hurt * .8 * lerp(.5, 1, calm) + (st === 3 ? ss(.75, BREAK, age) * 1.1 * (1 - ss(BREAK, BREAK + .5, age)) : 0); u.uRay.value = ray; u.uBulge.value = bulge; u.uWave.value = wave > 2.5 ? (wave = 0) : wave; u.uHalo.value = halo * (cast.def.halo ?? 1); u.uRageK.value = a.rage; u.uVeil.value = st === 3 ? 1 - ss(BREAK - .05, BREAK + .2, age) : st === 1 ? ss(.5, 1.6, age) : 1; u.uRimK.value = 1 + a.rage * .2;
-      rest(); D.pose(cast.h, a, K); rig.updateMatrixWorld(true); at(cast.pts.heart, heart); B.x = HOME.x; B.z = HOME.z; B.y = heart.y;
+      const beat = Math.max(0, Math.sin(mv * 3.6)) ** 6 + .6 * Math.max(0, Math.sin(mv * 3.6 - .9)) ** 8; a.heart = beat; K[1] = eye * (st === 3 ? 1 : .95 + .05 * Math.sin(mv * 9)); K[2] = (.8 + .45 * beat + a.rage * .3 + hu * 1.6 + a.charge * .25) * (st === 1 ? ss(1, 1.5, age) + .1 : 1) + blaze * 6; K[3] = .35 + .9 * a.mouth + a.charge * .5; K[4] = .22 + a.charge * 1.5 + a.rage * .2; K[5] = K[6] = 1; K[7] = 1 + a.rage * .35 + a.charge * .3; K[8] = 1; K[9] = 1 + a.charge * .4 + a.rage * .25; K[10] = .75 + .35 * Math.sin(mv * 2.4) + a.charge * .5;
+      u.uCrack.value = .055 + (1 - B.hp) * .06 + a.rage * (.052 + .022 * Math.sin(mv * 5)) + a.charge * .03; u.uDmg.value = (1 - B.hp) * .32 + a.rage * .2; u.uBlaze.value = blaze; u.uMelt.value = Math.max(melt, -2.2) + U.uLavaY.value; u.uHurt.value = hu * .8 * lerp(.5, 1, calm) + (st === 3 ? ss(.75, BREAK, age) * 1.1 * (1 - ss(BREAK, BREAK + .5, age)) : 0); u.uRay.value = ray; u.uBulge.value = bulge; u.uWave.value = wave > 2.5 ? (wave = 0) : wave; u.uHalo.value = halo * (cast.def.halo ?? 1); u.uRageK.value = a.rage; u.uVeil.value = st === 3 ? 1 - ss(BREAK - .05, BREAK + .2, age) : st === 1 ? ss(.5, 1.6, age) : 1; u.uRimK.value = 1 + a.rage * .2;
+      rest(); D.pose(cast.h, a, K); rig.updateMatrixWorld(true); at(cast.pts.heart, heart); B.x = heart.x; B.y = heart.y; B.z = heart.z + .2; // where loads fly to
       rays.visible = ray > .01; halo_(q); veil.visible = !!cast.veil && u.uVeil.value > .01; body.visible = !(st === 3 && u.uBreak.value > 1.75); sparks(dt, dim); if (D.live && st < 3 && st > 0) D.live(emit, cast, a, K, at, rnd, st === 2 || age > 1.3);
     },
   };

@@ -22,7 +22,7 @@ if(id==8){vec3 q=vLoc*3.4,i=floor(q);float h=fract(sin(dot(i,vec3(12.98,78.23,37
 totalEmissiveRadiance+=mix(vec3(.75,.85,1.),uGlow,fract(h*9.))*st*(1.4+1.2*sin(uTime*(1.+3.*fract(h*77.))+h*40.))+uGlow*pow(nz.b,3.)*.5;}
 float cw=(vFx.y+uDmg*step(em,.6))*uCrack+uBlaze;if(cw>.004){float ln=(1.-smoothstep(cw*.35,cw,nz.r))*step(.0015,cw);float hot=1.-smoothstep(0.,cw*.5,nz.r);
 totalEmissiveRadiance+=mix(uGlow*uGlow,uGlow*.55+vec3(.45,.4,.32),hot)*ln*(1.9+.8*sin(uTime*2.6+nz.a*9.+vLoc.y*1.3))*(.8+uBlaze*9.);}
-{float ml=1.-smoothstep(uMelt-.9,uMelt+.9,vLitP.y+(nz.b-.5)*2.6);if(ml>0.){diffuseColor.rgb*=1.-ml*.8;float lm=.45+.75*clamp(litN.y*.6+litN.z*.35+.35,0.,1.);totalEmissiveRadiance+=mix(uLavaB*.8,uLavaA,smoothstep(.5,1.05,ml*nz.a+.25*ml))*ml*lm*1.35*(1.+fr);}}
+{float ml=1.-smoothstep(uMelt-.9,uMelt+.9,vLitP.y+(nz.b-.5)*2.6);if(ml>0.){diffuseColor.rgb*=1.-ml*.8;float lm=.45+.75*clamp(litN.y*.6+litN.z*.35+.35,0.,1.);vec3 la=uLavaA/max(1.,dot(uLavaA,vec3(.5)));totalEmissiveRadiance+=mix(uLavaB*.55,mix(uLavaB,la,.6)*1.25,smoothstep(.45,1.,nz.a*ml+.12*ml))*ml*lm*(1.+fr*.8);}}
 totalEmissiveRadiance+=uRim*(fr*fr*fr)*(.3+.7*clamp(litN.y*.7+.5,0.,1.))*uRimK*(1.-uBlaze*3.);
 totalEmissiveRadiance+=(uGlow*.7+.5)*uHurt*(.22+.9*fr*fr);`,
   }, {});

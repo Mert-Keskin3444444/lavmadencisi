@@ -38,7 +38,7 @@ export function createActors(scene) {
   const lid = mesh(b.build()); lid.position.set(POS.hopper.x, 2.72, POS.hopper.z - 1.66); let lidK = 0, lidV = 0; const OPEN = new T.Color('#39ff8a'), SHUT = new T.Color('#ff3a2a');
 
   // ---------- light around them: one draw ----------
-  const sp = createSparks(LIGHTS), D = sp.data, past = new Float32Array(6 * TRAIL * 3), seen = new Uint8Array(6); scene.add(sp.mesh); let sn = 0, beat = 0;
+  const sp = createSparks(LIGHTS), D = sp.data, past = new Float32Array(6 * TRAIL * 3), seen = new Uint8Array(6); scene.add(sp.mesh); let sn = 0, beat = 0, poleK = 1, duel = 0;
   const put = (x, y, z, s, c, a, kind = 0, rot = 0) => { if (sn >= LIGHTS) return; const o = sn++ * 12; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = s; D[o + 4] = c.r; D[o + 5] = c.g; D[o + 6] = c.b; D[o + 7] = a; D[o + 8] = kind; D[o + 9] = rot; D[o + 10] = 0; D[o + 11] = .1; };
   const CY = new T.Color('#4ff0ff'), GO = new T.Color('#ffc83a'), OR = new T.Color('#ff7a1a'), WH = new T.Color('#fff3c4'), PK = new T.Color('#ff7ae8');
   // where each one has been: k 0..2 spirits, 3..5 falling ore
@@ -73,10 +73,11 @@ export function createActors(scene) {
         const m = drops[k], g = view.drops[k]; m.visible = !!g; if (!g) continue; const y = g.y + .6; m.position.set(g.x, y, g.z); m.rotation.set(t * 3, t * 4 + k, 0); m.scale.setScalar(1.06 + Math.sin(t * 14) * .04);
         put(g.x, y, g.z, 2.3, GO, .5); put(g.x, y, g.z, 2.7, WH, .7, 1, t * 2); for (let i = 0; i < 9; i++) { const f = i / 9, s = Math.sin(t * 23 + i * 2.1 + k) * .13 * i * .4, l = 1 + clamp(1 - (13 - g.y) / 3) * -.6; put(g.x + s, y + (.5 + i * .62) * l, g.z - .1, .95 * (1 - f) + .12, i < 2 ? WH : i < 5 ? GO : OR, .85 * (1 - f), i % 3 === 2 ? 2 : 0); }
       }
-      pole.visible = view.pole.on;
+      // the magnet steps out of the picture while a guardian rises or falls
+      duel = view.boss?.on ? duel + dt : 0; poleK = view.pole.on ? damp(poleK, duel > 0 && (duel < 2.3 || view.boss.dead) ? 0 : 1, 7, dt) : 1; pole.visible = view.pole.on && poleK > .02;
       if (pole.visible) {
-        const x = view.pole.x, z = view.pole.z, gy = ground(x, z), y = gy + 3.05 + Math.sin(t * 2) * .18, a = Math.sin(t * .8) * .55, c = Math.cos(a) * 1.09, s = Math.sin(a) * -1.09; pole.position.set(x, y, z); pole.rotation.set(Math.sin(t * 1.7) * .08, a, Math.sin(t * 2.3) * .1); pole.scale.setScalar(1.15);
-        for (const e of [-1, 1]) { const px = x + c * e, pz = z + s * e, py = y - 1.45, cc = e < 0 ? CY : PK; put(px, py, pz, .95, cc, .75); for (let i = 0; i < 2; i++) { const f = (t * .8 + i * .5 + (e > 0 ? .25 : 0)) % 1; put(px, py - (1 - f) * .9, pz, 1.35 * (1 - f) + .2, cc, .7 * Math.sin(f * 3.14), 4); } } // field that pulls inwards
+        const x = view.pole.x, z = view.pole.z, gy = ground(x, z), y = gy + 3.05 + Math.sin(t * 2) * .18, a = Math.sin(t * .8) * .55, c = Math.cos(a) * 1.09, s = Math.sin(a) * -1.09; pole.position.set(x, y, z); pole.rotation.set(Math.sin(t * 1.7) * .08, a, Math.sin(t * 2.3) * .1); pole.scale.setScalar(1.15 * poleK);
+        for (const e of [-1, 1]) { const px = x + c * e, pz = z + s * e, py = y - 1.45, cc = e < 0 ? CY : PK; put(px, py, pz, .95 * poleK, cc, .75 * poleK); for (let i = 0; i < 2; i++) { const f = (t * .8 + i * .5 + (e > 0 ? .25 : 0)) % 1; put(px, py - (1 - f) * .9, pz, 1.35 * (1 - f) + .2, cc, .7 * poleK * Math.sin(f * 3.14), 4); } } // field that pulls inwards
         for (let i = 0; i < 12; i++) { const f = (t * .75 + i / 12) % 1, g = i * 2.4 + t * .6, r = 2.4 * (1 - f) * (1 - f * .3), e = i & 1 ? 1 : -1; put(x + Math.cos(g) * r + c * e * f, gy + .3 + (y - 1.6 - gy) * f * f, z + Math.sin(g) * r + s * e * f, .2 * (1 - f * .5), i % 3 ? (e < 0 ? CY : PK) : GO, Math.min(1, f * 5), 5, t * 5 + i); }
       }
       lid.visible = view.lidOn; if (lid.visible) { const goal = view.lid, h = Math.min(dt, .033); lidV += ((goal - lidK) * 190 - lidV * 17) * h; lidK += lidV * h; if (lidK > 1) { lidK = 1; if (lidV > 0) lidV *= -.28; } lid.rotation.x = -(1 - lidK) * 1.75; uLamp.value.lerpColors(OPEN, SHUT, clamp(goal)); put(lid.position.x, lid.position.y + .45 + (1 - clamp(lidK)) * 1.4, lid.position.z + 1.62 * clamp(lidK), 1.25, uLamp.value, .5 + .2 * Math.sin(t * 7)); } else lidK = lidV = 0;
