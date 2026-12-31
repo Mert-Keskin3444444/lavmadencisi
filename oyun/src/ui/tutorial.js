@@ -8,17 +8,17 @@ const T = {
   hold: ['Tıklama, basılı tut', 'Fare düğmesini bırakmadan bekle, kepçe dolana kadar kazar.', 'Parmağını kaldırmadan bekle, kepçe dolana kadar kazar.', 'pile', 'hand'],
   more: ['Biraz daha bekle', 'Kepçe dolmadan bıraktın. Halka yeşile gelene kadar basılı tut.', null, 'gate', 'ptr'],
   late: ['Biraz erken bırak', 'Halka yeşile gelir gelmez bırak. Geç kalırsan yük taşar, sonra erir.', null, 'gate', 'ptr'],
-  edge: ['Yığının yüksek yerini kaz', 'Alçak yerde lav yakın, kepçe dolmadan ısınır.', null, 'heat', 'ptr'],
-  release: ['Yeşilde bırak', 'Halka tepedeki yeşile gelince bırak: kusursuz yük fazladan kazandırır.', null, 'gate', 'ptr'],
+  edge: ['Yüksek yerden kaz', 'Alçak yerde lav yakın, kepçe dolmadan ısınır.', null, 'heat', 'ptr'],
+  release: ['Yeşilde bırak', 'Halka tepedeki yeşile gelince bırak. Kusursuz yük daha çok para eder.', null, 'gate', 'ptr'],
   unload: ['Huniye taşı', 'Kepçeyi sağdaki huninin üstüne getir, yük kendiliğinden boşalır.', 'Şimdi huniye dokun, kepçe gidip yükü boşaltır.', 'hopper', 'ptr'],
-  heat: ['Sıcağa dikkat', 'Alt yay dolarsa yükün erir. Fazla bekleme, kepçe havadayken soğur.', null, 'heat', 'ptr'],
+  heat: ['Sıcağa dikkat', 'Halkanın altı kızarıp dolarsa yükün erir. Çok bekleme, kepçe havada soğur.', null, 'heat', 'ptr'],
   upgrade: ['İlk yükseltmen', 'Paran yetiyor! Parlayan karta tıkla, basılı tutarsan üst üste alırsın.', 'Paran yetiyor! Parlayan karta dokun, basılı tutarsan üst üste alırsın.', 'card', 'ptr'],
   anger: ['Volkan kızıyor', 'Bu çubuk dolunca lav bombaları yağar. Yerdeki halkalardan uzak dur!', null, 'anger', 'ptr'],
   vein: ['Parlayan damar', 'Işığın altını kaz: oradaki maden beş kat değerli.', null, 'spot', 'ptr'],
   chest: ['Hazine sandığı', 'Üstünü kaz. İçinden para ve kısa süreli bir güç çıkar.', null, 'spot', 'ptr'],
-  erupt: ['Halkalardan kaç!', 'Bomba halkanın ortasına düşer. Sıkışırsan Q ile Buz Dalgası her şeyi dondurur.', 'Bomba halkanın ortasına düşer. Sıkışırsan Buz Dalgasına dokun, her şey donar.', 'skill', 'ptr'],
+  erupt: ['Halkalardan kaç!', 'Bomba halkanın ortasına düşer. Sıkışırsan Q’ya bas, Buz Dalgası her şeyi dondurur.', 'Bomba halkanın ortasına düşer. Sıkışırsan Buz Dalgası’na dokun, her şey donsun.', 'skill', 'ptr'],
   robot: ['Robot devrildi', 'Üstüne tıkla, hemen ayağa kalksın.', 'Üstüne dokun, hemen ayağa kalksın.', 'spot', 'ptr'],
-  ult: ['Lav Hortumu hazır!', 'Parlayan küreye tıkla ya da R tuşuna bas. Hortumu gezdir, yığını huniye savursun.', 'Parlayan küreye dokun. Hortumu parmağınla gezdir, yığını huniye savursun.', 'orb', 'ptr'],
+  ult: ['Lav Hortumu hazır!', 'Parlayan küreye tıkla ya da R’ye bas. Hortumu yığının üstünde gezdir, madeni söküp huniye atsın.', 'Parlayan küreye dokun. Hortumu parmağınla yığının üstünde gezdir, madeni söküp huniye atsın.', 'orb', 'ptr'],
 };
 
 const FIXED = { card: 1, anger: 1, skill: 1, orb: 1 };
@@ -44,14 +44,14 @@ export function createTutorial(ctx, parent, hud) {
       if (id === 'move' && ctx.touch) id = 'dig'; // a finger moves and digs at once
       if (id === step) return;
       step = id; d = id ? T[id] : null; sx = -1;
-      cls(tip, 'on', !!d); cls(ctx.root, 'tut-on', !!d); const hi = d?.[3] === 'orb'; cls(tip, 'hi', hi); cls(ctx.root, 'tut-hi', hi); cls(ptr, 'on', !!(d && d[3]));
+      ctx.tip = !!d; cls(tip, 'on', !!d); cls(ctx.root, 'tut-on', !!d); const hi = d?.[3] === 'orb'; cls(tip, 'hi', hi); cls(ctx.root, 'tut-hi', hi); cls(ptr, 'on', !!(d && d[3]));
       if (!d) return;
       const body = ctx.touch && d[2] ? d[2] : d[1];
       tip.innerHTML = `<b>${d[0]}</b><span>${body}</span>`;
       const ic = d[4] === 'hand' && !ctx.touch ? 'mouse' : d[4];
       pin.innerHTML = ic ? icon(ic) : ''; ptr.className = `tut-p p-${d[3]} i-${ic}${d[3] ? ' on' : ''}`; ptr._c_on = !!d[3];
       if (!ctx.reduced) tip.animate?.([{ transform: 'translateY(24px) scale(.9)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.02)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' });
-      requestAnimationFrame(place);
+      requestAnimationFrame(place); setTimeout(place, 480); // a card that has just popped in has not reached its place yet
     },
     place,
     update(s) {

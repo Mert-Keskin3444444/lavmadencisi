@@ -20,7 +20,7 @@ export function createRankPanel(ctx, modals) {
     if (edit) {
       const f = el('form', 'rk-me'), l = el('label', '', 'Your leaderboard name<small>No sign-up, change it any time. Everyone can see it, so do not use your real name.</small>'), i = el('input', 'rk-in');
       i.id = l.htmlFor = 'rk-name'; i.type = 'text'; i.maxLength = NAME_MAX; i.placeholder = 'Example: Lava Master'; i.autocomplete = 'off'; i.spellcheck = false; i.enterKeyHint = 'done'; i.value = typed ?? s.name; i.disabled = wait;
-      const c = el('select', 'rk-in rk-land'); c.setAttribute('aria-label', 'Your country'); c.disabled = wait; c.append(new Option('Show no country', ''));
+      const c = el('select', 'rk-in rk-land'); c.setAttribute('aria-label', 'Your country'); c.disabled = wait; c.append(new Option('Don’t show my country', ''));
       for (const [k, v] of COUNTRIES.map((k) => [k, landName(k)]).sort((x, y) => x[1].localeCompare(y[1], LANG))) c.append(new Option(v, k)); c.value = picked ?? s.land;
       const go = el('button', 'btn go', `<span>${wait ? 'Sending' : s.name ? 'Change' : 'Join the leaderboard'}</span>`); go.type = 'submit'; go.disabled = wait;
       const m = el('p', 'rk-msg'); m.setAttribute('role', 'alert'); txt(m, note);
@@ -43,7 +43,7 @@ export function createRankPanel(ctx, modals) {
     if (d.rows.length) {
       const o = el('ol', 'rk'); d.rows.forEach((r, i) => o.append(row(r, i + 1))); list.append(o);
       if (d.mine && d.mine.place > d.rows.length) { const own = el('ol', 'rk rk-own'); own.append(row(d.mine.row, d.mine.place)); list.append(own); }
-      if (s.status === 'stale') list.append(el('p', 'note', 'Could not connect, showing the last known list.'));
+      if (s.status === 'stale') list.append(el('p', 'note', 'Could not connect. This is the last list we have.'));
       return;
     }
     const q = el('div', 'rk-st'); q.setAttribute('role', 'status');

@@ -6,9 +6,9 @@ import { icon } from './icons.js';
 const PAL = { gold: ['#ffe27a', '#ffb52e', '#ff7a1c', '#fff6d0'], fire: ['#fff3b0', '#ffb52e', '#ff5a1c', '#d92b16'], mint: ['#d8ffe8', '#6df0ad', '#2bbf74', '#fff6d0'], party: ['#ffcf3a', '#ff4f86', '#46d8ff', '#6df0ad', '#b98aff', '#fff6d0'] };
 const STAR = `<svg viewBox="-50 -50 100 100">${[['#14060f', 50], ['var(--c)', 43], ['#fff', 26]].map(([f, r]) => `<path fill="${f}" ${f === '#fff' ? 'opacity=".5"' : ''} d="M${[...Array(28).keys()].map((i) => { const a = i / 28 * 6.2832, d = i % 2 ? r * 0.7 : i % 4 ? r * 0.88 : r; return (Math.cos(a) * d).toFixed(1) + ' ' + (Math.sin(a) * d).toFixed(1); }).join('L')}Z"/>`).join('')}</svg>`;
 
-export function createJuice(ctx, layer) {
-  const pool = (n, c, html) => { const a = Array.from({ length: n }, () => { const e = el('div', c, html); layer.append(e); return { e, a: null }; }); let i = 0; return () => { const o = a[i]; i = (i + 1) % n; o.a?.cancel(); return o; }; };
-  const star = pool(5, 'jc-star', STAR), ring = pool(5, 'jc-ring'), shard = pool(56, 'jc-shard'), ore = pool(16, 'jc-ore', icon('gem'));
+export function createJuice(ctx, layer, under = layer) {
+  const pool = (n, c, html, to = layer) => { const a = Array.from({ length: n }, () => { const e = el('div', c, html); to.append(e); return { e, a: null }; }); let i = 0; return () => { const o = a[i]; i = (i + 1) % n; o.a?.cancel(); return o; }; };
+  const star = pool(5, 'jc-star', STAR, under), ring = pool(5, 'jc-ring'), shard = pool(56, 'jc-shard'), ore = pool(16, 'jc-ore', icon('gem'));
   const run = (o, frames, time, delay = 0, easing = 'linear') => { if (!o.e.animate) return null; return (o.a = o.e.animate(frames, { duration: time, delay, easing, fill: 'backwards' })); };
   const at = (x, y, s = '') => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) ${s}`;
   const api = {

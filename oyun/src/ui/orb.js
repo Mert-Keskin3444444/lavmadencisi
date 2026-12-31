@@ -5,7 +5,7 @@ import { el, txt, cls, attr } from './dom.js';
 import { createFlame, FIRE } from './flame.js';
 
 const t = (tr, en) => (EN ? en : tr), TAU = Math.PI * 2, OUT = '#14060f', NAME = t('Lav Hortumu', 'Lava Tornado');
-const HELP = t('Lav Hortumu henüz dolmadı. Kusursuz kepçe, parlayan damar ve dolu yükle dolar', 'The Lava Tornado is still charging. Perfect scoops, glowing veins and full loads fill it');
+const HELP = t('Lav Hortumu daha dolmadı. Kusursuz kepçe al, parlayan damar kaz, kepçeyi tam doldur', 'The Lava Tornado is not charged yet. Get perfect scoops, dig glowing veins, fill the scoop to the top');
 const BOLTS = 3, PTS = 7;
 
 export function createOrb(ctx, juice) {
@@ -15,7 +15,7 @@ export function createOrb(ctx, juice) {
   let R = 40, r = 30, S = 68, dpr = 1, lava = null, lava2 = null, time = 0, acc = 0, k = 0, boltT = 0, was = '', drawn = -1, n = 0, hold = 0, heat = 0, seen = false;
 
   function size() {
-    const em = ctx.em; R = ctx.tall ? (ctx.w < 380 ? 35 : 39) : ctx.h <= 480 ? 33 : em * 3.55;
+    const em = ctx.em; R = ctx.tall ? (ctx.w > 700 ? 52 : ctx.w < 350 ? 30 : ctx.w < 380 ? 35 : 39) : ctx.h <= 480 ? 33 : em * 3.55;
     r = R * 0.79; S = Math.ceil(R * 1.95); dpr = Math.min(2, window.devicePixelRatio || 1);
     b.style.width = b.style.height = Math.round(R * 2) + 'px';
     for (const c of [cv, back, glass]) c.width = c.height = Math.round(S * 2 * dpr);

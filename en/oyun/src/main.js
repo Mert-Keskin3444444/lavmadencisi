@@ -55,11 +55,12 @@ async function main() {
   world.bosses.attach(game.debug.ev.view, (x, z) => Math.max(0, field.heightAt(x, z)));
   game.loadView = field.createLoad(world.crane.bucket);
   world.attachField?.(field);
+  world.regions.onThunder = k => { if (state.phase !== 'title') audio.sfx('bomb', { v: 0.1 + 0.16 * k, pitch: 0.42 + 0.1 * k, pan: -0.3 }); };
   fx.setHeightFn((x, z) => Math.max(field.heightAt(x, z), world.heightAt(x, z)));
 
   const v = new T.Vector3(), out = { x: 0, y: 0 };
   const project = (x, y, z, o = out) => { v.set(x, y, z).project(camera); o.x = (v.x + 1) * 0.5 * innerWidth; o.y = (1 - v.y) * 0.5 * innerHeight; return o; };
-  game.project = (x, y, z) => project(x, y, z);
+  game.project = (x, y, z) => project(x, y, z); game.aspect = () => innerWidth / innerHeight;
   state.hopperScreen = { x: 0, y: 0 };
 
   const ratio = () => Math.min(devicePixelRatio || 1, DPR[tier], Math.sqrt(MPX[tier] / (innerWidth * innerHeight))) * scale;
@@ -107,6 +108,7 @@ async function main() {
   const overHopper = (sy, r) => { cast(sy); const H = POS.hopper, o = ray.ray.origin, d = ray.ray.direction, k = (H.y - o.y) / d.y; return Math.hypot(o.x + d.x * k - H.x, o.z + d.z * k - H.z) < r; };
   let restX = -99, restY = -99;
   const aim = () => {
+    if (world.cinematic) return; // the camera is somewhere else, the pointer means nothing now
     if (holdId === null && Math.abs(mx - restX) + Math.abs(my - restY) < 7) return; // after letting go the scoop waits where it was, although the hole under the pointer is deeper now
     restX = -99;
     if (overHopper(my, 2) || (lift && overHopper(my - lift, 2))) { game.pointer.x = POS.hopper.x; game.pointer.z = POS.hopper.z; return; }
@@ -124,7 +126,9 @@ async function main() {
   // a finger works a little below the scoop so it does not hide it; less near the crest, so a press on the mound always digs the mound
   const fingerLift = () => { let m = 0; cast(my); if (!hitMound) return 0; while (m < 110) { cast(my - m - 5); if (!hitMound) break; m += 5; } return Math.min(62, m * 0.6); };
   const move = e => { mx = e.clientX; my = e.clientY; game.pointer.moves++; world.setPointer(mx / innerWidth * 2 - 1, my / innerHeight * 2 - 1); };
-  canvas.addEventListener('pointerdown', e => { if (holdId !== null || e.button > 0) return; audio.unlock(); holdId = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } lift = 0; move(e); if (game.tapScreen(mx, my, e.pointerType === 'touch' ? 40 : 30)) return; if (e.pointerType === 'touch') lift = fingerLift(); planeY = null; restX = -99; const id = holdId; holdId = null; aim(); holdId = id; game.pointer.down = true; game.pointer.active = true; });
+  canvas.addEventListener('pointerdown', e => {
+    if (holdId !== null && e.pointerId !== holdId && e.pointerType === 'touch') { game.tapScreen(e.clientX, e.clientY, 40); return; } // the second finger may catch the phoenix or the sleeping robot while the first one digs
+    if (holdId !== null || e.button > 0 || world.cinematic) return; audio.unlock(); holdId = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } lift = 0; move(e); if (game.tapScreen(mx, my, e.pointerType === 'touch' ? 40 : 30)) return; if (e.pointerType === 'touch') lift = fingerLift(); planeY = null; restX = -99; const id = holdId; holdId = null; aim(); holdId = id; game.pointer.down = true; game.pointer.active = true; });
   addEventListener('pointermove', e => { if (holdId === null ? e.pointerType !== 'touch' : e.pointerId === holdId) move(e); });
   const up = e => { if (e.pointerId === holdId) { holdId = null; restX = mx; restY = my; game.pointer.down = false; } };
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, up);
@@ -139,7 +143,7 @@ async function main() {
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault(); game.actions.pause(true); if (fault) return;
     fault = document.createElement('div'); fault.className = 'fault'; fault.setAttribute('role', 'alert');
-    const p = document.createElement('p'), b = document.createElement('button'); p.textContent = 'Your graphics card dropped the picture. Your progress is saved, just reopen the game.'; b.type = 'button'; b.textContent = 'Reopen'; b.onclick = () => location.reload();
+    const p = document.createElement('p'), b = document.createElement('button'); p.textContent = 'The graphics crashed. Your progress is saved, just reopen the game.'; b.type = 'button'; b.textContent = 'Reopen'; b.onclick = () => location.reload();
     fault.append(p, b); document.body.append(fault); b.focus();
   });
   canvas.addEventListener('webglcontextrestored', () => { fault?.remove(); fault = null; resize(); game.actions.pause(false); });
@@ -157,7 +161,7 @@ async function main() {
     ready(waited) {
       if (document.hidden || inAd || fault || state.phase === 'cinematic' || ui.isBlocking()) return false;
       if (state.phase === 'title' || waited > 180000) return true;
-      return !state.erupting && !state.boss && !state.boost && !(state.frost > 0) && (!game.pointer.down || waited > 8000);
+      return !state.erupting && !state.boss && !state.boost && !state.bird && !state.ult.on && !(state.frost > 0) && (!game.pointer.down || waited > 8000);
     },
     save() { return state.phase === 'title' || writeSave(game.getSnapshot()); },
     playing: () => state.phase !== 'title',
@@ -175,9 +179,13 @@ async function main() {
     if (document.hidden || state.phase === 'title') return;
     const m = state.layer + '/' + game.getSnapshot().bestWin; if (mark && m !== mark) rank.submit(true); mark = m;
     rank.tick();
-    if (!invited && !rank.state.name && state.phase === 'play' && state.layer > 0 && !state.erupting) { invited = true; ui.toast('Pick a name and join the leaderboard: tap the podium above', 'info'); }
+    if (!invited && !rank.state.name && state.phase === 'play' && state.layer > 0 && !state.erupting) { invited = true; ui.toast('Want to join the leaderboard? Press the podium above and pick a name', 'info'); }
   }, 5000);
-  const step = (dt, draw = true) => {
+  let calm = null;
+  const step = (real, draw = true) => {
+    const dt = game.flow(real); // slow motion stretches everything but the panels
+    if (calm !== state.settings.reducedMotion) { calm = state.settings.reducedMotion; world.cam.setCalm(calm); world.crane.setCalm(calm); world.regions.setCalm(calm); world.bosses.setCalm(calm); }
+    if (world.cinematic && game.pointer.down) drop();
     t += dt; aim();
     adBreak();
     const blocked = ui.isBlocking() || state.paused || inAd || leaving;
@@ -189,21 +197,21 @@ async function main() {
     const cx = r.x, cy = r.y; project(s.x + 1.76, s.y, s.z); r.r = Math.hypot(out.x - cx, out.y - cy);
     project(POS.hopper.x, POS.hopper.y, POS.hopper.z, state.hopperScreen);
     world.hopper?.setReady?.(state.load > 0 && !game.pointer.down ? 1 : 0);
-    ui.update(dt);
+    ui.update(real);
     if (draw) world.render(dt);
   };
   const loop = now => {
     requestAnimationFrame(loop);
     const raw = (now - last) / 1000; last = now; if (raw <= 0) return;
-    if (auto) { if (state.phase === 'cinematic') adapter.pause(0.5); adapter.frame(raw); state.fps = adapter.fps; }
+    if (auto) { if (state.phase === 'cinematic' || world.cinematic) adapter.pause(0.5); adapter.frame(raw); state.fps = adapter.fps; }
     step(Math.min(raw, 0.05));
   };
   if (/[?&]test\b/.test(location.search)) window.__lm = { rank, game, world, field, fx, ui, audio, step, setTier, renderer, camera, manual: false, get adapter() { return adapter; }, get tier() { return [tier, scale]; }, pick(x, y) { const a = mx, b = my, l = lift, py = planeY, P = { ...game.pointer }; mx = x; my = y; lift = 0; planeY = null; const R = restX; restX = -99; aim(); restX = R; const r = { x: game.pointer.x, z: game.pointer.z }; mx = a; my = b; lift = l; planeY = py; Object.assign(game.pointer, P); return r; }, liftAt(x, y) { const a = mx, b = my; mx = x; my = y; const l = fingerLift(); mx = a; my = b; return l; } };
   const old = !!saved && (saved.runs > 0 || saved.runTime > 5);
-  const tellNews = () => { if (old && newsUnseen()) ui.toast(`The game was updated: ${NEWS[0][newsLang()][0]}`, 'win'); newsSeen(); };
+  const tellNews = () => { if (old && newsUnseen() && !game.scene) ui.toast(`The game was updated: ${NEWS[0][newsLang()][0]}`, 'win'); newsSeen(); };
   // back from a live update: the lava drains away and the mine celebrates
   const arrive = () => {
-    const fresh = newsUnseen(); newsSeen();
+    const fresh = newsUnseen(); newsSeen(); if (game.scene) return; // 2.0 opens with its own scene
     ui.banner('GAME UPDATED!', 'Carry on where you left off', 'win', 3.4);
     if (fresh) NEWS[0][newsLang()].slice(0, 3).forEach((s, i) => setTimeout(() => ui.toast(s, 'win'), 3500 + i * 500));
     if (state.settings.reducedMotion) return;

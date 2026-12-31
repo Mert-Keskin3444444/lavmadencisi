@@ -36,7 +36,7 @@ export function createBossBar(ctx, tc, juice) {
         if (show < hp) { show = Math.min(hp, show + dt * 1.3); trail = Math.max(trail, show); } else show = hp;
         if (wait > 0) wait -= dt; else if (trail > show) trail = Math.max(show, trail - dt * Math.max(0.18, (trail - show) * 3.2));
         txt(pc, pctOf(show)); attr(box, 'aria-label', b.name || ''); attr(box, 'aria-valuenow', Math.ceil(f * 100 - 1e-6));
-        txt(foot, t(`Katman ${s.layer + 1}`, `Layer ${s.layer + 1}`)); txt(left, t('Boşalttığın her yük ona çarpar', 'Every load you unload hits it'));
+        txt(foot, t(`Katman ${s.layer + 1}`, `Layer ${s.layer + 1}`)); txt(left, t('Boşalttığın her yük onu vurur', 'Every load you unload hits it'));
       } else if (on) {
         on = false; show = 0;
         if (hp < 0.12 && s.phase === 'play' || hp <= 0) { dying = 1.1; txt(pc, pctOf(0)); cls(box, 'dead', true); const r = ctx.boxOf(box); juice.burst(r.x, r.y, 26, 3.4, 'fire'); if (!ctx.reduced) box.animate?.([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.06) rotate(-1.2deg)', opacity: 1, offset: 0.12 }, { transform: 'scale(1.02) rotate(.8deg)', opacity: 1, offset: 0.6 }, { transform: 'translateY(40%) rotate(4deg) scale(.86)', opacity: 0 }], { duration: 1100, easing: 'ease-in' }); }

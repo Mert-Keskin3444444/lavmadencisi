@@ -79,7 +79,7 @@ export function createPanels(ctx, modals, open) {
       const qb = Q.map(([v, l]) => { const x = el('button', '', l); x.setAttribute('role', 'radio'); x.addEventListener('click', () => { ctx.click(); mark(v); set('quality', v); }); seg.append(x); return x; });
       const mark = (v) => qb.forEach((x, i) => { cls(x, 'on', Q[i][0] === v); x.setAttribute('aria-checked', Q[i][0] === v); });
       mark(S.quality || 'auto');
-      row('Grafik kalitesi', seg, 'Takılma olursa bir kademe düşür');
+      row('Grafik kalitesi', seg, 'Oyun kasıyorsa bir kademe düşür');
       const slide = (k, label) => {
         const w = el('div', 'slide'), i = el('input'), o = el('output');
         i.type = 'range'; i.min = 0; i.max = 100; i.step = 5; i.value = Math.round((S[k] ?? 0.7) * 100); i.setAttribute('aria-label', label);
@@ -94,7 +94,7 @@ export function createPanels(ctx, modals, open) {
         const show = () => { cls(x, 'on', v); x.setAttribute('aria-checked', v); };
         x.addEventListener('click', () => { v = !v; show(); ctx.click(); set(k, v); }); show(); row(label, x, note);
       };
-      tog('shake', 'Kamera sarsıntısı', true); tog('reducedMotion', 'Azaltılmış hareket', false, 'Arayüz animasyonlarını sadeleştirir');
+      tog('shake', 'Kamera sarsıntısı', true); tog('reducedMotion', 'Hareketi azalt', false, 'Animasyonları sakinleştirir');
       if (getState().autoReady) tog('autoBuy', 'Otopilot yükseltme alsın', true, 'Otopilot açıkken paranı en uygun yükseltmeye harcar');
       const f = el('div', 'md-f left');
       f.append(btn('Kaydı taşı', 'ghost', saveCode), btn('İlerlemeyi sıfırla', 'ghost dangerish', () => confirm({ title: 'Her şey silinsin mi?', text: 'Paran, yükseltmelerin, Magma Özü ağacın, müzen ve başarımların tamamen silinir. Bunu geri alamazsın.', yes: 'Evet, sil', danger: true, onYes: () => { modals.closeAll(); actions.resetSave?.(); ctx.afterReset?.(); } })));
@@ -105,11 +105,11 @@ export function createPanels(ctx, modals, open) {
   // ---- save code
   function saveCode() {
     modals.open({ id: 'code', title: 'Kaydı taşı', ic: 'move', cls: 'mid', build(b, m) {
-      b.append(el('p', 'lead', 'Bu kod ilerlemenin tamamını taşır. Başka bir tarayıcıda ya da sitede aynı ekrana yapıştır.'));
+      b.append(el('p', 'lead', 'Bütün ilerlemen bu kodun içinde. Başka bir tarayıcıda ya da sitede bu ekranı aç, kodu yapıştır.'));
       const area = (label, ro) => { const t = el('textarea', 'code'), l = el('label', 'code-l', label); t.id = l.htmlFor = 'code-' + (ro ? 'out' : 'in'); t.rows = 3; t.readOnly = !!ro; t.spellcheck = false; t.autocomplete = 'off'; b.append(l, t); return t; };
       const out = area('Senin kodun', true); out.value = actions.exportCode?.() ?? ''; out.addEventListener('focus', () => out.select());
       const f1 = el('div', 'md-f'); f1.append(btn('Kodu kopyala', 'go', async (x) => { let ok = true; try { await navigator.clipboard.writeText(out.value); } catch { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } txt(x.firstChild, ok ? 'Kopyalandı' : 'Kodu elle seçip kopyala'); setTimeout(() => txt(x.firstChild, 'Kodu kopyala'), 2200); })); b.append(f1);
-      const inp = area('Başka yerden getirdiğin kod'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'alert'); inp.placeholder = 'LM1.';
+      const inp = area('Başka yerden kopyaladığın kod'), msg = el('p', 'rk-msg'); msg.setAttribute('role', 'alert'); inp.placeholder = 'LM1.';
       const f2 = el('div', 'md-f'); f2.append(btn('Kodu yükle', 'ghost', () => {
         const s = decodeSave(inp.value); if (!s) { txt(msg, 'Bu kod eksik ya da hatalı. Tamamını kopyaladığından emin ol.'); return; }
         txt(msg, ''); const st = getState();
@@ -125,7 +125,7 @@ export function createPanels(ctx, modals, open) {
     const upd = (s) => {
       const d = s.daily, key = JSON.stringify(d); if (key === last || !list) return; last = key;
       list.innerHTML = d.tasks.map((t) => `<li class="${t.done ? 'done' : ''}"><span class="a-ic">${icon(t.done ? 'check' : 'daily')}</span><div><b>${esc(t.text)}</b><div class="track"><div class="fillb" style="transform:translate3d(${(t.have / t.goal - 1) * 100}%,0,0)"></div></div></div><span class="dy-n">${t.have} / ${t.goal}</span></li>`).join('');
-      txt(foot, d.all ? `Bugünlük bitti. Yarın 3 yeni görev var${d.streak > 1 ? `, serin ${d.streak} gün` : ''}.` : `Üçünü de bitir: +${d.reward} Magma Özü${d.streak > 0 ? `. Serin ${d.streak} gün` : ''}.`);
+      txt(foot, d.all ? `Bugünlük bitti. Yarın 3 yeni görev var${d.streak > 1 ? `. ${d.streak} gündür aksatmadın` : ''}.` : `Üçünü de bitir: +${d.reward} Magma Özü${d.streak > 0 ? `. ${d.streak} gündür aksatmadın` : ''}.`);
     };
     modals.open({ id: 'daily', title: 'Günün görevleri', ic: 'daily', cls: 'mid', build(b) {
       list = el('ul', 'ach dy'); foot = el('p', 'lead'); b.append(list, foot, el('p', 'note', 'Her görev para kazandırır. Üst üste 3 gün bitirirsen günlük ödül 2, 7 gün bitirirsen 3 Magma Özü olur.')); upd(getState());
@@ -184,7 +184,7 @@ export function createPanels(ctx, modals, open) {
     modals.open({ id: 'road', title: '100 sıfıra doğru', ic: 'gem', cls: 'mid roadm', build(b) {
       b.append(el('div', 'rd-top', '<small>Toplam kazancın</small><b class="rd-name"></b><p class="rd-big"></p><div class="rd-bar"><div class="track"><div class="fillb"></div></div><span></span></div>'));
       name = b.querySelector('.rd-name'); big = b.querySelector('.rd-big'); line = b.querySelector('.rd-bar .fillb'); zn = b.querySelector('.rd-bar span');
-      list = el('ul', 'rd'); b.append(el('p', 'note', 'Her basamakta bütün kazancın kalıcı olarak 2 katına çıkar. Volkanı patlatsan da sayılır.'), list); upd(getState());
+      list = el('ul', 'rd'); b.append(el('p', 'note', 'Her basamakta kazancın 2 katına çıkar ve hep öyle kalır, volkanı patlatsan bile.'), list); upd(getState());
     }, update: upd });
   }
 
@@ -216,7 +216,7 @@ export function createPanels(ctx, modals, open) {
         nodes[d.id] = { n, d, l: n.querySelector('.nd-l'), c: n.querySelector('.nd-c b'), p: [...n.querySelectorAll('.pips i')], u: n.querySelector('.pips u') };
         t.append(n);
       });
-      b.append(h, el('p', 'note', 'Bu güçler kalıcıdır, volkan patlasa da seninle kalır.'), t);
+      b.append(h, el('p', 'note', 'Bu güçler hep senin, volkan patlasa da gitmez.'), t);
       upd(getState());
     }, update: upd });
     function upd(s) {
@@ -247,7 +247,7 @@ export function createPanels(ctx, modals, open) {
   function mutators(list, cb) {
     list = (list || []).map((m) => (typeof m === 'string' ? MUTATORS.find((x) => x.id === m) : m)).filter(Boolean);
     modals.open({ id: 'mut', title: 'Yeni volkan, yeni kural', cls: 'wide mutm', closable: false, build(b, m) {
-      b.append(el('p', 'lead', 'Bu tur boyunca geçerli olacak özelliği seç.'));
+      b.append(el('p', 'lead', 'Birini seç, bu volkan boyunca seninle.'));
       const g = el('div', 'muts');
       list.forEach((d, i) => {
         const c = el('button', 'mcard mc-' + d.id, `<span class="mc-ic">${icon(d.id)}</span><b>${esc(d.name)}</b><span class="mc-g">${icon('plus')}<span>${esc(d.good)}</span></span><span class="mc-b">${icon('minus')}<span>${esc(d.bad)}</span></span><span class="mc-go">Bunu seç</span>`);

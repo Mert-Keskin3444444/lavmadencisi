@@ -22,7 +22,7 @@ export function createCinema(ctx, layer, birdL, juice) {
   function evolve(o) {
     const { desc, bonus, next } = o || {}, form = Math.max(0, o?.form | 0), name = String(o?.name ?? '');
     const [a, b] = FORM_COLORS[form % 10] || FORM_COLORS[0], c = el('div', 'evo'); c.style.setProperty('--a', a); c.style.setProperty('--b', b); c.setAttribute('role', 'status');
-    const nx = next == null || next === '' ? '' : typeof next === 'number' ? t(`Sıradaki evrim: Katman ${next}`, `Next evolution: Layer ${next}`) : typeof next === 'object' ? t(`Sıradaki evrim: Katman ${next.at}`, `Next evolution: Layer ${next.at}`) : String(next);
+    const nx = next == null || next === '' ? '' : typeof next === 'number' ? t(`Sıradaki evrim ${next}. katmanda`, `Next evolution at Layer ${next}`) : typeof next === 'object' ? t(`Sıradaki evrim ${next.at}. katmanda`, `Next evolution at Layer ${next.at}`) : String(next);
     const long = [...name].length > 13;
     c.innerHTML = `<div class="ev-sh"></div><div class="ev-in"><div class="ev-k"><i></i><span>${t('EVRİM', 'EVOLUTION')} ${form + 1}<small>/10</small></span><i></i></div><div class="ev-n${long ? ' long' : ''}" aria-label="${esc(name)}">${[...up(name)].map((c) => (c === ' ' ? '<span>&nbsp;</span>' : `<span><i>${esc(c)}</i><b>${esc(c)}</b></span>`)).join('')}</div>${desc ? `<p class="ev-d">${esc(desc)}</p>` : ''}<div class="ev-r">${bonus ? `<b class="ev-b">${icon('gem')}${esc(bonus)} ${t('kazanç', 'income')}</b>` : ''}${nx ? `<span class="ev-x">${esc(nx)}</span>` : ''}</div></div>`;
     show(c, 2.7); const q = (s) => c.querySelector(s);
@@ -37,6 +37,7 @@ export function createCinema(ctx, layer, birdL, juice) {
     const title = o?.title || t('Lav Madencisi', 'Lava Miner'), sub = o?.sub || '';
     const c = el('div', 'arr'); c.setAttribute('role', 'status');
     c.innerHTML = `<div class="ar-sh"></div><div class="ar-in"><div class="ar-ray"></div><div class="ar-glow"></div><div class="ar-t">${letters(up(title))}</div><div class="ar-n">${twoSVG('n2b')}<div class="ar-hot"></div></div><div class="ar-s">${esc(sub)}</div></div>`;
+    c.querySelector('.ar-t').style.fontSize = `min(3.7em, ${Math.min(8.2, 136 / title.length).toFixed(1)}vw)`; // always on one line
     show(c, 3.1); const q = (s) => c.querySelector(s), cx = ctx.w / 2, cy = ctx.h / 2;
     play(q('.ar-sh'), [{ opacity: 0 }, { opacity: 1 }], 300); play(q('.ar-glow'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.25)', offset: 0.4 }, { opacity: 0.85, transform: 'scale(1)' }], 900, 330);
     play(q('.ar-ray'), [{ opacity: 0, transform: 'rotate(-30deg) scale(.4)' }, { opacity: 1, transform: 'rotate(0deg) scale(1)', offset: 0.35 }, { opacity: 0.8, transform: 'rotate(26deg) scale(1.08)' }], 2600, 380, 'ease-out');
@@ -49,7 +50,7 @@ export function createCinema(ctx, layer, birdL, juice) {
   }
 
   // ---------- the phoenix: a ring with brackets that follows it, one feather lights up with every hit
-  const bird = el('div', 'bird', `<div class="bd-s"><svg viewBox="-60 -60 120 120"><g fill="none"><circle r="47" stroke="#14060f" stroke-width="9" opacity=".8"/><g class="bd-c"><circle r="47" stroke="#ffd23f" stroke-width="4.500" stroke-dasharray="37 12.200"/></g></g></svg><svg class="bd-b" viewBox="-60 -60 120 120"><g fill="none" stroke-linejoin="round" stroke-linecap="round">${['#14060f:13', '#fff:6'].map((s) => { const [c, w] = s.split(':'); return `<path stroke="${c}" stroke-width="${w}" d="M-52 -30V-52H-30M52 -30V-52H30M-52 30V52H-30M52 30V52H30"/>`; }).join('')}</g></svg></div><div class="bd-p"></div><div class="bd-l">${t('DOKUN!', 'TAP IT!')}</div>`);
+  const bird = el('div', 'bird', `<div class="bd-s"><svg viewBox="-60 -60 120 120"><g fill="none"><circle r="47" stroke="#14060f" stroke-width="9" opacity=".8"/><g class="bd-c"><circle r="47" stroke="#ffd23f" stroke-width="4.500" stroke-dasharray="37 12.200"/></g></g></svg><svg class="bd-b" viewBox="-60 -60 120 120"><g fill="none" stroke-linejoin="round" stroke-linecap="round">${['#14060f:13', '#fff:6'].map((s) => { const [c, w] = s.split(':'); return `<path stroke="${c}" stroke-width="${w}" d="M-52 -30V-52H-30M52 -30V-52H30M-52 30V52H-30M52 30V52H30"/>`; }).join('')}</g></svg></div><div class="bd-p"></div><div class="bd-l">${t('YAKALA!', 'CATCH IT!')}</div>`);
   birdL.append(bird);
   const scale = bird.querySelector('.bd-s'), frame = bird.querySelector('.bd-b'), pips = bird.querySelector('.bd-p'), label = bird.querySelector('.bd-l');
   let bx = -1, by = -1, br = -1, hits = 0, need = 0, bon = false;

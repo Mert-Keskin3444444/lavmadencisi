@@ -8,17 +8,17 @@ const T = {
   hold: ['Don’t click, hold', 'Keep the mouse button down, the scoop digs until it is full.', 'Keep your finger down, the scoop digs until it is full.', 'pile', 'hand'],
   more: ['Wait a little longer', 'You let go before it was full. Hold until the ring reaches the green.', null, 'gate', 'ptr'],
   late: ['Let go a little sooner', 'Release as soon as the ring reaches the green. Too late and the load spills, then melts.', null, 'gate', 'ptr'],
-  edge: ['Dig where the pile is high', 'Low down the lava is close and the scoop overheats before it is full.', null, 'heat', 'ptr'],
-  release: ['Let go on green', 'Release when the ring reaches the green at the top: a perfect load pays extra.', null, 'gate', 'ptr'],
+  edge: ['Dig higher up', 'Near the bottom the lava is close and the scoop overheats before it is full.', null, 'heat', 'ptr'],
+  release: ['Let go on green', 'Let go when the ring reaches the green at the top. A perfect load pays more.', null, 'gate', 'ptr'],
   unload: ['Take it to the hopper', 'Move the scoop over the hopper on the right, it unloads by itself.', 'Now tap the hopper, the scoop goes and unloads.', 'hopper', 'ptr'],
-  heat: ['Mind the heat', 'If the lower arc fills, your load melts. Do not linger, the scoop cools in the air.', null, 'heat', 'ptr'],
+  heat: ['Mind the heat', 'If the bottom of the ring fills up red, your load melts. Don’t wait too long, the scoop cools in the air.', null, 'heat', 'ptr'],
   upgrade: ['Your first upgrade', 'You can afford it! Click the glowing card, hold to keep buying.', 'You can afford it! Tap the glowing card, hold to keep buying.', 'card', 'ptr'],
   anger: ['The volcano is getting angry', 'When this bar fills, lava bombs rain down. Stay away from the rings on the ground!', null, 'anger', 'ptr'],
   vein: ['Glowing vein', 'Dig under the light: that ore is worth five times more.', null, 'spot', 'ptr'],
   chest: ['Treasure chest', 'Dig it up. It holds money and a short power-up.', null, 'spot', 'ptr'],
   erupt: ['Avoid the rings!', 'Bombs land in the middle of a ring. In trouble? Press Q and Frost Wave freezes everything.', 'Bombs land in the middle of a ring. In trouble? Tap Frost Wave to freeze everything.', 'skill', 'ptr'],
   robot: ['Robot down', 'Click it to get it back on its feet.', 'Tap it to get it back on its feet.', 'spot', 'ptr'],
-  ult: ['Lava Tornado ready!', 'Click the glowing orb or press R. Steer the tornado and let it hurl the pile into the hopper.', 'Tap the glowing orb. Steer the tornado with your finger and let it hurl the pile into the hopper.', 'orb', 'ptr'],
+  ult: ['Lava Tornado ready!', 'Click the glowing orb or press R. Sweep the tornado over the pile and it throws the ore into the hopper.', 'Tap the glowing orb. Sweep the tornado over the pile with your finger and it throws the ore into the hopper.', 'orb', 'ptr'],
 };
 
 const FIXED = { card: 1, anger: 1, skill: 1, orb: 1 };
@@ -44,14 +44,14 @@ export function createTutorial(ctx, parent, hud) {
       if (id === 'move' && ctx.touch) id = 'dig'; // a finger moves and digs at once
       if (id === step) return;
       step = id; d = id ? T[id] : null; sx = -1;
-      cls(tip, 'on', !!d); cls(ctx.root, 'tut-on', !!d); const hi = d?.[3] === 'orb'; cls(tip, 'hi', hi); cls(ctx.root, 'tut-hi', hi); cls(ptr, 'on', !!(d && d[3]));
+      ctx.tip = !!d; cls(tip, 'on', !!d); cls(ctx.root, 'tut-on', !!d); const hi = d?.[3] === 'orb'; cls(tip, 'hi', hi); cls(ctx.root, 'tut-hi', hi); cls(ptr, 'on', !!(d && d[3]));
       if (!d) return;
       const body = ctx.touch && d[2] ? d[2] : d[1];
       tip.innerHTML = `<b>${d[0]}</b><span>${body}</span>`;
       const ic = d[4] === 'hand' && !ctx.touch ? 'mouse' : d[4];
       pin.innerHTML = ic ? icon(ic) : ''; ptr.className = `tut-p p-${d[3]} i-${ic}${d[3] ? ' on' : ''}`; ptr._c_on = !!d[3];
       if (!ctx.reduced) tip.animate?.([{ transform: 'translateY(24px) scale(.9)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.02)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' });
-      requestAnimationFrame(place);
+      requestAnimationFrame(place); setTimeout(place, 480); // a card that has just popped in has not reached its place yet
     },
     place,
     update(s) {

@@ -20,7 +20,8 @@ const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= 
 const roof = p => 1e4 * (1 + p / 60) ** 6;
 // below the Heart the numbers outgrow that limit. Copies of the first version (other sites host some) drop a record with a layer over 4
 // or earnings over the roof, so l and e are cut to what they accept, and d (layer) and g (log10 of the earnings) carry the real values.
-const OLD_LAYER = 4, deepOk = (d, p) => d <= OLD_LAYER + 1 + p / 60, goodLog = (g, d, p) => g <= 13 + 1.15 * d
+// They also drop a whole record whose five layers took under three minutes, so b stays at that and f carries the real seconds.
+const FAST = 180, OLD_LAYER = 4, deepOk = (d, p) => d <= OLD_LAYER + 1 + p / 60, goodLog = (g, d, p) => g <= 13 + 1.15 * d
   // since 1.2 the deep layers pay far more: about two more zeros per layer down to the 62nd, and never faster than anyone can dig
   || (g <= 23.5 + Math.min(6, 0.5 * Math.max(0, d - 9)) + 2.05 * Math.max(0, Math.min(d, 62) - 9) + 1.15 * Math.max(0, d - 62) && g <= 20 + 0.4 * p / 60);
 // the flag a player may pick; ISO 3166 codes, names come from the browser
@@ -34,9 +35,10 @@ export function readRecord(ev, now = Date.now() / 1000) {
   const r = { id: ev.pubkey, at: ev.created_at, ev, gone: c.x === 1 };
   if (r.gone) return r;
   const p = num(c.p, 0, 1e9), e = num(c.e, 0, 1e30), l = num(c.l, 0, 4), b = num(c.b ?? 0, 0, 1e7);
-  if (p === null || e === null || l === null || b === null || e > roof(p) || b > p + 5 || (b > 0 && b < 180)) return null;
+  if (p === null || e === null || l === null || b === null || e > roof(p) || b > p + 5 || (b > 0 && b < FAST)) return null;
   r.name = nameProblem(c.n) ? 'Hidden Miner' : cleanName(c.n);
   r.land = country(c.c); r.earned = e; r.layer = Math.floor(l); r.best = b; r.play = p; r.deep = r.layer;
+  const f = num(c.f, 30, FAST); if (b === FAST && f !== null) r.best = f;
   const d = num(c.d, 0, 1e4), g = num(c.g, 0, 299);
   if (d !== null && r.layer === OLD_LAYER && d >= OLD_LAYER && deepOk(d, p)) { r.deep = Math.floor(d); if (g !== null && 10 ** g > e && goodLog(g, r.deep, p)) r.earned = 10 ** g; }
   return r;
@@ -138,7 +140,8 @@ export function createRank({ getScore, relays = RELAYS, socket = u => new WebSoc
     const b = num(s.best, 1, 1e7); if (b) me.b = me.b ? Math.min(me.b, b) : b;
   }
   const content = () => {
-    const p = Math.floor(me.p), l = Math.floor(me.l), e = Math.floor(Math.min(me.e, 1e30, roof(p) * 0.999)), c = { n: me.name, e, l: Math.min(l, OLD_LAYER), p, b: Math.floor(me.b) };
+    const p = Math.floor(me.p), l = Math.floor(me.l), e = Math.floor(Math.min(me.e, 1e30, roof(p) * 0.999)), b = Math.floor(me.b), quick = b > 0 && b < FAST, c = { n: me.name, e, l: Math.min(l, OLD_LAYER), p, b: !quick ? b : p >= FAST ? FAST : 0 };
+    if (quick && c.b) c.f = b;
     if (me.c) c.c = me.c;
     if (l > OLD_LAYER) { c.d = l; if (me.e > e * 1.01) c.g = Math.round(Math.log10(me.e) * 1e4) / 1e4; }
     return JSON.stringify(c);

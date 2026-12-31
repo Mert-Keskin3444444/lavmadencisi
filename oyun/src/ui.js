@@ -32,8 +32,8 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
   const hostShow = (v) => { if (host && host.style.visibility !== v) host.style.visibility = v; };
   ctx.exit = () => (host && window.parent.document.documentElement.classList.contains('tam') ? () => { hostShow(''); host.click(); } : null);
   const lay = (c) => { const e = el('div', c); root.append(e); return e; };
-  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), birdL = lay('bird-l'), floatL = lay('float-l');
-  const juiceL = el('div', 'juice-l'), juice = ctx.juice = createJuice(ctx, juiceL);
+  const danger = lay('edge e-danger'), frost = lay('edge e-frost'), shade = lay('shade'), ringL = lay('ring-l'), birdL = lay('bird-l'), starL = lay('float-l'), floatL = lay('float-l'); // the stars lie under the words, or they hide them
+  const juiceL = el('div', 'juice-l'), juice = ctx.juice = createJuice(ctx, juiceL, starL);
   const open = { forms: () => openForms(ctx, modals), atlas: () => openAtlas(ctx, modals), road: () => panels.road(), rank: () => createRankPanel(ctx, modals), daily: () => panels.daily(), news: () => panels.news(), settings: () => panels.settings(), achievements: () => panels.achievements(), stats: () => panels.stats(), pause: () => panels.pause(), tree: () => panels.tree(), prestige: () => panels.prestige() };
   const ring = createRing(ctx, ringL);
   const pops = createFloats(ctx, floatL, juice), float = (x, y, text, kind) => { text = String(text); if (text[0] === '+') hud.gain(text); pops(x, y, text, kind); };
@@ -99,7 +99,9 @@ export function createUI({ root, actions = {}, getState, rank = null }) {
       if (ctx.bars !== !!s.bars) { ctx.bars = !!s.bars; sync(); if (ctx.bars) hud.stopHold(); }
       const cine = ctx.bars || s.phase === 'cinematic' || (s.phase === 'title' && !title.on && !titled);
       cls(root, 'cine', cine); hostShow(s.phase === 'title' ? '' : 'hidden');
-      ring.update(s, dt); hud.update(s, dt); tut.update(s); if (ctx.big || !view.shown()) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s); cinema.update(s, dt);
+      ring.update(s, dt); hud.update(s, dt); tut.update(s); cls(root, 'ulting', !!s.ult?.on);
+      // a message that something else covers waits until it can be read
+      if (!(!ctx.big && view.shown()) && !(banner.shown() && (root._c_bossing || !ctx.big && (!ctx.tall || root['_c_tut-on'])))) toasts.update(dt); banner.update(dt); view.update(s, dt); modals.update(s); cinema.update(s, dt);
       const top = (s.boss ? 1 : 0) + (s.erupting ? 2 : 0) + (s.boost ? 4 : 0) + (s.event?.text ? 8 : 0) + (s.cleared ? 16 : 0) + (cine ? 32 : 0) + (root._c_bossing ? 64 : 0); if (top !== under) { under = top; requestAnimationFrame(place); }
       const lv = s.erupting ? 3 : s.anger > 0.9 ? 2 : s.anger > 0.75 ? 1 : 0;
       if (danger._l !== lv) { danger._l = lv; danger.dataset.l = lv; }

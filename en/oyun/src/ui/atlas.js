@@ -45,7 +45,7 @@ export function openAtlas(ctx, modals) {
   modals.open({ id: 'atlas', title: t('Katmanlar ve müze', 'Layers and museum'), ic: 'trophy', cls: 'wide atl', build(b) {
     const gain = Math.round((relicMult(have) - 1) * 100);
     b.append(el('div', 'ach-sum', `<span>${have.size} / ${COUNT} ${t('hazine', 'relics')}</span><div class="track"><div class="fillb" style="transform:translate3d(${have.size - 100}%,0,0)"></div></div><span>${t('Kazanç', 'Income')} +${EN ? gain + '%' : '%' + gain}</span>`));
-    b.append(el('p', 'note', t('Her katmanın bir görevi ve bir hazinesi var. Görevi elinle yap, hazine kalıcı olarak +%2 kazandırsın. Bir bölgenin on hazinesi tamam olunca +%15 daha. Volkanı patlatsan da müzen kalır.', 'Every layer has a task and a relic. Do the task by hand and the relic pays +2% for good. All ten relics of a region add 15% more. The museum stays when you erupt the volcano.')));
+    b.append(el('p', 'note', t('Her katmanda bir görev, bir de hazine var. Görevi otopilotsuz bitir, hazineyi al, kazancın hep %2 fazla olsun. Bir bölgenin on hazinesini toplarsan %15 daha. Volkanı patlatsan da müzen durur.', 'Every layer has a task and a relic. Finish the task without the autopilot, take the relic and earn 2% more from then on. All ten relics of a region add another 15%. You keep the museum when you erupt the volcano.')));
     let here = null;
     REGIONS.forEach((name, k) => {
       let n = 0; for (let i = k * 10; i < k * 10 + 10; i++) if (have.has(i)) n++;
@@ -57,7 +57,7 @@ export function openAtlas(ctx, modals) {
       }
       sec.append(ul); b.append(sec);
     });
-    b.append(el('p', 'note', t('100. katmanın altında maden bitmez: her katman üç olayı yeniden karıştırır, her onuncu katmanda bir bekçi bekler.', 'The mine does not end below layer 100: every layer mixes three rules anew and a guardian waits on every tenth.')));
+    b.append(el('p', 'note', t('100. katmandan sonra da maden devam eder: her katmanda üç olay birden, her onuncu katmanda bir bekçi.', 'The mine goes on below layer 100: three rules at once on every layer, and a guardian on every tenth.')));
     if (here) requestAnimationFrame(() => { b.scrollTop = Math.max(0, here.offsetTop - b.clientHeight / 2); });
   } });
 }
