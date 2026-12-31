@@ -127,13 +127,13 @@ export function createRig(camera, post, lava) {
             if (e >= 1) cine = null;
           }
         } else { // the mountain goes off: it takes the camera with it, up the throat and out into the light
-          C.set(1, .96, .86, 0);
+          if (calm) C.set(.028, .007, .004, 0); else C.set(1, .96, .86, 0); // reduced motion: a dim ember fade, no white-out
           if (u < 3) {
             const a = io(0, 1.05, u), up = clamp((u - 1.02) / 1.98), rise = up * up * (1.9 - .9 * up); trauma = Math.max(trauma, (a * .5 + ss(1, 1.1, u) * .45 * (1 - up * .5)) * c); api.angerBoost = a; api.lavaBoost = a * .85;
             P.lerp(v.set(1.5, 6.2, 18.5), a * .72 * c); L.lerp(v.set(F.cx, 2.4, F.cz - 1), a * c); f -= a * 6 * c;
             if (up > 0) { const k = io(0, .34, up) * c; P.lerp(v.set(lerp(1.5, PIT.x + 2.5, up), 6.2 + rise * 118 * c, lerp(18.5, PIT.z + 7.5, ss(0, .3, up))), k); L.lerp(v.set(PIT.x - 1, lerp(2.4, 6.2 + rise * 118 * c - 40, ss(.05, .4, up)), PIT.z - 1), k); f += (24 * ss(0, .3, up) + 14 * up) * c; oR = (-.12 * ss(0, .12, up) + 1.1 * ss(.1, 1, up)) * c; z = ss(.05, .5, up) * .85 * c; pit.visible = !calm; }
             lava.col.visible = u > 1; const g = ss(1, 1.5, u); lava.col.scale.set(1.2 + g * 2.8 + up * 1.6, .1 + g * 24 + rise * 78, 1.2 + g * 2.8 + up * 1.6); hand = a * .8; rum += a * 4;
-            fl = Math.pow(ss(2.2, 2.97, u), 1.5); if (u > 1.02 && u < 1.2) fl = .6 * (1 - (u - 1.02) / .18);
+            fl = Math.pow(ss(2.2, 2.97, u), 1.5); if (!calm && u > 1.02 && u < 1.2) fl = .6 * (1 - (u - 1.02) / .18);
           } else { if (!cine.f) { cine.f = true; const cb = cine.cb; cine.cb = null; cb && cb(); } const e = clamp((u - 3) / 1.3), g = 1 - io(0, 1, e) * 1; fl = 1 - ss(0, .7, e); P.y += g * 26 * c; P.z -= g * 10 * c; L.y += g * 5 * c; f += 10 * g * c; z = g * .4 * c; oR = -.16 * g * c; hand = g; if (e >= 1) cine = null; }
         }
         C.w = clamp(fl);
