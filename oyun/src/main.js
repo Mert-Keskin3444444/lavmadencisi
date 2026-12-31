@@ -5,12 +5,13 @@ import { createField } from './field.js';
 import { createAudio } from './audio.js';
 import { createUI } from './ui.js';
 import { createGame } from './game.js';
-import { readSave } from './save.js';
+import { readSave, writeSave } from './save.js';
 import { POS } from './config.js';
 import { createRank } from './rank.js';
 import { startLive } from './live.js';
 import { createAdapter } from './quality.js';
-import { newsSeen, newsUnseen } from './news.js';
+import { NEWS, newsLang, newsSeen, newsUnseen } from './news.js';
+import { resumed, startUpdates } from './update.js';
 
 window.__lmStarted = true; // index.html watches for this: without it the files never arrived
 const $ = id => document.getElementById(id);
@@ -79,6 +80,7 @@ async function main() {
   let playing = false;
   if (hot?.ready) { hot.snapshot?.(() => ({ save: game.getSnapshot() })); await new Promise(r => { const g = setTimeout(r, 400); hot.ready(d => { clearTimeout(g); start(d?.save ? d : saved); r(); }); }); }
   else start(hot?.data?.save ? hot.data : saved);
+  const back = !playing && resumed(); // reopened by a live update, in the middle of a game
   resize();
   await stage(0.75);
   await world.warmup(k => { $('bootBar').style.transform = `scaleX(${0.75 + 0.22 * k})`; });
@@ -148,6 +150,24 @@ async function main() {
   portal?.bind({ pause() { inAd = true; drop(); audio.suspend(); clearTimeout(adGuard); adGuard = setTimeout(adEnd, 120000); }, resume: adEnd });
   const adBreak = () => { const p = state.runs + '/' + state.layer; if (!portal || state.phase !== 'play' || p === place) return; place = p; portal.adBreak(); };
 
+  // A new version was published and is already downloaded: reopen the game when nothing would be lost by it.
+  let leaving = false;
+  startUpdates({
+    ready(waited) {
+      if (document.hidden || inAd || fault || state.phase === 'cinematic' || ui.isBlocking()) return false;
+      if (state.phase === 'title' || waited > 180000) return true;
+      return !state.erupting && !state.boss && !state.boost && !(state.frost > 0) && (!game.pointer.down || waited > 8000);
+    },
+    save() { return state.phase === 'title' || writeSave(game.getSnapshot()); },
+    playing: () => state.phase !== 'title',
+    calm: () => !!state.settings.reducedMotion,
+    leaving() { // the volcano blows, then the lava rises over the screen
+      leaving = true; drop(); if (state.settings.reducedMotion) return;
+      audio.sfx('prestige', { v: 0.9 }); audio.sfx('dynamite', { v: 0.8, pitch: 0.8 });
+      const F = POS.field; fx.explode(F.cx, 2.5, F.cz, 4); fx.explode(F.cx + 3.5, 2, F.cz + 2, 3); fx.explode(F.cx - 3.5, 2, F.cz + 2, 3); if (state.settings.shake) world.shake(1);
+    },
+  });
+
   startLive(() => state.phase !== 'title', () => state.bestLayer + 1);
   let last = performance.now(), t = 0, invited = false, mark = '';
   setInterval(() => {
@@ -159,9 +179,10 @@ async function main() {
   const step = (dt, draw = true) => {
     t += dt; aim();
     adBreak();
-    const blocked = ui.isBlocking() || state.paused || inAd;
+    const blocked = ui.isBlocking() || state.paused || inAd || leaving;
     if (blocked) game.hold(); else game.update(dt);
-    if (!blocked) { field.update(dt); fx.update(dt, t); }
+    if (!blocked) field.update(dt);
+    if (!blocked || leaving) fx.update(dt, t);
     world.update(blocked ? dt * 0.35 : dt, t);
     const s = game.debug.scoop, r = project(s.x, s.y, s.z, state.scoopScreen); r.visible = state.phase === 'play';
     const cx = r.x, cy = r.y; project(s.x + 1.76, s.y, s.z); r.r = Math.hypot(out.x - cx, out.y - cy);
@@ -178,11 +199,25 @@ async function main() {
   };
   if (/[?&]test\b/.test(location.search)) window.__lm = { rank, game, world, field, fx, ui, audio, step, setTier, renderer, camera, manual: false, get adapter() { return adapter; }, get tier() { return [tier, scale]; }, pick(x, y) { const a = mx, b = my, l = lift, py = planeY, P = { ...game.pointer }; mx = x; my = y; lift = 0; planeY = null; const R = restX; restX = -99; aim(); restX = R; const r = { x: game.pointer.x, z: game.pointer.z }; mx = a; my = b; lift = l; planeY = py; Object.assign(game.pointer, P); return r; }, liftAt(x, y) { const a = mx, b = my; mx = x; my = y; const l = fingerLift(); mx = a; my = b; return l; } };
   const old = !!saved && (saved.runs > 0 || saved.runTime > 5);
-  if (playing) game.start(); else ui.start(() => { audio.unlock(); game.start(); if (old && newsUnseen()) ui.toast('Oyun güncellendi: 100 farklı katman, bekçiler ve müze geldi', 'win'); newsSeen(); });
+  const tellNews = () => { if (old && newsUnseen()) ui.toast(`Oyun güncellendi: ${NEWS[0][newsLang()][0]}`, 'win'); newsSeen(); };
+  // back from a live update: the lava drains away and the mine celebrates
+  const arrive = () => {
+    const fresh = newsUnseen(); newsSeen();
+    ui.banner('OYUN GÜNCELLENDİ!', 'Kaldığın yerden devam', 'win', 3.4);
+    if (fresh) NEWS[0][newsLang()].slice(0, 3).forEach((s, i) => setTimeout(() => ui.toast(s, 'win'), 3500 + i * 500));
+    if (state.settings.reducedMotion) return;
+    setTimeout(() => {
+      const F = POS.field; audio.sfx('survive'); fx.confetti(); fx.explode(F.cx, 3, F.cz, 3.4); fx.coinBurst({ x: F.cx, y: 3, z: F.cz }, 24); fx.coinBurst({ x: POS.hopper.x, y: POS.hopper.y + 1, z: POS.hopper.z }, 16);
+      world.miner.cheer(); if (state.settings.shake) world.shake(0.7);
+    }, 350);
+  };
+  if (playing) game.start();
+  else if (back) { game.start(); arrive(); }
+  else ui.start(() => { audio.unlock(); game.start(); tellNews(); });
   if (!/[?&]manual\b/.test(location.search)) requestAnimationFrame(loop);
   // the shaders of the lowest tier are compiled in the background, so a later drop never hitches
   if (auto && tier !== 'low') setTimeout(() => world.prepare('low'), 2500);
-  boot.classList.add('off'); setTimeout(() => boot.remove(), 700);
+  boot.classList.add('off'); setTimeout(() => boot.remove(), 1000);
 }
 
 main().catch(e => {
