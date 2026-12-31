@@ -69,7 +69,8 @@ export function createPower(g) {
   const best = () => g.bestLayer(), earned = () => Math.max(formAt(best()), early ? 1 : 0);
   function sooner() {
     if (early || plain || best() > 0 || state.layer > 0 || state.progress < 0.5) return;
-    cue(0.5, function go() { if (early || best() > 0) return; if (state.phase !== 'play' || state.erupting || state.danger || u.on || state.load > 0 || g.pointer.down) return cue(0.5, go); early = true; evolve(); });
+    // asked often: on a phone the finger stays down between two loads, and the scoop is only empty and up for a moment
+    cue(0.4, function go() { if (early || best() > 0) return; if (state.phase !== 'play' || state.erupting || state.danger || u.on || state.load > 0 || state.lowered) return cue(0.1, go); early = true; evolve(); });
     waiting = true;
   }
   let waiting = false;
