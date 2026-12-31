@@ -7,6 +7,7 @@ import { Streams } from './fx/streams.js';
 import { Rings, Warnings, RING } from './fx/decals.js';
 import { Bombs } from './fx/bombs.js';
 import { Geysers, Dynamite, Loops, veinBeam, magnetField } from './fx/skills.js';
+import { Tornado } from './fx/tornado.js';
 
 const EPOCH = 1024, R = Math.random, TAU = Math.PI * 2;
 const COIN = ['#ffc62e', '#ffd95a', '#ffb01f'], PARTY = ['#ff3f6e', '#ffd23a', '#3fd8ff', '#8f5bff', '#4be88a', '#ff8a2e'];
@@ -23,10 +24,10 @@ export function createFX({ scene, camera, quality = 'high' }) {
     glow.add(x + rnd(-0.3, 0.3), y + rnd(0, 0.4), z + rnd(-0.3, 0.3), now, 0, 0.6, 0, 0.28, r * 1.3 + 0.35, g * 1.3 + 0.35, b * 1.3 + 0.35, 0.95, rnd(0.45, 0.75), 0.2, 0, 1, R(), 0, 0, GLOW.STAR, true);
     if (R() < 0.6) glow.add(x, y, z, now, rnd(-3, 3), rnd(2, 5), rnd(-3, 3), 0.35, r * 1.5 + 0.2, g * 1.5 + 0.2, b * 1.5 + 0.2, 1, 0.1, 0.04, 12, 1, R(), 0, 0, GLOW.STREAK, true);
   });
-  const beam = veinBeam(u), chestBeam = veinBeam(u, '.85', '2.4'), mag = magnetField(u);
+  const beam = veinBeam(u), chestBeam = veinBeam(u, '.85', '2.4'), mag = magnetField(u), tor = new Tornado(u, ctx);
   const pools = [glow, puff, gem, blob, coin, conf, spike, rings, bombs.pool, geysers.pool];
   for (const p of pools) { root.add(p.mesh); for (const f of p.followers) root.add(f); }
-  root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, dyn.mesh, loops.mesh, beam, chestBeam, mag);
+  root.add(streams.gems.mesh, streams.trail, warns.mesh, warns.ghost, dyn.mesh, loops.mesh, beam, chestBeam, mag, ...tor.meshes);
   const vU = beam.userData.uni, mU = mag.userData.uni, lU = loops.uni;
   lU.uVPos = vU.uPos; lU.uVCol = vU.uCol; lU.uMPos = mU.uPos; lU.uMTop = mU.uTop;
 
@@ -99,6 +100,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
           }
         }
       }
+      tor.update(now, dt, camera, ground, k);
       for (const p of pools) p.commit(now);
       streams.gems.commit(now);
       warns.update(now, heightFn);
@@ -107,7 +109,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
       const t = TIERS[q] || TIERS.high; k = t.k;
       glow.limit = t.glow; puff.limit = t.puff; gem.limit = t.gem; blob.limit = t.blob; coin.limit = t.coin; conf.limit = t.confetti; spike.limit = t.spike;
       streams.gems.limit = t.stream; streams.cap = t.perStream; loops.setCount(t.ambient);
-      warm = 3; warns.warm = 3; dyn.warm = 3; streams.gems.warm = 3; for (const p of pools) p.warm = 3;
+      tor.setQuality(t === TIERS[q] ? q : 'high'); warm = 3; warns.warm = 3; dyn.warm = 3; streams.gems.warm = 3; for (const p of pools) p.warm = 3;
     },
     setHeightFn(fn) { if (typeof fn === 'function') heightFn = fn; },
     setLavaLevel(y) { lavaY = warns.floor = Math.max(0, y || 0); },
@@ -229,6 +231,9 @@ export function createFX({ scene, camera, quality = 'high' }) {
       },
     },
 
+    // { on, x, y, z, top, k, color }: y = ground under it, top = its upper end, k = 0..1 strength (0 = nothing is drawn)
+    tornado: { set(o) { tor.set(o); } },
+
     chest: { set(o) { chest.on = o.on; if (o.on) { chest.x = o.x; chest.y = o.y; chest.z = o.z; } } },
 
     frostWave(x, z) {
@@ -280,7 +285,7 @@ export function createFX({ scene, camera, quality = 'high' }) {
 
     dripSet(o) { drip.x = o.x; drip.y = o.y; drip.z = o.z; drip.rate = o.rate || 0; },
 
-    clear() { warns.clearAll(); bombs.clearAll(); vein.on = false; magnet.on = false; drip.rate = 0; dyn.on = false; },
+    clear() { warns.clearAll(); bombs.clearAll(); vein.on = false; magnet.on = false; drip.rate = 0; dyn.on = false; tor.k = 0; tor.live = false; },
     stats() { let d = 0; root.traverse(o => { if (o.isMesh && o.visible) d++; }); return { draws: d, now, pending: streams.pending() }; },
   };
 
