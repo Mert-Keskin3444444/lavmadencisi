@@ -2,7 +2,7 @@
 // The nodes are buttons, everything behind them is one canvas. Only the rings in view exist, so ring 400 costs as much as ring 1.
 // Texts stay in both languages side by side, so this file is copied to en/ as it is.
 import { EN } from '../atlas.js';
-import { ringIds, nodeOf, ringName, ringNeed } from '../magma.js';
+import { ringIds, nodeOf, ringName, ringNeed, SIDE } from '../magma.js';
 import { el, txt, cls, esc } from './dom.js';
 import { icon } from './icons.js';
 import { fmt, essence } from './format.js';
@@ -94,7 +94,7 @@ export function openTree(ctx, modals, erupt) {
 
   // ---------- the card of the chosen node ----------
   function pick(id, quiet) {
-    const d = nodeOf(id); if (!d) return; const was = sel; sel = id; if (was) cls(nodeEl(was)?.n || card, 'sel', false);
+    const d = nodeOf(id); if (!d || !card) return; const was = sel; sel = id; if (was) cls(nodeEl(was)?.n || card, 'sel', false);
     card.style.setProperty('--h', hueOf(d.ring).toFixed(1));
     card.innerHTML = `<span class="mc-i">${icon(d.ic)}</span><div class="mc-t"><small>${esc(ringName(d.ring))}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p></div><div class="mc-v"><span class="mc-n"></span><div class="track"><div class="fillb"></div></div><small class="mc-s"></small></div><div class="mc-f"><button class="btn go mc-1">${icon('essence')}<b></b></button><button class="btn ghost mc-m">${t('En çok al', 'Buy max')}</button></div>`;
     const one = card.querySelector('.mc-1'), max = card.querySelector('.mc-m'), stop = () => { clearTimeout(hold); hold = 0; };
@@ -140,10 +140,10 @@ export function openTree(ctx, modals, erupt) {
       }
     }
     if (!sel) return; const a = s.tree?.[sel], q = c => card.querySelector(c); if (!a) return;
-    const lv = a.level, max = lv >= (a.max ?? Infinity), from = a.from || 0;
+    const lv = a.level, max = lv >= (a.max ?? Infinity), from = a.from || 0, side = SIDE[nodeOf(sel).kind];
     const line = a.value != null && a.value !== '' ? `<b>${esc(a.value)}</b>${max || !a.next || a.next === a.value ? '' : `<i>→</i><b class="up">${esc(a.next)}</b>`}${a.unit ? `<small>${esc(a.unit)}</small>` : ''}` : `<b>${t('Seviye', 'Level')} ${fmt(lv)}</b>`, vn = q('.mc-n'); if (vn._h !== line) { vn._h = line; vn.innerHTML = line; }
     const k = max ? 1 : a.goal ? clamp((lv - from) / Math.max(1, a.goal - from), 0, 1) : 0; q('.fillb').style.transform = `translate3d(${(k - 1) * 100}%,0,0)`; cls(q('.mc-v .track'), 'none', !a.goal && !max);
-    txt(q('.mc-s'), max ? t('Son seviyede', 'At its last level') : a.goal ? t(`Sv. ${level(lv)} · ${level(a.goal)}. seviyede gücü katlanır`, `Lv. ${level(lv)} · its power doubles at ${level(a.goal)}`) : t(`Sv. ${level(lv)}`, `Lv. ${level(lv)}`));
+    txt(q('.mc-s'), max ? t('Son seviyede', 'At its last level') : a.goal ? t(`Sv. ${level(lv)} · ${level(a.goal)}. seviyede ${side ? 'bütün kazancın' : 'gücü'} katlanır`, `Lv. ${level(lv)} · ${side ? 'all income' : 'its power'} doubles at ${level(a.goal)}`) : t(`Sv. ${level(lv)}`, `Lv. ${level(lv)}`));
     txt(q('.mc-1 b'), max ? t('Tamam', 'Done') : essence(a.cost)); cls(q('.mc-1'), 'off', !a.can); cls(q('.mc-m'), 'off', !a.can);
   }
 

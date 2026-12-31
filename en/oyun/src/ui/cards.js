@@ -14,6 +14,7 @@ const SAYS = { 1: t('Birer birer al', 'Buy one at a time'), 10: t('Onar onar al'
 export const STARS = ['#e79a5c', '#cfdcf2', '#ffd23f', '#4fe596', '#63d3ff', '#b88cff', '#ff5f86', '#ff8a2a']; // bronze, silver, gold, emerald, ice, violet, ruby, sun; then around again with a second rim
 // a small card has room for one word
 const SHORT = { armor: t('Zırh', 'Armor'), belt: t('Motor', 'Motor'), storm: t('Hortum', 'Tornado'), vein: t('Damar', 'Veins'), focus: t('Kusursuz', 'Perfect'), luck: t('Sandık', 'Chests') };
+export const SIDE = new Set(['storm', 'vein', 'focus', 'luck']); // a star of these doubles all income (game.js lateStars)
 // every digit up to a million, short after that
 export const level = (n) => (n < 1000 ? String(n) : n < 1e6 ? String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, EN ? ',' : '.') : fmt(n));
 
@@ -107,7 +108,7 @@ export function createCards(ctx, juice, { shake, pop }) {
       const need = id === 'armor' && s.armorNeed && st.level < s.armorNeed;
       cls(c.b, 'needed', need); cls(c.b, 'urgent', need && s.progress >= 1); if (need) txt(c.need, t(`Sv. ${level(s.armorNeed)} gerek`, `Need Lv. ${level(s.armorNeed)}`));
       attr(c.b, 'aria-label', `${c.u.name}, ${t('seviye', 'level')} ${st.level}, ${star ? `${star} ${t('yıldız', star > 1 ? 'stars' : 'star')}, ` : ''}${t('fiyatı', 'cost')} ${cost}`);
-      attr(c.b, 'title', `${st.note ? st.note + '. ' : ''}${t(`${level(st.goal)}. seviyede bir yıldız daha: gücü ikiye katlanır`, `One more star at level ${level(st.goal)}: it doubles the power`)}`);
+      attr(c.b, 'title', `${st.note ? st.note + '. ' : ''}${t(`Sıradaki yıldız ${level(st.goal)}. seviyede`, `Next star at level ${level(st.goal)}`)}${SIDE.has(id) ? '' : t(', gücü ikiye katlanır', ', it doubles the power')}`);
       attr(c.b, 'aria-disabled', can ? null : 'true');
     }
     if (up.length && up.length <= 6 && s.phase !== 'title') for (let i = 0; i < up.length; i += 2) party(up[i], up[i + 1]); // more at once is another save, not a purchase

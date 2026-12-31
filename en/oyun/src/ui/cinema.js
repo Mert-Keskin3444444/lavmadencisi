@@ -3,6 +3,7 @@
 import { EN } from '../atlas.js';
 import { el, txt, cls, esc } from './dom.js';
 import { icon } from './icons.js';
+import { SIDE } from './cards.js';
 import { twoSVG } from './logo.js';
 import { formColors } from './portraits.js';
 
@@ -54,7 +55,7 @@ export function createCinema(ctx, layer, birdL, juice) {
   let stampT = 0;
   function star(o) {
     const { id, name, star: n } = o, q = (s) => stamp.querySelector(s); stampT = 2.1; stamp.style.setProperty('--h', (hash(id) * 47 + n * 31) % 360);
-    q('.sp-i').innerHTML = icon(id); q('.sp-t b').textContent = name; q('.sp-t small').textContent = t(`${n}. yıldız: gücü katlandı`, `Star ${n}: its power doubled`); cls(stamp, 'on', true);
+    q('.sp-i').innerHTML = icon(id === 'storm' ? 'tornado' : id); q('.sp-t b').textContent = name; q('.sp-t small').textContent = SIDE.has(id) ? t(`${n}. yıldız: bütün kazancın katlandı`, `Star ${n}: all your income doubled`) : t(`${n}. yıldız: gücü katlandı`, `Star ${n}: its power doubled`); cls(stamp, 'on', true);
     play(q('.sp-i'), [{ transform: 'scale(4) rotate(-25deg)', opacity: 0 }, { transform: 'scale(.86) rotate(4deg)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.78 }, { transform: 'none', opacity: 1 }], 420, 0, SLAM);
     play(q('.sp-r'), [{ transform: 'scale(.2) rotate(0deg)', opacity: 0 }, { transform: 'scale(1.1) rotate(50deg)', opacity: 1, offset: 0.25 }, { transform: 'scale(1) rotate(150deg)', opacity: 0.9 }], 2100, 160, 'ease-out');
     play(q('.sp-x'), [{ transform: 'translateX(-60%) scale(.2)', opacity: 0 }, { transform: 'translateX(4%) scale(1.35)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 340, 300, SLAM); play(q('.sp-t'), [{ transform: 'translateY(60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260, 420);
