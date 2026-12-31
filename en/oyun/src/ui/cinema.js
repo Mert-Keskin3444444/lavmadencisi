@@ -49,6 +49,19 @@ export function createCinema(ctx, layer, birdL, juice) {
     leave(c, 3.05, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.7)' }]);
   }
 
+  // ---------- a card doubles its power: a stamp with its picture lands beside the scoop, the stars it has count up under it. It never stops the game.
+  const stamp = el('div', 'stamp', '<div class="sp-r"></div><div class="sp-i"></div><div class="sp-x">x2</div><div class="sp-t"><b></b><small></small></div>'); layer.append(stamp);
+  let stampT = 0;
+  function star(o) {
+    const { id, name, star: n } = o, q = (s) => stamp.querySelector(s); stampT = 2.1; stamp.style.setProperty('--h', (hash(id) * 47 + n * 31) % 360);
+    q('.sp-i').innerHTML = icon(id); q('.sp-t b').textContent = name; q('.sp-t small').textContent = t(`${n}. yıldız: gücü katlandı`, `Star ${n}: its power doubled`); cls(stamp, 'on', true);
+    play(q('.sp-i'), [{ transform: 'scale(4) rotate(-25deg)', opacity: 0 }, { transform: 'scale(.86) rotate(4deg)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.78 }, { transform: 'none', opacity: 1 }], 420, 0, SLAM);
+    play(q('.sp-r'), [{ transform: 'scale(.2) rotate(0deg)', opacity: 0 }, { transform: 'scale(1.1) rotate(50deg)', opacity: 1, offset: 0.25 }, { transform: 'scale(1) rotate(150deg)', opacity: 0.9 }], 2100, 160, 'ease-out');
+    play(q('.sp-x'), [{ transform: 'translateX(-60%) scale(.2)', opacity: 0 }, { transform: 'translateX(4%) scale(1.35)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 340, 300, SLAM); play(q('.sp-t'), [{ transform: 'translateY(60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260, 420);
+    if (!ctx.reduced) setTimeout(() => { if (stampT <= 0) return; const r = ctx.boxOf(q('.sp-i')); juice.ring(r.x, r.y, r.w * 1.9, '#ffe27a', 340); juice.burst(r.x, r.y, 22, 2.4, 'party'); }, 230);
+  }
+  const hash = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 97; };
+
   // ---------- the phoenix: a ring with brackets that follows it, one feather lights up with every hit
   const bird = el('div', 'bird', `<div class="bd-s"><svg viewBox="-60 -60 120 120"><g fill="none"><circle r="47" stroke="#14060f" stroke-width="9" opacity=".8"/><g class="bd-c"><circle r="47" stroke="#ffd23f" stroke-width="4.500" stroke-dasharray="37 12.200"/></g></g></svg><svg class="bd-b" viewBox="-60 -60 120 120"><g fill="none" stroke-linejoin="round" stroke-linecap="round">${['#14060f:13', '#fff:6'].map((s) => { const [c, w] = s.split(':'); return `<path stroke="${c}" stroke-width="${w}" d="M-52 -30V-52H-30M52 -30V-52H30M-52 30V52H-30M52 30V52H30"/>`; }).join('')}</g></svg></div><div class="bd-p"></div><div class="bd-l">${t('YAKALA!', 'CATCH IT!')}</div>`);
   birdL.append(bird);
@@ -68,8 +81,9 @@ export function createCinema(ctx, layer, birdL, juice) {
   }
   let bon2 = false;
   return {
-    evolve, arrive, clear: drop, get on() { return !!card; },
+    evolve, arrive, star, clear: drop, get on() { return !!card; },
     update(s, dt) {
+      if (stampT > 0 && ((stampT -= dt) <= 0 || s.bars)) { stampT = 0; cls(stamp, 'on', false); }
       const b = !!s.bars; if (b !== bon2) { bon2 = b; cls(bars, 'on', b); cls(ctx.root, 'bars-on', b); }
       target(s); if (timer > 0 && (timer -= dt) <= 0) drop();
     },

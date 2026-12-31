@@ -4,12 +4,16 @@
 // keeps its old steps, then creeps towards a limit, and from there each level raises income instead.
 import { EN } from './atlas.js';
 import { TREE, STAR, starOf } from './config.js';
+import { treeName } from './adlar.js';
 
 const t = (tr, en) => (EN ? en : tr), lg = Math.log10, L2 = lg(2);
 export const RING_SIZE = 6;
 const KINDS = ['might', 'scoop', 'robots', 'tornado', 'eye', 'phoenix', 'luck', 'focus', 'dream'];
-const NAMES = { might: t('Kor Yürek', 'Ember Heart'), scoop: t('Dev Avuç', 'Giant Palm'), robots: t('Çelik Sürü', 'Steel Swarm'), tornado: t('Alev Girdabı', 'Flame Vortex'), eye: t('Damar Avcısı', 'Vein Hunter'), phoenix: t('Anka Tüyü', 'Phoenix Feather'), luck: t('Hazine Kokusu', 'Treasure Scent'), focus: t('Usta Eli', 'Master Hand'), dream: t('Derin Uyku', 'Deep Sleep') };
+const WORD = { might: 'income', scoop: 'hand', robots: 'robots', tornado: 'tornado', eye: 'veins', phoenix: 'phoenix', luck: 'chest', focus: 'combo', dream: 'offline' }; // the kinds as adlar.js calls them
 const DESC = { might: t('Bütün kazancın artar', 'All your income grows'), scoop: t('Elle taşıdığın yük daha çok para eder', 'Loads by hand pay more'), robots: t('Robotlar daha çok taşır', 'Robots carry more'), tornado: t('Lav Hortumu daha çok kazandırır', 'The Lava Tornado earns more'), eye: t('Parlayan damarlar daha değerli', 'Glowing veins are worth more'), phoenix: t('Anka daha büyük hazine bırakır', 'The phoenix drops more treasure'), luck: t('Sandıklardan daha çok para çıkar', 'Chests hold more money'), focus: t('Kusursuz yükün ödülü büyür', 'Perfect loads pay a bigger bonus'), dream: t('Sen yokken kazancın artar', 'You earn more while away') };
+// Kinds that raise one side income only. Their milestones double all income instead, and what they add to their own kind grows slowly: a tornado or a chest never outruns digging by more than a few digits.
+const SIDE = { tornado: 1, eye: 1, phoenix: 1, luck: 1, focus: 1, dream: 1 }, SLOW = 0.2;
+for (const k in SIDE) DESC[k] += t('. Her 25 seviyede bütün kazancın 2 katına çıkar', '. Every 25 levels double all your income');
 // ring 0: the old steps up to `top`, then towards `lim`; add: income (or the kind's own pay) per level past it
 const OLD = {
   might: { kind: 'might', add: 0.4 }, eye: { kind: 'eye', add: 0.5 }, dream: { kind: 'dream', add: 0.25 },
@@ -33,17 +37,15 @@ export function nodeOf(id) {
   const have = made.get(id); if (have) return have;
   const m = /^r([1-9]\d{0,2})\.([0-5])$/.exec(id); if (!m || +m[1] > 700) return null; // ring 700 would cost more essence than any log10 can count
   const ring = +m[1], slot = +m[2], kind = kindOf(ring, slot);
-  const n = { id, ring, slot, kind, ic: kind, name: `${NAMES[kind]} ${ring + 1}`, desc: DESC[kind], add: 0.15, lg: { c: base(ring) + 0.12 * slot, g: 0.7 + 0.45 * ring, l: 0, f: Infinity } };
+  const n = { id, ring, slot, kind, ic: kind, name: treeName(WORD[kind], ring - 1), desc: DESC[kind], add: 0.15, lg: { c: base(ring) + 0.12 * slot, g: 0.7 + 0.45 * ring, l: 0, f: Infinity } };
   made.set(id, n); return n;
 }
-export const ringName = r => t(`${r + 1}. Halka`, `Ring ${r + 1}`);
+export { ringName } from './adlar.js';
 // levels bought in ring r that open ring r + 1
 export const ringNeed = r => 10 + 4 * r;
 
 // ---------- effects ----------
 const past = (n, l) => (n.top ? Math.max(0, l - n.top) : l);
-// Kinds that raise one side income only. Their milestones double all income instead, and what they add to their own kind grows slowly: a tornado or a chest never outruns digging by more than a few digits.
-const SIDE = { tornado: 1, eye: 1, phoenix: 1, luck: 1, focus: 1, dream: 1 }, SLOW = 0.2;
 const lgSelf = (n, l) => lg(1 + n.add * past(n, l)) * (SIDE[n.kind] ? SLOW : 1), lgStar = (n, l) => (n.top && !past(n, l) ? 0 : starOf(l) * L2);
 // the endless part of a node as log10 of what its own kind of income gains
 export const lgNode = (n, l) => lgSelf(n, l) + lgStar(n, l);

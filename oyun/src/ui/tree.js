@@ -86,7 +86,7 @@ export function openTree(ctx, modals, erupt) {
     grown = ctx.reduced ? 0 : 1; if (ctx.reduced) tip = topOf(); quake = 1; flash = 1;
     const r = open - 1, target = clamp(total - base(r) - height(r) * 0.5 - V / 2, 0, total - V); glide(target, 1100); visible(); upd(getState());
     const G = groups.get(r) || build(r); if (!ctx.reduced) G.nodes.forEach((o, i) => { o.n.animate?.([{ opacity: 0, scale: 0 }, { opacity: 1, scale: 1.25, offset: 0.7 }, { opacity: 1, scale: 1 }], { duration: 460, delay: 620 + i * 130, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' }); setTimeout(() => { if (raf) burst(o.p.x, o.p.y, r, 14, 1.2); }, 820 + i * 130); });
-    waves.push({ x: trunkX(base(r)), y: base(r), t: 0, r, big: 1 });
+    waves.push({ x: trunkX(base(r)), y: base(r), t: 0, r, big: 1 }); actions.sound?.('evolveDone', 0.8);
   }
   let glideTo = null;
   function glide(y, ms = 500) { if (ctx.reduced) { sc.scrollTop = y; return; } glideTo = { a: sc.scrollTop, b: y, t: 0, ms }; }
