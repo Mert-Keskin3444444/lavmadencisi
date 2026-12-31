@@ -51,10 +51,13 @@ function glow(out, x, y, z) {
   for (const f of fallPts) { const dx = x - f[0], dy = y - f[1], dz = z - f[2], d = (dx * dx + dy * dy + dz * dz) / (f[3] * f[3]); if (d < 9) out[3] = Math.max(out[3], Math.exp(-d) * .95); }
   for (const f of lamps) { const dx = x - f[0], dy = y - f[1], dz = z - f[2], d = (dx * dx + dy * dy + dz * dz) / (f[3] * f[3]); if (d < 6) out[3] += .55 * Math.exp(-d); }
 }
+// The big meshes take a few hundred ms to shape, so their builders are generators: run in one go while loading, or in small slices during play
+const finish = (it) => { let s; do s = it.next(); while (!s.done); return s.value; };
 // per-triangle attributes: aRock (floor/cliff, strata, char, shade), aGlow (crystal A,B,C, fall)
-function dress(g, r, opt = {}) {
+function* dress(g, r, opt = {}) {
   const p = g.attributes.position, n = g.attributes.normal, N = p.count, R = new Uint8Array(N * 4), G = new Uint8Array(N * 4), X = new Uint8Array(N * 4), gl = [0, 0, 0, 0];
   for (let i = 0; i < N; i += 3) {
+    if (i % 36 === 0) yield;
     const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
     const ny = n.getY(i), up = ss(.42, .9, ny), j = r(.84, 1.16), f = fb(x * .35 + 20, z * .35);
     const bandY = y * .95 + fb(x * .2, z * .2 + 40) * 2.4, band = ss(.62, .8, Math.abs((bandY % 1.9) / 1.9 - .5) * 2);
@@ -70,19 +73,21 @@ function dress(g, r, opt = {}) {
   g.setAttribute('aRock', new T.BufferAttribute(R, 4, true)); g.setAttribute('aGlow', new T.BufferAttribute(G, 4, true)); g.setAttribute('aOre', new T.BufferAttribute(X, 4, true)); g.deleteAttribute('uv'); return g;
 }
 
-function terrainGeo(nx, nz) {
+function* terrainGeo(nx, nz) {
   const r = rng(77), pos = [], P = [], wx = (u) => 48 * (u * .52 + u * u * u * .48), H = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    if (i % 84 === 0) yield;
     const u = i / nx * 2 - 1, v = j / nz * 2 - 1, cell = 48 / nx; let x = wx(u) + r(-.42, .42) * cell * (.5 + u * u * 1.5), z = wx(v) * .86 - 4 + r(-.42, .42) * cell * (.5 + v * v * 1.5);
     P.push([x, groundH(x, z), z]);
   }
   const tri = (a, b, c) => { if (Math.max(a[1], b[1], c[1]) < -.75) return; if (a[2] > 27 && b[2] > 27) return; pos.push(...a, ...b, ...c); };
+  yield;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = P[j * (nx + 1) + i], b = P[j * (nx + 1) + i + 1], c = P[(j + 1) * (nx + 1) + i], d = P[(j + 1) * (nx + 1) + i + 1]; if ((i + j) & 1) { tri(a, c, b); tri(b, c, d); } else { tri(a, c, d); tri(a, d, b); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return dress(g, r);
+  yield; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); yield; g.computeVertexNormals(); yield; return yield* dress(g, r);
 }
 
 const free = (x, z, r) => Math.hypot(x - 8.4, z - 4.4) > 4.2 + r && Math.hypot(x - 14.9, z + 1.8) > 3.6 + r && Math.hypot(x - 10.6, z + 3.2) > 2.1 + r && Math.hypot(x + 9.9, z + 10.4) > 3.6 + r && Math.hypot(x + 6.9, z - 9.7) > 2.4 + r && Math.hypot(x - 3.3, z - 11.1) > 1.7 + r && FALLS.every((f) => z > f.z1 + 1 || Math.abs(x - fallX(f, z)) > f.w * .8 + r);
-function rocksGeo(k) {
+function* rocksGeo(k) {
   const r = rng(301), list = [], o = new T.Object3D(); o.rotation.order = 'YXZ';
   const put = (g, x, y, z, rx, ry, rz, sx, sy, sz) => { g = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(g.attributes)) if (a !== 'position') g.deleteAttribute(a); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); g.applyMatrix4(o.matrix); list.push(g); };
   const boulder = (x, z, s, y) => { const g = new T.IcosahedronGeometry(.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), m = .6 + .8 * fb(a * 3 + x, b * 3 + c * 3 + z); p.setXYZ(i, a * m, b * m, c * m); } put(g, x, (y ?? gridH(x, z)) + s * .12, z, r(6), r(6), r(6), s * r(.8, 1.35), s * r(.65, 1), s * r(.8, 1.3)); };
@@ -93,11 +98,11 @@ function rocksGeo(k) {
   const colony = (cx, cz, n, sp, hMax, w = .42) => { // columns packed on a hex lattice
     for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const x = cx + (i + (j & 1) * .5) * w * 1.76, z = cz + j * w * 1.53, d = Math.hypot(x - cx, (z - cz)) / sp; if (d > 1 || !free(x, z, .3)) continue; const h = .6 + hMax * Math.pow(1 - d, .7) * r(.55, 1.1); hex(x, z, w * r(.93, 1), h); }
   };
-  colony(-14.2, -9.6, 1, 1.9, 3.4); colony(-1.4, -10.6, 1, 2.2, 2.4); colony(1.4, -12.4, 1, 1.7, 3.6); colony(8.2, -8.6, 1, 1.7, 2.6); colony(-13.6, .8, 1, 1.8, 2.6); colony(14, -7.4, 1, 1.9, 3.2);
-  colony(-12.2, 7.9, 1, 1.5, 1.5, .38); colony(16.4, 5.8, 1, 1.9, 2.1); colony(-15.6, -6.6, 1, 2.2, 3.6, .5); colony(-3.4, -15.5, 1, 2.2, 3.2, .5); colony(18.8, -5.2, 1, 2.2, 4, .55); colony(11.8, -14.5, 1, 2.3, 3.2, .52); colony(-9.6, 12.2, 1, 1.5, 1.1, .36); colony(11.4, 11.2, 1, 1.7, 1.2, .38);
-  for (let i = 0; i < 200 * k; i++) { const a = r(6.283), q = r(10.3, 23), x = Math.cos(a) * q, z = Math.sin(a) * q * .92, s = r() < .1 ? r(1., 1.6) : r(.25, .8); if (free(x, z, s * .5) && gridH(x, z) > .4) boulder(x, z, s); }
-  for (let i = 0; i < 46; i++) { const a = r(6.283), x = Math.cos(a) * 9.75, z = Math.sin(a) * 8.75; if (free(x, z, .2)) boulder(x, z, r(.4, 1.15), Math.max(gridH(x, z), -.15)); } // shoreline
-  const g = mergeGeometries(list, false); g.computeVertexNormals(); return dress(g, r, { lift: true });
+  yield; colony(-14.2, -9.6, 1, 1.9, 3.4); colony(-1.4, -10.6, 1, 2.2, 2.4); colony(1.4, -12.4, 1, 1.7, 3.6); colony(8.2, -8.6, 1, 1.7, 2.6); colony(-13.6, .8, 1, 1.8, 2.6); colony(14, -7.4, 1, 1.9, 3.2);
+  yield; colony(-12.2, 7.9, 1, 1.5, 1.5, .38); colony(16.4, 5.8, 1, 1.9, 2.1); colony(-15.6, -6.6, 1, 2.2, 3.6, .5); colony(-3.4, -15.5, 1, 2.2, 3.2, .5); colony(18.8, -5.2, 1, 2.2, 4, .55); colony(11.8, -14.5, 1, 2.3, 3.2, .52); colony(-9.6, 12.2, 1, 1.5, 1.1, .36); colony(11.4, 11.2, 1, 1.7, 1.2, .38);
+  for (let i = 0; i < 200 * k; i++) { if (i % 10 === 0) yield; const a = r(6.283), q = r(10.3, 23), x = Math.cos(a) * q, z = Math.sin(a) * q * .92, s = r() < .1 ? r(1., 1.6) : r(.25, .8); if (free(x, z, s * .5) && gridH(x, z) > .4) boulder(x, z, s); }
+  for (let i = 0; i < 46; i++) { if (i % 10 === 0) yield; const a = r(6.283), x = Math.cos(a) * 9.75, z = Math.sin(a) * 8.75; if (free(x, z, .2)) boulder(x, z, r(.4, 1.15), Math.max(gridH(x, z), -.15)); } // shoreline
+  yield; const g = mergeGeometries(list, false); yield; g.computeVertexNormals(); yield; return yield* dress(g, r, { lift: true });
 }
 
 function crystalGeo() {
@@ -172,12 +177,12 @@ float core=pow(nv,3.)*smoothstep(1.05,.05,vCry.x);float pu=.9+.16*sin(uTime*1.2+
 float vein=smoothstep(.75,1.,sin(vCry.x*9.+fac*7.+dot(cv,litN)*5.)*.5+.5);
 totalEmissiveRadiance+=cc*cc*(.05+core*.75+fr*.7+fac*fac*.75+vein*.25)*pu*mix(.35,1.05,smoothstep(0.,.5,vCry.x))+mix(cc,vec3(1.),.4)*(fr*.3+smoothstep(.9,1.,vCry.x)*.4);`,
   })); cry.castShadow = true; cry.matrixAutoUpdate = false; scene.add(cry);
-  const lod = {};
+  const lod = {}, lodOf = (q) => (q === 'low' && !lod[1] ? 0 : 1); // dropping to low mid-game keeps the built mesh: no rebuild hitch
+  function* build(q) { const L = lodOf(q); if (lod[L]) return; const g = [yield* (L ? terrainGeo(168, 150) : terrainGeo(112, 100)), yield* rocksGeo(L ? 1 : .55)]; lod[L] ||= g; }
   return {
-    heightAt: groundH, gridH,
+    heightAt: groundH, gridH, build, built: (q) => !!lod[lodOf(q)],
     setQuality(q) {
-      let L = q === 'low' ? 0 : 1; if (!L && lod[1]) L = 1; // dropping to low mid-game keeps the built mesh: no rebuild hitch
-      if (!lod[L]) lod[L] = [L ? terrainGeo(168, 150) : terrainGeo(112, 100), rocksGeo(L ? 1 : .55)];
+      finish(build(q)); const L = lodOf(q);
       land.geometry = lod[L][0]; rocks.geometry = lod[L][1];
     },
   };

@@ -46,9 +46,10 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
     if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     renderer.shadowMap.needsUpdate = sh;
   };
-  const warmer = createWarmer({ renderer, scene, camera, sun, hemi, target: post.anyTarget, supported: post.supported });
+  const warmer = createWarmer({ renderer, scene, camera, sun, hemi, target: post.anyTarget, supported: post.supported, passes: post.passes, terrain });
   // compile() here also sets up the light state, without it the first shadow pass would build its programs for zero lights and again a frame later
   const warm = () => { renderer.setRenderTarget(post.target()); renderer.compile(scene, camera); renderer.shadowMap.needsUpdate = q !== 'low'; const vis = lava.col.visible; lava.col.visible = true; sig.warmAll(true); chest.mesh.visible = true; actors.warm(true); lava.col.scale.setScalar(.01); renderer.render(scene, camera); lava.col.visible = vis; sig.warmAll(false); chest.mesh.visible = false; actors.warm(false); renderer.setRenderTarget(null); post.warm(); };
+  const none = new T.Object3D();
   const sampleMound = () => { // one row per frame: lets the lava glow hug the mineral mound
     const F = POS.field, z = F.cz + ((row + .5) / MN - .5) * F.size, o = row * MN * 4; for (let i = 0; i < MN; i++) md[o + i * 4] = clamp((field.heightAt(F.cx + ((i + .5) / MN - .5) * F.size, z) + .35) / 1.4) * 255; if (++row >= MN) { row = 0; } if (row % 12 === 0) mt.needsUpdate = true;
   };
@@ -69,7 +70,8 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
     },
     render() { post.render(time); },
     resize(w, h, pr = 1) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.resize(w, h, pr); rig.aspect(w / h); scene.fog.near = rig.dist + 9; scene.fog.far = rig.dist + 75; },
-    setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.ready(n)) warm(); }, // hitch-free once prepare(n) has finished
+    // hitch-free once prepare(n) has finished. The first shadow pass still sees the lights of the frame before, so they are set up here; otherwise its programs would be built twice
+    setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.ready(n)) warm(); else renderer.compile(none, camera, scene); },
     setTheme(i, now) { themes.set(i, now); setColors(i); },
     heightAt(x, z) { const d = deckHeight(x, z); return d === null ? terrain.gridH(x, z) : d; },
     crane: { bucket: crane.bucket, set(s) { pool = 1; crane.set(s); }, setScale: crane.setScale }, robots, miner: { cheer: miner.cheer, scared: miner.scared, root: miner.root },
