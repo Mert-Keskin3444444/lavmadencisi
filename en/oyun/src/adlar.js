@@ -136,7 +136,7 @@ export const LAWS = [
   { id: 'powder', name: t('Barut Fıçısı', 'Powder Keg'), good: t('Bütün kazanç x3', 'All income x3'), bad: t('Lav bombaları iki kat fazla', 'Twice as many lava bombs') },
   { id: 'grumpy', name: t('Uykusunu Alamamış Volkan', 'Grumpy Volcano'), good: t('Vurulmadan atlatma ödülü x5', 'Reward for a clean dodge x5'), bad: t('Volkan iki kat çabuk kızar', 'The volcano gets angry twice as fast') },
   { id: 'web', name: t('Damar Ağı', 'Web of Veins'), good: t('Damar kazancı x5', 'Vein income x5'), bad: t('Damar dışındaki maden %30 ucuz', 'Ore outside the veins pays 30% less') },
-  { id: 'escape', name: t('Büyük Kaçış', 'The Great Escape'), good: t('Sandıklar çok daha sık çıkar', 'Chests appear much more often'), bad: t('Sandıkların hepsi kaçar', 'Every chest runs away') },
+  { id: 'escape', name: t('Büyük Kaçış', 'The Great Escape'), good: t('Sandıklar çok daha sık çıkar', 'Chests appear much more often'), bad: t('Sandıkların hepsi kaçar ve %40 az öder', 'Every chest runs away and pays 40% less') },
   { id: 'beat', name: t('Ritmi Kaçırma', 'Keep the Beat'), good: t('Kombo kazancı iki katına çıkar', 'Combo income is doubled'), bad: t('Kombo iki kat çabuk söner', 'The combo fades twice as fast') },
   { id: 'heaps', name: t('Dağ Gibi', 'Like a Mountain'), good: t('Maden x3 değerli, sonraki Süpernova %50 fazla yıldız tozu bırakır', 'Ore is worth x3 and the next Supernova leaves 50% more stardust'), bad: t('Yığınlar iki kat büyük', 'The piles are twice as big') },
   { id: 'lights', name: t('Işıklar Kesildi', 'Power Cut'), good: t('Bütün kazanç x2,5', 'All income x2.5'), bad: t('Bütün katmanlar karanlık', 'Every layer is dark') },
