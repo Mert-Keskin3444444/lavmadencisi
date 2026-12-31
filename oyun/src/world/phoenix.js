@@ -208,7 +208,7 @@ uniform float uK,uTime,uHurt;varying vec2 q;void main(){float r=length(q);if(r>1
   return {
     // true position of the breast, for the lead: tap target, feathers, sound
     pos, get visible() { return bird.visible; },
-    set(o) { const on = !!o.on; if (on && !O.on) fresh = true; O.on = on; if (!on) { show(); return; } O.x = o.x; O.y = o.y; O.z = o.z; O.ry = o.ry || 0; O.roll = o.roll || 0; O.hurt = clamp(o.hurt || 0); O.k = clamp(o.k ?? 1); show(); },
+    set(o) { const on = !!o?.on; if (on && !O.on) fresh = true; O.on = on; if (!on) { show(); return; } O.x = o.x ?? O.x; O.y = o.y ?? O.y; O.z = o.z ?? O.z; O.ry = o.ry || 0; O.roll = o.roll || 0; O.hurt = clamp(o.hurt || 0); O.k = clamp(o.k ?? 1); show(); },
     warm(on) { warm = on; show(); },
     setQuality(n) { q = n; plumes.geometry.setDrawRange(n === 'low' ? ROWS * 12 : 0, Infinity); eg.instanceCount = n === 'low' ? 28 : n === 'medium' ? 48 : EMB; show(); },
     update(dt, t) {
