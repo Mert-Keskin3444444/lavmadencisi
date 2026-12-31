@@ -55,6 +55,19 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
   // compile() here also sets up the light state, without it the first shadow pass would build its programs for zero lights and again a frame later
   const warm = () => { renderer.setRenderTarget(post.target()); renderer.compile(scene, camera); renderer.shadowMap.needsUpdate = q !== 'low'; const vis = lava.col.visible; lava.col.visible = true; sig.warmAll(true); chest.mesh.visible = true; actors.warm(true); each('warm', true); lava.col.scale.setScalar(.01); renderer.render(scene, camera); lava.col.visible = vis; sig.warmAll(false); chest.mesh.visible = false; actors.warm(false); each('warm', false); renderer.setRenderTarget(null); post.warm(); };
   const none = new T.Object3D();
+  // Quick start: only what is on the screen is compiled before the game opens. The hidden parts follow in the background, and each of them is drawn once, a pixel wide, in a frame of its own: a graphics card finishes a program only at its first draw.
+  const parts = [(on) => { lava.col.visible = on; lava.col.scale.setScalar(.01); }, (on) => sig.warmAll(on), (on) => { chest.mesh.visible = on; }, (on) => actors.warm(on), (on) => bosses.warm(on), (on) => phoenix.warm(on)]; let later = null, place = 0;
+  const quick = async (onProgress) => {
+    const early = [(on) => regions.warm(on), ...(place > 0 ? [parts[3]] : []), ...(place % 10 === 9 ? [parts[4]] : [])], seen = keep(), rare = []; scene.traverse((o) => { if (o.userData.later) rare.push(o); }); early.forEach((p) => p(true)); rare.forEach((o) => { o.visible = false; });
+    await warmer.start(q, 30, onProgress); renderer.setRenderTarget(post.target()); renderer.compile(none, camera, scene); renderer.shadowMap.needsUpdate = q !== 'low'; renderer.render(scene, camera); early.reverse().forEach((p) => p(false)); seen(); rare.forEach((o) => { o.visible = false; }); regions.warm(false); renderer.setRenderTarget(null); post.warm(true);
+    warmer.prepare(q).then(() => { later = [...parts.filter((p) => !early.includes(p)), post.warm]; rare.forEach((o) => { o.visible = true; o.userData.later(); }); });
+  };
+  const keep = () => { const l = []; scene.traverse((o) => l.push(o, o.visible)); return () => { for (let i = 0; i < l.length; i += 2) l[i].visible = l[i + 1]; }; };
+  const glimpse = () => {
+    if (bosses.busy || rig.busy) return; const p = later.shift(); if (p === post.warm) { later = null; post.warm(); return; } const back = keep(), rt = post.target() && post.anyTarget(), sh = renderer.shadowMap.needsUpdate; p(true);
+    if (rt) { rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true; } else { renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); } renderer.setRenderTarget(rt); renderer.shadowMap.needsUpdate = q !== 'low'; renderer.render(scene, camera); renderer.setRenderTarget(null);
+    if (rt) { rt.scissorTest = false; rt.scissor.set(0, 0, rt.width, rt.height); } else renderer.setScissorTest(false); p(false); back(); renderer.shadowMap.needsUpdate = sh || q !== 'low'; // the shadows of the hidden parts must not stay
+  };
   const sampleMound = () => { // one row per frame: lets the lava glow hug the mineral mound
     const F = POS.field, z = F.cz + ((row + .5) / MN - .5) * F.size, o = row * MN * 4; for (let i = 0; i < MN; i++) md[o + i * 4] = clamp((field.heightAt(F.cx + ((i + .5) / MN - .5) * F.size, z) + .35) / 1.4) * 255; if (++row >= MN) { row = 0; } if (row % 12 === 0) mt.needsUpdate = true;
   };
@@ -73,11 +86,11 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
       if (field) sampleMound();
       if (sun.castShadow && ++frame % every === 0) renderer.shadowMap.needsUpdate = true;
     },
-    render() { post.render(time); },
+    render() { if (later) glimpse(); post.render(time); },
     resize(w, h, pr = 1) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.resize(w, h, pr); rig.aspect(w / h, h); scene.fog.near = rig.dist + 9; scene.fog.far = rig.dist + 75; },
     // hitch-free once prepare(n) has finished. The first shadow pass still sees the lights of the frame before, so they are set up here; otherwise its programs would be built twice
-    setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.ready(n)) warm(); else renderer.compile(none, camera, scene); },
-    setTheme(i, now) { themes.set(i, now); setColors(i); each('setTheme', i, !!now); },
+    setQuality(n) { if (n === q) return; q = n; applyQ(); if (!warmer.begun(n)) warm(); else renderer.compile(none, camera, scene); },
+    setTheme(i, now) { place = i; themes.set(i, now); setColors(i); each('setTheme', i, !!now); },
     heightAt(x, z) { const d = deckHeight(x, z); return d === null ? terrain.gridH(x, z) : d; },
     crane: { __proto__: crane, set(s) { pool = 1; crane.set(s); } }, robots, miner,
     chest, actors, bosses, phoenix, regions, cam: rig.cam, fever: post.fever, flash: post.hit, refinery: props.refinery, belt: props.belt, hopper: props.hopper,
@@ -85,7 +98,7 @@ export function createWorld({ renderer, scene, camera, quality = 'high' }) {
     shake: rig.shake, setShake: rig.setShake, setPointer: rig.pointer, setAspect: rig.aspect, descend: rig.descend, eruptFinale: rig.finale, get cinematic() { return rig.busy; },
     // optional extras: attachField(field) adds the lava rim around the mound, warmup() pre-compiles everything in the scene
     attachField(f) { field = f; U.uMoundOn.value = f ? 1 : 0; if (f) { for (row = 0; ;) { sampleMound(); if (row === 0) break; } mt.needsUpdate = true; } }, uniforms: U,
-    async warmup(onProgress) { await warmer.prepare(q, 30, onProgress); warm(); }, prepare: warmer.prepare, ready: warmer.ready,
+    async warmup(onProgress) { if (warmer.parallel) return quick(onProgress); await warmer.prepare(q, 30, onProgress); warm(); }, get settled() { return !later && warmer.ready(q); }, prepare: warmer.prepare, ready: warmer.ready,
   };
   const sz = renderer.getSize(new T.Vector2()); world.resize(sz.x || 1280, sz.y || 720, renderer.getPixelRatio()); world.update(.0001, 0);
   return world;
