@@ -7,6 +7,7 @@ import { decodeSave } from '../save.js';
 import { ROAD, coin, essence, count, digitsLg, fmtLg, lg, longNameLg, roadNeed, zeroName, zerosLg } from '../numbers.js';
 import { NEWS, newsLang, newsSeen, VERSION } from '../news.js';
 import { canWrite, sendNote, NOTE_MAX } from '../gorus.js';
+import { openAchievements, openDaily } from './goals.js';
 
 const FOCUS = 'button:not([disabled]),input,textarea,[tabindex="0"]';
 
@@ -121,18 +122,7 @@ export function createPanels(ctx, modals, open) {
     } });
   }
 
-  // ---- daily tasks
-  function daily() {
-    let list, foot, last = '';
-    const upd = (s) => {
-      const d = s.daily, key = JSON.stringify(d); if (key === last || !list) return; last = key;
-      list.innerHTML = d.tasks.map((t) => `<li class="${t.done ? 'done' : ''}"><span class="a-ic">${icon(t.done ? 'check' : 'daily')}</span><div><b>${esc(t.text)}</b><div class="track"><div class="fillb" style="transform:translate3d(${(t.have / t.goal - 1) * 100}%,0,0)"></div></div></div><span class="dy-n">${t.have} / ${t.goal}</span></li>`).join('');
-      txt(foot, d.all ? `Bugünlük bitti. Yarın 3 yeni görev var${d.streak > 1 ? `. ${d.streak} gündür aksatmadın` : ''}.` : `Üçünü de bitir: +${d.reward} Magma Özü${d.streak > 0 ? `. ${d.streak} gündür aksatmadın` : ''}.`);
-    };
-    modals.open({ id: 'daily', title: 'Günün görevleri', ic: 'daily', cls: 'mid', build(b) {
-      list = el('ul', 'ach dy'); foot = el('p', 'lead'); b.append(list, foot, el('p', 'note', 'Her görev para kazandırır. Üst üste 3 gün bitirirsen günlük ödül 2, 7 gün bitirirsen 3 Magma Özü olur.')); upd(getState());
-    }, update: upd });
-  }
+  const daily = () => openDaily(ctx, modals), achievements = () => openAchievements(ctx, modals);
 
   // ---- what's new
   function news() {
@@ -156,14 +146,6 @@ export function createPanels(ctx, modals, open) {
       });
       const f = el('div', 'md-f'); f.append(btn('Vazgeç', 'ghost', () => m.close()), go);
       b.append(l, t, n, msg, el('p', 'note', 'Şifreli gider, yalnızca oyunu yapan okur. Yanına oyun sürümü, ulaştığın katman, dil ve dokunmatik ekran bilgisi eklenir. Cevap gönderemeyiz, kişisel bilgi yazma.'), f);
-    } });
-  }
-
-  function achievements() {
-    const L = getState().achievements || [], d = L.filter((a) => a.done).length;
-    modals.open({ id: 'ach', title: 'Başarımlar', ic: 'trophy', cls: 'wide', build(b) {
-      b.append(el('div', 'ach-sum', `<span>${d} / ${L.length} tamamlandı</span><div class="track"><div class="fillb" style="transform:translate3d(${(L.length ? d / L.length - 1 : -1) * 100}%,0,0)"></div></div>`));
-      b.append(el('ul', 'ach', [...L].sort((x, y) => !!y.done - !!x.done).map((a) => `<li class="${a.done ? 'done' : ''}"><span class="a-ic">${icon(a.done ? 'trophy' : 'lock')}</span><div><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div></li>`).join('')));
     } });
   }
 

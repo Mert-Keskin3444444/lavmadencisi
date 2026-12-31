@@ -19,9 +19,13 @@ const T = {
   erupt: ['Halkalardan kaç!', 'Bomba halkanın ortasına düşer. Sıkışırsan Q’ya bas, Buz Dalgası her şeyi dondurur.', 'Bomba halkanın ortasına düşer. Sıkışırsan Buz Dalgası’na dokun, her şey donsun.', 'skill', 'ptr'],
   robot: ['Robot devrildi', 'Üstüne tıkla, hemen ayağa kalksın.', 'Üstüne dokun, hemen ayağa kalksın.', 'spot', 'ptr'],
   ult: ['Lav Hortumu hazır!', 'Parlayan küreye tıkla ya da R’ye bas. Hortumu yığının üstünde gezdir, madeni söküp huniye atsın.', 'Parlayan küreye dokun. Hortumu parmağınla yığının üstünde gezdir, madeni söküp huniye atsın.', 'orb', 'ptr'],
+  // things without an end, each told once (game.js endless)
+  star: ['Kat geliyor', 'Bu yükseltme her katta iki kat güçlenir. Az kaldı!', null, 'star', 'ptr'],
+  ring: ['Ağaca yeni halka eklendi', 'Halka doldukça üstünde yenisi açılır, sonu yok. Buradan bak.', null, 'ess', 'ptr'],
+  stars: ['Yıldızların birikiyor', 'Her yıldız bütün kazancını artırır, hiç bitmez. Başarımlarda duruyorlar.', null, 'trophy', 'ptr'],
 };
 
-const FIXED = { card: 1, anger: 1, skill: 1, orb: 1 };
+const FIXED = { card: 1, star: 1, anger: 1, skill: 1, orb: 1, ess: 1, trophy: 1 }, TOP = { anger: 1, ess: 1, trophy: 1 };
 
 export function createTutorial(ctx, parent, hud) {
   const tip = el('div', 'tut'), ptr = el('div', 'tut-p', '<div class="tp-in"></div>'), pin = ptr.firstChild;
@@ -33,8 +37,11 @@ export function createTutorial(ctx, parent, hud) {
     if (!d || !FIXED[d[3]]) return;
     let t = d[3] === 'skill' ? hud.skills.frost.b : d[3] === 'orb' ? hud.orb.b : hud.anger;
     if (d[3] === 'card') { const s = ctx.getState(); t = (Object.values(hud.cards).find((c) => s.upgrades?.[c.u.id]?.can) || hud.cards.scoop).b; }
+    if (d[3] === 'star') { t = (hud.cards[ctx.getState().tutCard] || hud.cards.scoop).b; t.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
+    if (d[3] === 'ess') t = hud.ess;
+    if (d[3] === 'trophy') t = hud.trophy.offsetWidth ? hud.trophy : hud.pause; // on a phone it is in the pause menu
     const r = t.getBoundingClientRect();
-    fx = r.left + r.width / 2; fy = d[3] !== 'anger' ? r.top - 6 : r.bottom + 6; rot = d[3] !== 'anger' ? 90 : -90;
+    fx = r.left + r.width / 2; fy = TOP[d[3]] ? r.bottom + 6 : r.top - 6; rot = TOP[d[3]] ? -90 : 90;
     ptr.style.transform = `translate3d(${fx}px,${fy}px,0) rotate(${rot}deg)`;
   }
   return {

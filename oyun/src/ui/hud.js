@@ -47,9 +47,9 @@ export function createHud(ctx, parent, open, juice) {
   const mk = (ic, label, fn, c = '') => { const b = el('button', 'ibtn ' + c, icon(ic)); b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', () => { ctx.click(); fn(); }); tr.append(b); return b; };
   if (ctx.rank) mk('rank', 'Sıralama', () => open.rank());
   const dl = mk('daily', 'Günün görevleri', () => open.daily(), 'wide day'), dlN = el('b', 'dl-n'); dl.append(dlN);
-  mk('trophy', 'Başarımlar', () => open.achievements(), 'wide');
+  const trophy = mk('trophy', 'Başarımlar', () => open.achievements(), 'wide');
   const fmB = mk('evolve', 'Makinenin evrimi', () => open.forms(), 'form');
-  mk('pause', 'Duraklat', () => open.pause());
+  const pauseB = mk('pause', 'Duraklat', () => open.pause());
 
   // ---- bottom
   const bottom = el('div', 'bottom');
@@ -321,7 +321,7 @@ export function createHud(ctx, parent, open, juice) {
 
   setMode(0);
   return {
-    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres, orb,
+    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres, orb, ess, trophy, pause: pauseB,
     size() { orb.size(); sizeCombo(); },
     gain(text) { gain = text; gainAt = performance.now(); },
     stopHold() { hold = null; },

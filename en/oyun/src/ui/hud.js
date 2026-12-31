@@ -2,7 +2,7 @@ import { UPGRADES, SKILLS, MUTATORS, BOOSTS, layerAt, priceOf } from '../config.
 import { el, txt, cls, attr, bar } from './dom.js';
 import { icon, VOLCANO_FACE } from './icons.js';
 import { fmt, pct } from './format.js';
-import { zeros } from '../numbers.js';
+import { unit, coin, essence, count, zerosLg } from '../numbers.js';
 import { createOrb } from './orb.js';
 import { createBossBar } from './boss.js';
 import { createFlame, FIRE } from './flame.js';
@@ -47,9 +47,9 @@ export function createHud(ctx, parent, open, juice) {
   const mk = (ic, label, fn, c = '') => { const b = el('button', 'ibtn ' + c, icon(ic)); b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', () => { ctx.click(); fn(); }); tr.append(b); return b; };
   if (ctx.rank) mk('rank', 'Leaderboard', () => open.rank());
   const dl = mk('daily', 'Daily tasks', () => open.daily(), 'wide day'), dlN = el('b', 'dl-n'); dl.append(dlN);
-  mk('trophy', 'Achievements', () => open.achievements(), 'wide');
+  const trophy = mk('trophy', 'Achievements', () => open.achievements(), 'wide');
   const fmB = mk('evolve', 'Machine evolution', () => open.forms(), 'form');
-  mk('pause', 'Pause', () => open.pause());
+  const pauseB = mk('pause', 'Pause', () => open.pause());
 
   // ---- bottom
   const bottom = el('div', 'bottom');
@@ -163,20 +163,21 @@ export function createHud(ctx, parent, open, juice) {
     }
   }
 
-  let shown = null, moneyT = 0, lastMoney = 0, spent = 0, spentT = 0, formI = -2, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
+  let shown = null, shownU = 0, moneyT = 0, lastMoney = 0, spent = 0, spentT = 0, formI = -2, slow = 1, eruptMax = 14, lastCombo = 0, mood = -1;
   const mutIc = mut.querySelector('.mu-ic'), mutL = mut.querySelector('.c-l');
 
   function updMoney(s, dt) {
     const target = s.money || 0;
+    if (shownU !== unit.U) { const k = 10 ** (shownU - unit.U); if (shown !== null) shown = k < 1 ? shown * k : target; lastMoney = k < 1 ? lastMoney * k : target; spent = k < 1 ? spent * k : 0; shownU = unit.U; } // the money changed its unit, not its worth
     if (shown === null) shown = target;
     if (shown !== target) {
       const d = target - shown;
       shown = Math.abs(d) < Math.max(0.5, Math.abs(target) * 0.0004) ? target : shown + d * Math.min(1, dt * 9);
       if (d < 0 && target < shown * 0.98) shown = target + (shown - target) * Math.max(0, 1 - dt * 14);
     }
-    if ((moneyT -= dt) <= 0) { moneyT = 0.045; const t = fmt(shown, true); txt(mN, t); cls(money, 'long', t.length > 6); cls(money, 'xlong', t.length > 8); }
+    if ((moneyT -= dt) <= 0) { moneyT = 0.045; const t = coin(shown, true); txt(mN, t); cls(money, 'long', t.length > 6); cls(money, 'xlong', t.length > 8); }
     if (target < lastMoney) { spent += lastMoney - target; if (spentT <= 0) spentT = 0.18; }
-    if (spentT > 0 && (spentT -= dt) <= 0) { txt(mC, '-' + fmt(spent)); spent = 0; if (!ctx.reduced) mC.animate?.([{ transform: 'translateY(0) scale(.7)', opacity: 0 }, { transform: 'translateY(30%) scale(1.1)', opacity: 1, offset: 0.2 }, { transform: 'translateY(55%) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateY(130%) scale(.9)', opacity: 0 }], { duration: 760, easing: 'ease-out' }); }
+    if (spentT > 0 && (spentT -= dt) <= 0) { txt(mC, '-' + coin(spent)); spent = 0; if (!ctx.reduced) mC.animate?.([{ transform: 'translateY(0) scale(.7)', opacity: 0 }, { transform: 'translateY(30%) scale(1.1)', opacity: 1, offset: 0.2 }, { transform: 'translateY(55%) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateY(130%) scale(.9)', opacity: 0 }], { duration: 760, easing: 'ease-out' }); }
     lastMoney = target;
   }
   // the ore of a load lands in the box
@@ -193,13 +194,13 @@ export function createHud(ctx, parent, open, juice) {
   function updSlow(s) {
     updParts(s);
     txt(dlN, s.daily.all ? '✓' : `${s.daily.done}/${s.daily.tasks.length}`); cls(dl, 'alldone', s.daily.all);
-    txt(mS, s.moneyPerSec > 0 ? `+${fmt(s.moneyPerSec)} / s` : 'Dig and earn');
-    const z = zeros(s.earned || 0); cls(money, 'z', z >= 6); txt(mZ, `${z} zeros`);
+    txt(mS, s.moneyPerSec > 0 ? `+${coin(s.moneyPerSec)} / s` : 'Dig and earn');
+    const z = zerosLg(s.lgEarned || 0); cls(money, 'z', z >= 6); txt(mZ, `${count(z)} zeros`);
     if (autoOn !== !!s.settings.auto) { autoOn = !!s.settings.auto; cls(auto, 'on', autoOn); attr(auto, 'aria-checked', autoOn); }
     cls(auto, 'show', !!s.autoReady); cls(auto, 'live', !!s.auto);
     if (formI !== (s.form ?? -1) || !!s.forms !== !!fmB._f) { formI = s.form ?? -1; fmB._f = !!s.forms; cls(fmB, 'show', !!s.forms?.length); cls(ctx.root, 'has-form', !!s.forms?.length); if (formI >= 0) { fmB.innerHTML = portrait(formI); pop(fmB, 1.25); } }
     cls(ess, 'show', s.essence > 0 || s.runs > 0);
-    txt(essB, fmt(s.essence || 0));
+    txt(essB, essence(s.essence || 0));
     cls(ess, 'can', s.tree && Object.values(s.tree).some((x) => x.can));
     if (mut._m !== s.mutator) {
       mut._m = s.mutator; const m = MUTATORS.find((x) => x.id === s.mutator);
@@ -228,7 +229,7 @@ export function createHud(ctx, parent, open, juice) {
       cls(c.v, 'last', max || st.next == null || st.next === '');
       const p = max ? null : price(c.u, st, s.money);
       const can = !!p && p.can;
-      txt(c.cn, max ? 'MAX' : fmt(p.cost)); txt(c.ck, p && p.n > 1 ? '+' + p.n : '');
+      txt(c.cn, max ? 'MAX' : coin(p.cost)); txt(c.ck, p && p.n > 1 ? '+' + p.n : '');
       if (can !== c.can) {
         c.can = can; cls(c.b, 'can', can);
         if (can && !ctx.reduced) c.b.querySelector('.cd-glow').animate?.([{ opacity: 0 }, { opacity: 1 }, { opacity: 0.55 }], { duration: 480 });
@@ -236,15 +237,15 @@ export function createHud(ctx, parent, open, juice) {
       cls(c.b, 'max', max);
       const need = id === 'armor' && s.armorNeed && st.level < s.armorNeed;
       cls(c.b, 'needed', need); cls(c.b, 'urgent', need && s.progress >= 1); if (need) txt(c.need, `Need Lv. ${s.armorNeed}`);
-      attr(c.b, 'aria-label', `${c.u.name}, level ${st.level}, ${max ? 'max level' : 'cost ' + fmt(p.cost)}`);
+      attr(c.b, 'aria-label', `${c.u.name}, level ${st.level}, ${max ? 'max level' : 'cost ' + coin(p.cost)}`);
       attr(c.b, 'title', st.note || null);
       attr(c.b, 'aria-disabled', can ? null : 'true');
     }
     cls(pres, 'ready', s.canPrestige);
-    txt(prL, s.canPrestige ? `+${fmt(s.essenceGain || 0)} Magma Essence` : 'Unlocks at Layer 3');
+    txt(prL, s.canPrestige ? `+${essence(s.essenceGain || 0)} Magma Essence` : 'Unlocks at Layer 3');
     txt(prV, s.canPrestige ? 'Restart stronger' : 'Go deeper, get stronger');
     txt(prC, s.canPrestige ? 'ERUPT' : 'LOCKED');
-    attr(pres, 'aria-label', s.canPrestige ? `Erupt the volcano, gain ${fmt(s.essenceGain || 0)} Magma Essence` : 'Erupt the volcano, unlocks at Layer 3');
+    attr(pres, 'aria-label', s.canPrestige ? `Erupt the volcano, gain ${essence(s.essenceGain || 0)} Magma Essence` : 'Erupt the volcano, unlocks at Layer 3');
 
     for (const id in sk) {
       const k = sk[id], st = s.skills?.[id];
@@ -320,7 +321,7 @@ export function createHud(ctx, parent, open, juice) {
 
   setMode(0);
   return {
-    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres, orb,
+    hud, tc, cards: cd, anger, layer, money, skills: sk, descend, prestige: pres, orb, ess, trophy, pause: pauseB,
     size() { orb.size(); sizeCombo(); },
     gain(text) { gain = text; gainAt = performance.now(); },
     stopHold() { hold = null; },
