@@ -32,7 +32,10 @@ export function createBosses(scene) {
   // which body: the guardian and, when it has come back, its coat and its stars
   const defOf = (B) => (typeof B === 'number' ? { ...BOSSES[((B % 10) + 10) % 10], id: ((B % 10) + 10) % 10, star: 0 } : B), keyOf = (B) => (B.star ? `${B.id}|${B.look}|${B.star}` : `${B.id}`);
   function* cook(B, i) {
-    const D = BODIES[B.id], s = new Sculpt(77 + B.id * 131 + (B.star || 0) * 977), more = B.star ? dress(s, B) : null; D.make(s, { rock: B.rock, dark: B.dark, glow: B.glow }); more?.(D); yield; const c = yield* s.pack(D.cells || 60); Object.assign(c, { def: D, glow: new T.Color(B.star ? B.glow : D.glow || B.glow), rim: B.star ? new T.Color(B.rock).lerp(new T.Color(D.rim || '#88bbff'), .35) : new T.Color(D.rim || '#88bbff'), size: 1 + Math.min(.12, (B.star || 0) * .02), ring: s.idx.xring, crest: s.idx.xcrest, h: names(c) });
+    const D = BODIES[B.id], s = new Sculpt(77 + B.id * 131 + (B.star || 0) * 977), more = B.star ? dress(s, B) : null, slow = [], bake = s.bake.bind(s);
+    // shaping writes the parts down, baking them is the heavy half: one part at a time, a few in every frame
+    s.bake = (...a) => { slow.push([s.M[s.M.length - 1], s.soft, s.cur, a]); return s; }; const oven = function* () { const now = [s.M, s.soft, s.cur]; for (const [m, soft, cur, a] of slow) { s.M = [m]; s.soft = soft; s.cur = cur; bake(...a); yield; } slow.length = 0; [s.M, s.soft, s.cur] = now; };
+    D.make(s, { rock: B.rock, dark: B.dark, glow: B.glow }); yield; yield* oven(); if (more) { more(D); yield; yield* oven(); } const c = yield* s.pack(D.cells || 60); Object.assign(c, { def: D, glow: new T.Color(B.star ? B.glow : D.glow || B.glow), rim: B.star ? new T.Color(B.rock).lerp(new T.Color(D.rim || '#88bbff'), .35) : new T.Color(D.rim || '#88bbff'), size: 1 + Math.min(.12, (B.star || 0) * .02), ring: s.idx.xring, crest: s.idx.xcrest, h: names(c) });
     for (const [k, o] of cache) if (k !== id && k !== i) { o.body.dispose(); o.veil?.dispose(); cache.delete(k); } cache.set(i, c); return c;
   }
   // a body takes many frames' worth of work: it grows in slices of idle frames before its layer, and in one go only when it is called early
@@ -83,7 +86,7 @@ export function createBosses(scene) {
 
   const api = {
     HOME, heart, attach(vw, heightAt) { view = vw; vw.boss.x = HOME.x; vw.boss.z = HOME.z; vw.boss.y = 4; },
-    // the first step cannot be cut, so call it while the picture is hidden or busy
+    // starts to grow a body, a slice in every frame; the first slice is the longest (some milliseconds)
     prepare(B) { B = defOf(B); const i = keyOf(B); if (cache.has(i)) { if (!st) use(B); } else if (brew?.i !== i) { brew = { i, B, it: cook(B, i) }; brew.it.next(); } }, setCalm(b) { calm = b ? .35 : 1; },
     // world height of the heart at rest (it breathes by about .1; the live place is `heart`)
     heartOf(i) { return BODIES[((i % 10) + 10) % 10].heart; },

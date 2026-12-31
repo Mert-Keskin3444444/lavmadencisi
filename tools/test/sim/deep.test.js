@@ -49,7 +49,7 @@ test('the law of a region changes the numbers and ends with it', () => {
 test('ten relics of a region count as a set, and any number of them stays a number', () => {
   assert.equal(relicMult(new Set(Array.from({ length: 10 }, (_, k) => 200 + k))).toFixed(4), (1.2 * 1.15).toFixed(4)); const all = new Set(); for (let i = 0; i < 100000; i++) all.add(i); assert.ok(Number.isFinite(relicMult(all)));
 });
-test('the way back stops at a guardian below 100 that never fell, and not at one that did', () => {
-  const go = deep => { const g = make({ layer: 150, bestLayer: 2400, runs: 1, relics: [...Array(100).keys()], deep, up: { scoop: 1500, crane: 20, armor: 2600, robots: 0, belt: 0, refinery: 5 } }); g.run(1); return g.S.drop; };
-  const all = new Set(); for (let i = 109; i < 2400; i += 10) all.add(i); const free = go(D.packDeep(all)); assert.ok(free > 9, 'falls far: ' + free); assert.equal(go(''), 9); all.delete(169); assert.equal(go(D.packDeep(all)), Math.min(free, 19));
+test('the way back stops where a treasure or a guardian is still missing, by hand only', () => {
+  const go = (gone, auto) => { const set = new Set(); for (let i = 100; i < 2400; i++) if (!gone.includes(i)) set.add(i); const g = make({ layer: 150, bestLayer: 2400, runs: 1, relics: [...Array(100).keys()], deep: D.packDeep(set), settings: { ...blankSave().settings, auto }, up: { scoop: 1500, crane: 20, armor: 2600, robots: 0, belt: 0, refinery: 5 } }); g.run(auto ? 12 : 1); return g.S.layer === 150 ? g.S.drop : g.S.layer - 150; };
+  const free = go([], false); assert.ok(free > 20, 'falls far: ' + free); assert.equal(go([153, 159], false), 3); assert.equal(go([159], false), 9); assert.equal(go([153, 159], true), free);
 });

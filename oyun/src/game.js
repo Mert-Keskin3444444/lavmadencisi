@@ -318,9 +318,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
   // How many layers the next way down takes. New ground goes one by one; on the way back the crew falls through many at once, and by hand it stops where a treasure is still missing.
   function dropOf() {
     const i = state.layer, far = bestLayer - i; if (far < 2) return 1;
-    const n = Math.min(far, leap(D.lgNeed, i, bestLayer)); if (auto.on) return n;
-    for (let k = 1; k < n && i + k < COUNT; k++) if (!ev.relics.has(i + k)) return k;
-    for (let j = Math.max(COUNT, i + 1 - (i + 1) % 10) + 9; j < i + n; j += 10) if (!ev.relics.has(j)) return j - i; // below the first hundred only a guardian that still stands in the way
+    const n = Math.min(far, leap(D.lgNeed, i, bestLayer)); if (!auto.on) for (let k = 1; k < n; k++) if (!ev.relics.has(i + k)) return k;
     return n;
   }
   const incomeFloor = () => D.push * D.worth * 0.25;
@@ -442,7 +440,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (!state.autoReady && (L.robotsBought > 0 || bestLayer > 1)) { state.autoReady = true; if (!L.autoTime) UI.toast('Otopilot açıldı! Düğmesine bas, elini çekince vinç kendi kendine kazsın', 'win'); }
     if (pointer.down || pointer.moves !== auto.seen) { auto.idle = 0; auto.seen = pointer.moves; } else auto.idle += dt;
     const on = state.autoReady && state.settings.auto && auto.idle > TUNE.autoWait;
-    if (on !== auto.on) { auto.on = on; auto.dig = state.load < D.cap * 0.5; auto.t = 0; auto.down = false; engaged = false; auto.x = scoop.x; auto.z = scoop.z; }
+    if (on !== auto.on) { auto.on = on; auto.dig = state.load < D.cap * 0.5; auto.t = 0; auto.down = false; engaged = false; auto.x = scoop.x; auto.z = scoop.z; state.drop = dropOf(); }
     state.auto = on;
     if (!on) return false;
     L.autoTime += dt; auto.t -= dt; auto.fresh += dt;
@@ -972,7 +970,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     P1.x = FLD.cx; P1.y = 3; P1.z = FLD.cz; payStream(P1, hopTop, layer().gem, 40, { spread: 2.5, arc: 3, time: 1.2 }, v, 'bonus');
     fx.confetti(); sfx('layerDone'); world.miner.cheer(); audio.setCalm(true);
     if (last) { if (!state.won) { L.wins++; if (!bestWin || state.runTime < bestWin) bestWin = state.runTime; } state.won = true; }
-    describe(); checkAch(); preview(); save();
+    describe(); checkAch(); preview(); save(); scout();
     doneT = TUNE.doneWait; doneV = v; // the gems and the confetti get their moment before the dialog
   }
   function offerNext(reward) {
@@ -984,6 +982,8 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     }
     UI.showLayerDone({ layer: i, name: layer().name, next: next.name, armorNeed: needArmor() ? next.armor : null, armorHave: up.armor, canDescend: !needArmor(), reward, rewardText: coin(reward), time: clock(layerTime), relic: state.goal.relic && (state.goal.done ? state.goal.relic : 'Seni bekliyor, kazmaya devam et'), essenceGain: state.essenceGain, canPrestige: state.canPrestige, bestCombo: L.bestCombo }, nextLayer, toPlay);
   }
+  // a fall through many layers lands far from the next one: that place is built while this mound is still being dug
+  const scout = () => { const n = dropOf(); if (n > 1) world.regions?.prepare?.(state.layer + n); };
   // back to digging on a refilled mound, so there is always income
   function toPlay() {
     if (state.phase !== 'done') return;
@@ -1262,7 +1262,7 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     if (secT >= 0.5) {
       // average over ~20 s, honest from the first second
       emaN = Math.min(1, emaN + secT / 20); ema += (secAcc / secT - ema) * Math.min(1, secT / (20 * Math.max(0.12, emaN))); state.moneyPerSec = ema < 0.05 ? 0 : ema;
-      secT = 0; secAcc = 0; preview(); checkAch(); stats(); stepDaily(); setFresh();
+      secT = 0; secAcc = 0; preview(); if (state.progress > 0.5) scout(); checkAch(); stats(); stepDaily(); setFresh();
     }
   }
 
