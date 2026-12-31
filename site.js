@@ -2,6 +2,7 @@
   // isimsiz günlük ziyaret sayısı, bkz. gizlilik.html
   import(new URL('oyun/src/stats.js', document.currentScript.src)).then(m => m.count('z')).catch(() => {});
   const haberler = new URL('oyun/src/news.js', document.currentScript.src);
+  haberler.search = Math.floor(Date.now() / 3e5); // tarayıcı eski listeyi önbellekten vermesin, yeni sürüm hemen görünsün
   const $ = id => document.getElementById(id), root = document.documentElement;
   const EN = root.lang === 'en', d = (tr, en) => (EN ? en : tr);
 
@@ -83,6 +84,12 @@
       t.textContent = new Date(n.d + 'T12:00').toLocaleDateString(d('tr-TR', 'en-US'), { year: 'numeric', month: 'long', day: 'numeric' });
       for (const m of n[d('tr', 'en')]) { const l = document.createElement('li'); l.textContent = m; u.append(l); }
       a.append(t, h, u); once.before(a);
+    }
+    // son üç sürüm açık durur, eskiler tek satırın altında toplanır
+    const eski = [...kutu.querySelectorAll('article')].slice(3);
+    if (eski.length) {
+      const k = document.createElement('details'), b = document.createElement('summary');
+      k.className = 'eski'; b.textContent = d('Önceki sürümler', 'Earlier versions'); k.append(b, ...eski); kutu.append(k);
     }
   }).catch(() => {});
 

@@ -129,6 +129,7 @@ dt{color:var(--soft)}dd{font-weight:800}
 .haber .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px clamp(32px,6vw,88px)}
 .haber article{margin-top:24px;padding-left:24px;border-left:6px solid var(--lava)}
 .haber article+article{border-color:var(--line)}
+.haber .eski{margin-top:24px}.haber .eski summary{cursor:pointer;font-weight:700;color:var(--gold);padding:8px 0}.haber .eski article{border-color:var(--line)}
 .haber time{color:var(--soft);font-weight:600}
 .haber article ul{margin-top:10px;display:grid;gap:6px}
 .haber article li{padding-left:20px;position:relative}
