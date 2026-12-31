@@ -28,7 +28,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 
 // same rules as the HUD formatter, so every number on screen reads alike
-const tenth = v => 'x' + (v < 1000 ? String(Math.round(v * 10) / 10).replace('.', ',') : fmt(v));
+const tenth = v => 'x' + (v < 100 ? String(Math.round(v * 10) / 10).replace('.', ',') : fmt(v));
 export function fmt(n) {
   if (!Number.isFinite(n)) return '0';
   if (n < 0) return '-' + fmt(-n);
@@ -198,15 +198,15 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     };
     const g = mut('giant') ? 1.7 : 1, pct = v => '%' + Math.round(v * 100);
     set('scoop', fmt(D.cap), fmt(T.cap0 * T.capGrow ** (up.scoop + 1) * g), 'taşıma', 'Her seferde daha çok maden');
-    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'el kazancı', 'Vinç en yüksek hızda, artık her seviye elle taşıdığın yükü daha değerli yapar');
+    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'gelir', 'Vinç en yüksek hızda, artık her seviye elle taşıdığın yükü daha değerli yapar');
     else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'hız', 'Daha hızlı taşır, daha hızlı kazar');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
     if (up.armor >= 40) set('armor', tenth(1 + T.armorCool * up.armor), tenth(1 + T.armorCool * (up.armor + 1)), 'dayanım', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     else set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'serinlik', needArmor() ? `Sonraki katman için Sv. ${below().armor}` : 'Kepçe daha geç ısınır');
     state.model = model();
-    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'robot gücü', 'Platform doldu, artık her alım bütün ekibi bir üst modele geçirir');
+    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'güç', 'Platform doldu, artık her alım bütün ekibi bir üst modele geçirir');
     else set('robots', String(D.robots), String(D.robots + 1), 'robot', 'Kendi kendine maden taşır');
-    set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'robot yükü', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
+    set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'yük', D.robots ? 'Robotlar daha çok ve hızlı taşır' : 'Önce bir robot al');
     set('refinery', 'x' + fmt(T.refGrow ** up.refinery), 'x' + fmt(T.refGrow ** (up.refinery + 1)), 'değer', 'Her maden daha pahalıya satılır');
     for (const u of TREE) { const t = state.tree[u.id]; t.level = tree[u.id]; t.cost = t.level >= u.max ? 0 : cost(u, t.level); }
     state.armorNeed = needArmor() && (state.cleared || state.progress > 0.4) ? below().armor : null;

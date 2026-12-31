@@ -28,7 +28,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 
 // same rules as the HUD formatter, so every number on screen reads alike
-const tenth = v => 'x' + (v < 1000 ? String(Math.round(v * 10) / 10).replace('.', '.') : fmt(v));
+const tenth = v => 'x' + (v < 100 ? String(Math.round(v * 10) / 10).replace('.', '.') : fmt(v));
 export function fmt(n) {
   if (!Number.isFinite(n)) return '0';
   if (n < 0) return '-' + fmt(-n);
@@ -198,15 +198,15 @@ export function createGame({ world, fx, field, audio, ui = null, rng = Math.rand
     };
     const g = mut('giant') ? 1.7 : 1, pct = v => Math.round(v * 100) + '%';
     set('scoop', fmt(D.cap), fmt(T.cap0 * T.capGrow ** (up.scoop + 1) * g), 'load', 'More ore every trip');
-    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'hand pay', 'The crane is at top speed, each level now makes the loads you carry worth more');
+    if (up.crane >= T.craneTop) set('crane', tenth(T.craneHand ** (up.crane - T.craneTop)), tenth(T.craneHand ** (up.crane + 1 - T.craneTop)), 'pay', 'The crane is at top speed, each level now makes the loads you carry worth more');
     else set('crane', pct(1 + T.craneSpeed * up.crane), pct(1 + T.craneSpeed * (up.crane + 1)), 'speed', 'Moves faster, digs faster');
     // past level 40 the percentage hardly moves, so the card shows how many times longer the scoop holds out
     if (up.armor >= 40) set('armor', tenth(1 + T.armorCool * up.armor), tenth(1 + T.armorCool * (up.armor + 1)), 'resist', needArmor() ? `Next layer needs Lv. ${below().armor}` : 'Scoop heats up slower');
     else set('armor', pct(1 - 1 / (1 + T.armorCool * up.armor)), pct(1 - 1 / (1 + T.armorCool * (up.armor + 1))), 'cooling', needArmor() ? `Next layer needs Lv. ${below().armor}` : 'Scoop heats up slower');
     state.model = model();
-    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'robot power', 'The platform is full, every purchase now moves the whole crew up a model');
+    if (up.robots >= robotMax()) set('robots', tenth(T.model ** model()), tenth(T.model ** (model() + 1)), 'power', 'The platform is full, every purchase now moves the whole crew up a model');
     else set('robots', String(D.robots), String(D.robots + 1), 'robots', 'Hauls ore on its own');
-    set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'robot load', D.robots ? 'Robots carry more, faster' : 'Buy a robot first');
+    set('belt', fmt(D.carry * D.robotMult), fmt(D.carry * T.robotGrow * D.robotMult), 'load', D.robots ? 'Robots carry more, faster' : 'Buy a robot first');
     set('refinery', 'x' + fmt(T.refGrow ** up.refinery), 'x' + fmt(T.refGrow ** (up.refinery + 1)), 'value', 'All ore sells for more');
     for (const u of TREE) { const t = state.tree[u.id]; t.level = tree[u.id]; t.cost = t.level >= u.max ? 0 : cost(u, t.level); }
     state.armorNeed = needArmor() && (state.cleared || state.progress > 0.4) ? below().armor : null;
