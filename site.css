@@ -113,6 +113,12 @@ kbd{font:800 15px/1 'Baloo 2',sans-serif;background:#fff3dc;color:var(--ink);bor
 .kuyu dl{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:10px}
 .kuyu dl div{display:flex;gap:8px;align-items:baseline}
 dt{color:var(--soft)}dd{font-weight:800}
+.derin{margin-top:36px}
+.derin ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 12px}
+.derin li{padding:14px 16px;border-radius:14px;background:var(--rock);border-top:6px solid var(--r);display:grid;align-content:start}
+.derin b{font-size:24px;line-height:1.1;font-weight:800;color:color-mix(in srgb,var(--r) 80%,#fff)}
+.derin span{font-weight:700;line-height:1.25}.derin small{font-size:15px;color:var(--soft);margin-top:4px}
+.derin p{color:var(--soft)}
 @supports selector(:has(*)){
  .kuyu article{visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
  .inis:has(#k1:checked) .p1,.inis:has(#k2:checked) .p2,.inis:has(#k3:checked) .p3,.inis:has(#k4:checked) .p4,.inis:has(#k5:checked) .p5{visibility:visible;opacity:1}
@@ -212,6 +218,7 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
  .olcek span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .olcek label::before{left:10px;right:10px;width:auto;top:auto;bottom:7px;height:5px}
  .kuyu article{aspect-ratio:auto;align-content:start;align-items:start}.kuyu img{position:static;height:auto;aspect-ratio:4/3;object-position:35% 50%}.kuyu article>div{padding:14px 18px 20px;background:var(--k)}
+ .derin ol{grid-template-columns:minmax(0,1fr)}.derin li{grid-template-columns:76px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:0;border-left:6px solid var(--r);padding:11px 14px}.derin li small{margin:0}.derin b{font-size:20px}
  .haber .in{gap:56px}
  footer .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kunye{grid-column:1/-1}
  .genisMetin h2{font-size:26px;margin-top:42px}

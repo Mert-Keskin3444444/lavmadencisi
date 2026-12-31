@@ -1,6 +1,7 @@
 {
   // isimsiz günlük ziyaret sayısı, bkz. gizlilik.html
   import(new URL('oyun/src/stats.js', document.currentScript.src)).then(m => m.count('z')).catch(() => {});
+  const haberler = new URL('oyun/src/news.js', document.currentScript.src);
   const $ = id => document.getElementById(id), root = document.documentElement;
   const EN = root.lang === 'en', d = (tr, en) => (EN ? en : tr);
 
@@ -71,6 +72,19 @@
     if (sahne.requestFullscreen) sahne.requestFullscreen().then(() => cerceve?.focus()).catch(() => tam(true)); else tam(true);
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('tam') && !kucuk()) tam(false); });
+
+  // ---------- yenilikler: sayfada henüz yazmayan sürümler oyunun kendi listesinden (oyun/src/news.js) eklenir ----------
+  import(haberler).then(({ NEWS }) => {
+    const kutu = $('yenilikler'), var_ = new Set([...kutu.querySelectorAll('[data-surum]')].map(a => a.dataset.surum));
+    const once = kutu.querySelector('article');
+    for (const n of NEWS) if (!var_.has(n.v)) {
+      const a = document.createElement('article'), t = document.createElement('time'), h = document.createElement('h3'), u = document.createElement('ul');
+      a.dataset.surum = n.v; t.dateTime = n.d; h.textContent = d('Sürüm ', 'Version ') + n.v;
+      t.textContent = new Date(n.d + 'T12:00').toLocaleDateString(d('tr-TR', 'en-US'), { year: 'numeric', month: 'long', day: 'numeric' });
+      for (const m of n[d('tr', 'en')]) { const l = document.createElement('li'); l.textContent = m; u.append(l); }
+      a.append(t, h, u); once.before(a);
+    }
+  }).catch(() => {});
 
   // ---------- paylaşım ----------
   const soz = d('Volkanın içinde maden kazıyorum. Lav Madencisi 3D, tarayıcıda ücretsiz:', 'I am digging treasure out of a volcano. Lava Miner 3D, free in your browser:');
