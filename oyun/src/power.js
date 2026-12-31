@@ -216,7 +216,7 @@ export function createPower(g) {
     boostEnd() { if (!u.on) { audio.setFever?.(0); W.fever?.(0); } },
     onPerfect(streak) { charge(ULT.perfect + ULT.streak * Math.min(6, streak)); if (streak > 1) W.cam?.punch?.(0.12 + 0.03 * Math.min(6, streak)); },
     onDeliver(full) { if (full) charge(ULT.full); if (!waiting) sooner(); }, onVein(royal) { charge(royal ? ULT.royal : ULT.vein); }, onChest() { charge(ULT.chest); }, onBrave() { charge(ULT.brave); },
-    rescale(k) { pot *= k; shout *= k; }, // the money of the game changed its unit, see fit() in game.js
+    rescale(f) { pot = f(pot); shout = f(shout); }, // the money of the game changed its unit, see fit() in game.js
     quit() { if (u.on) { u.on = false; u.left = 0; W.cam?.storm?.(false); audio.setFever?.(0); W.fever?.(0); } if (bird) { bird = null; B.on = false; B.k = 0; state.bird = null; } pot = 0; },
     save: () => ({ ult: u.k, form: state.form, seen }),
     load(s) {
