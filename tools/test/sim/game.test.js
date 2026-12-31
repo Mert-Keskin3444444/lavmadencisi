@@ -214,6 +214,12 @@ test('menu time is no absence, a sleeping computer is; settings on the title do 
   } finally { delete globalThis.localStorage; }
 });
 
+test('closing the game during the opening scene keeps the offline income', () => {
+  let t = 1e12; const world = new Proxy(stubs().world, { get: (w, k) => (k === 'cam' ? { play() {} } : w[k]) }), opt = { world, now: () => t }, s = { ...blankSave(), t: t - 4 * 3600e3, bestLayer: 3, up: { robots: 3, belt: 5 } };
+  const a = make({ noStart: true, game: opt }); a.game.load(s); a.game.start(); a.run(2); assert.equal(a.S.phase, 'cinematic'); assert.ok(!a.log.offline); const left = a.game.getSnapshot();
+  t += 5000; const b = make({ noStart: true, game: opt }); b.game.load(left); b.game.start(); b.run(12); assert.ok(b.log.offline > 0, 'paid at the next start'); assert.ok(b.game.getSnapshot().t === t, 'and only once');
+});
+
 test('staying on a cleared layer refills it, and the way down stays open', () => {
   const g = make({ save: { remaining: 0.001, cleared: true, up: { scoop: 9, armor: 3 } }, noStart: true, fresh: true }); g.calm(); let stay; g.game.ui = new Proxy(g.ui, { get: (t, k) => (k === 'showLayerDone' ? (i, next, s) => { stay = s; } : t[k]) });
   g.game.start(); assert.equal(g.S.phase, 'done'); stay(); assert.equal(g.S.phase, 'play'); assert.ok(g.st.field.remaining > 0.4); g.digTo(0.95); g.unload(); assert.ok(g.G.L.deliveries === 1);
