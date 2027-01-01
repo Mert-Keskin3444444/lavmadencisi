@@ -61,11 +61,15 @@ h1{width:100%}#sahne h1 img{width:100%;margin-left:-3%}
 .tam #sahne{position:fixed;inset:0;height:100dvh;max-height:none;min-height:0;z-index:50}
 #kapat{display:none;position:fixed;z-index:60;left:50%;top:0;transform:translateX(-50%);min-height:44px;padding:0 16px;font-size:14px;border-radius:0 0 12px 12px;border-top:0;box-shadow:none;opacity:.8}
 
-.reklam{display:none;padding:26px 0;background:var(--deep);text-align:center}
+/* Alttaki bölüm .kaya ise kırık kenarı 50px yukarı taşar: reklamın üstüne gelmemeli. Oyun ekranına da 150px'ten yakın durmamalı. */
+.reklam{display:none;padding:26px 0;text-align:center}
 .reklam.dolu,.reklam.goster{display:block}
+.reklam:has(+.kaya){padding-bottom:84px}
+.reklam:has(ins[data-ad-status=unfilled]),.suzuk .reklam{display:none}
 .reklam small{display:block;font-size:13px;color:#c9a7b4;margin-bottom:6px}
-.kutu{margin-inline:auto;width:min(970px,100%);min-height:100px}
-.goster:not(.dolu) .kutu{border:2px dashed #a8697f;border-radius:12px;display:grid;place-content:center;min-height:120px;padding:12px;color:var(--soft)}
+.kutu{margin-inline:auto;width:min(970px,100%);min-height:280px}
+.metin .reklam .in{width:100%}
+.goster:not(.dolu) .kutu{border:2px dashed #a8697f;border-radius:12px;display:grid;place-content:center;padding:12px;color:var(--soft)}
 
 /* oyundaki kaya kenarı: bir bölüm ötekinin üstüne kırık bir hatla oturur */
 .kaya{position:relative;background:var(--rock)}
@@ -166,7 +170,8 @@ footer .in{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax
 .kunye img{width:150px}.kunye p{margin-top:8px;color:var(--soft);max-width:30em}
 footer h2{font-size:18px;margin-bottom:4px}
 footer nav a{display:block;color:var(--soft);padding:8px 0;width:fit-content}
-footer nav a:hover{color:var(--gold)}
+footer nav a:hover,footer .secim:hover{color:var(--gold)}
+footer .secim{display:block;text-decoration:underline;text-underline-offset:3px;min-height:0;border:0;border-radius:0;padding:8px 0;font:inherit;color:var(--soft);background:none;box-shadow:none;text-align:left}
 
 .metin{padding:48px 0 80px;max-width:70ch!important}
 .metin h1,.genisMetin h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin-bottom:12px}

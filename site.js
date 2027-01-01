@@ -58,10 +58,46 @@
     for (const v of dongu) g.observe(v);
   }
 
+  // ---------- reklam (ayarlar reklam.js'te) ----------
+  const R = window.REKLAM || {}, alanlar = [...document.querySelectorAll('.reklam')];
+  // Yalnız kendi adresimizde: eski adreste ve kopyalarda Google'a hiç bağlanılmaz
+  const adsense = alanlar.length && R.adsense && R.birim && location.hostname === new URL(document.querySelector('link[rel=canonical]').href).hostname;
+  if (adsense) {
+    window.adsbygoogle = window.adsbygoogle || [];
+    window.adBreak = window.adConfig = o => window.adsbygoogle.push(o);
+    // Google'ın izin penceresi yüklenince seçimi değiştirme bağlantısı altta belirir
+    const fc = window.googlefc = window.googlefc || {};
+    (fc.callbackQueue = fc.callbackQueue || []).push({ CONSENT_API_READY: () => {
+      const b = document.createElement('button'); b.className = 'secim'; b.textContent = d('Reklam çerezi seçimi', 'Ad cookie choices');
+      b.addEventListener('click', () => window.googlefc.showRevocationMessage());
+      document.querySelector('footer nav:last-of-type').append(b);
+    } });
+    const k = document.createElement('script');
+    k.async = true; k.crossOrigin = 'anonymous';
+    k.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(R.adsense);
+    document.head.append(k);
+    if (R.oyunOncesi) window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
+  }
+  for (const a of alanlar) {
+    const kutu = a.querySelector('.kutu'), kod = R.ozelKod?.[a.dataset.alan];
+    if (kod) {
+      a.classList.add('dolu');
+      kutu.append(document.createRange().createContextualFragment(kod)); // içindeki <script> de çalışır
+    } else if (adsense) {
+      a.classList.add('dolu');
+      const i = document.createElement('ins');
+      i.className = 'adsbygoogle'; i.style.display = 'block';
+      Object.assign(i.dataset, { adClient: R.adsense, adSlot: R.birim, adFormat: 'auto', fullWidthResponsive: 'true' });
+      kutu.append(i); window.adsbygoogle.push({});
+    } else kutu.textContent = d('Reklam buraya gelecek (yalnızca #reklam önizlemesinde görünür)', 'Ad goes here (only visible in the #reklam preview)');
+  }
+  const goster = () => alanlar.forEach(a => a.classList.toggle('goster', location.hash === '#reklam'));
+  goster(); addEventListener('hashchange', goster);
+
   if ($('sahne')) anaSayfa();
   function anaSayfa() {
   const adres = document.querySelector('link[rel=canonical]').href;
-  const sahne = $('sahne'), R = window.REKLAM || {};
+  const sahne = $('sahne');
   let cerceve = null;
 
   // ---------- oyun ----------
@@ -86,7 +122,7 @@
   function cik() { cerceve?.remove(); cerceve = null; root.classList.remove('oyunda'); tam(false); $('oyna').focus({ preventScroll: true }); sahne.scrollIntoView({ block: 'start' }); }
 
   const basla = () => {
-    if (!(R.oyunOncesi && R.adsense && window.adsbygoogle?.loaded)) return oyna();
+    if (!(R.oyunOncesi && adsense && window.adsbygoogle?.loaded)) return oyna();
     let bitti = false;
     const devam = () => { if (!bitti) { bitti = true; oyna(); } };
     window.adBreak({ type: 'preroll', name: 'oyun-oncesi', adBreakDone: devam });
@@ -149,32 +185,5 @@
     $('dugmeler').prepend(b);
   }
   $('kopyala').addEventListener('click', e => kopyala(e.currentTarget, adres));
-
-  // ---------- reklam ----------
-  const alanlar = [...document.querySelectorAll('.reklam')];
-  if (R.adsense) {
-    window.adsbygoogle = window.adsbygoogle || [];
-    window.adBreak = window.adConfig = o => window.adsbygoogle.push(o);
-    const k = document.createElement('script');
-    k.async = true; k.crossOrigin = 'anonymous';
-    k.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(R.adsense);
-    document.head.append(k);
-    if (R.oyunOncesi) window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
-  }
-  for (const a of alanlar) {
-    const ad = a.dataset.alan, kutu = a.querySelector('.kutu'), kod = R.ozelKod?.[ad], birim = R.birimler?.[ad];
-    if (kod) {
-      a.classList.add('dolu');
-      kutu.append(document.createRange().createContextualFragment(kod)); // içindeki <script> de çalışır
-    } else if (R.adsense && birim) {
-      a.classList.add('dolu');
-      const i = document.createElement('ins');
-      i.className = 'adsbygoogle'; i.style.display = 'block';
-      Object.assign(i.dataset, { adClient: R.adsense, adSlot: birim, adFormat: 'auto', fullWidthResponsive: 'true' });
-      kutu.append(i); window.adsbygoogle.push({});
-    } else kutu.textContent = d('Reklam buraya gelecek (yalnızca #reklam önizlemesinde görünür)', 'Ad goes here (only visible in the #reklam preview)');
-  }
-  const goster = () => alanlar.forEach(a => a.classList.toggle('goster', location.hash === '#reklam'));
-  goster(); addEventListener('hashchange', goster);
   }
 }

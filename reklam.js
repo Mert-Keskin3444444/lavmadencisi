@@ -1,12 +1,12 @@
-// REKLAM AYARLARI: para kazanmaya hazır olduğunda yalnızca bu dosyayı doldur.
-// Boş bırakılan alan sitede hiç görünmez. Alanların yerini görmek için adresin sonuna #reklam ekle.
+// REKLAM AYARLARI. Site reklamı yalnızca buradan açılır ve yalnızca kendi adresimizde (sayfadaki canonical adresi) çalışır.
+// Boş bırakılan alan sitede hiç görünmez, Google'a da bağlanılmaz. Alanların yerini görmek için adresin sonuna #reklam ekle.
 window.REKLAM = {
-  // Google AdSense yayıncı kimliğin. Örnek: 'ca-pub-1234567890123456'
+  // Google AdSense yayıncı kimliği. Örnek: 'ca-pub-1234567890123456'. Aynı kimlik ads.txt'de ve ana sayfalardaki google-adsense-account etiketinde de durur.
   adsense: '',
-  // AdSense'te açtığın her reklam biriminin numarası (data-ad-slot).
-  birimler: { ust: '', orta: '', alt: '' },
+  // AdSense'te açılan esnek görüntülü reklam biriminin numarası (data-ad-slot). Bütün alanlar bunu kullanır. Site onaylanıp izin penceresi kurulmadan doldurma.
+  birim: '',
   // Google "H5 Games Ads" onayı gelince true yap: Oyna'ya basınca oyundan önce kısa reklam çıkar.
   oyunOncesi: false,
-  // AdinPlay gibi başka bir ağ kullanıyorsan verdiği HTML kodunu buraya yapıştır (AdSense yerine geçer).
-  ozelKod: { ust: '', orta: '', alt: '' },
+  // AdinPlay gibi başka bir ağ kullanılırsa verdiği HTML kodu buraya (AdSense yerine geçer). Alanlar: ust, orta, alt, rehber, katman
+  ozelKod: {},
 };

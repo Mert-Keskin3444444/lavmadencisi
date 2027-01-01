@@ -30,6 +30,7 @@ async function yaz(en) {
     return `<li data-ara="${esc(ara)}"><img src="${p}img/site/derin-${k + 1}.webp" width="960" height="540" loading="lazy" alt="${esc(A.regionOf(i))}"><div><h3 class="sade">${esc(A.regionOf(i))}</h3><p class="yer">${t('Katman', 'Layers')} ${ilk}-${ilk + 9}</p><dl><div><dt>${t('Kural', 'Rule')}</dt><dd>${esc(L.name)}: ${esc(L.text)}</dd></div><div><dt>${t('Bekçi', 'Guardian')}</dt><dd>${esc(b.name)}${b.star > 5 ? ` (${b.star} ★)` : ` <span aria-label="${b.star} ${t('yıldız', b.star > 1 ? 'stars' : 'star')}">${y}</span>`}</dd></div></dl></div></li>`; };
   const bolge = k => { const ad = A.REGIONS[k];
     return `<section class="kuyuda kaya" id="${t('bolge', 'region')}-${k + 1}" style="--r:${RENK[k][0]};--k:${RENK[k][1]}"><div class="in"><h2>${esc(ad)}</h2><p>${t(`Katman ${k * 10 + 1}-${k * 10 + 10}`, `Layers ${k * 10 + 1}-${k * 10 + 10}`)}</p><ol>${Array.from({ length: 10 }, (_, j) => '\n' + kart(k * 10 + j)).join('')}\n</ol></div></section>`; };
+  const reklam = `<aside class="reklam" data-alan="katman"><div class="in"><small>${t('Reklam', 'Advertisement')}</small><div class="kutu"></div></div></aside>\n`; // içi reklam.js'e göre dolar
   const kisa = A.REGIONS.map((ad, k) => `<a href="#${t('bolge', 'region')}-${k + 1}" style="--r:${RENK[k][0]}"><b>${k * 10 + 1}-${k * 10 + 10}</b><span>${esc(ad)}</span></a>`).join('');
 
   // rehberdeki olay ve evren yasası listeleri de aynı kaynaktan gelir
@@ -75,7 +76,7 @@ ${ust}
 <label class="bul"><span>${t('Katman bul', 'Find a layer')}</span><input type="search" id="bul" autocomplete="off" placeholder="${t('Numara, ad ya da olay', 'Number, name or event')}"></label></div>
 <nav class="durak in" aria-label="${t('Bölgeler', 'Regions')}">${kisa}</nav>
 <p class="in sonuc" id="sonuc" role="status"></p>
-${A.REGIONS.map((_, k) => bolge(k)).join('\n')}
+${A.REGIONS.map((_, k) => (k === 3 || k === 7 ? reklam : '') + bolge(k)).join('\n')}
 <section class="kuyuda kaya" id="${t('alti', 'below')}" style="--r:#7fe9ff;--k:#0b1230"><div class="in"><h2>${t('100. katmanın altı', 'Below layer 100')}</h2><p>${t('Buradan sonra her on katmanda yeni bir bölge başlar ve bunun sonu yok. Her bölgenin kendi gökyüzü, havası ve kuralı var. İşte altısı.', 'From here on a new region starts every ten layers, and there is no last one. Each has its own sky, weather and rule. Here are six of them.')}</p><ol>${ALTI.map((i, k) => '\n' + alti(i, k)).join('')}\n</ol></div></section>
 <div class="in dip"><h2>${t('Sıradaki bölge kimsenin görmediği bir yer olabilir', 'The next region may be one nobody has seen')}</h2><p>${t('Yendiğin bekçiler orada geri döner: her yüz katmanda bir yıldız, yeni bir zırh ve yeni bir saldırıyla.', 'The guardians you beat return down there: one more star, new armor and a new attack every hundred layers.')}</p><a class="btn" href="./#oyna">${t('Kazmaya başla', 'Start digging')}</a></div>
 </main>

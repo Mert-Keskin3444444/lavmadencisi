@@ -32,7 +32,7 @@
 <link rel="preload" as="font" type="font/woff2" href="../fonts/baloo-2-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="image" href="../img/site/kapak.webp" media="(min-width:761px)">
 <link rel="preload" as="image" href="../img/site/dikey-600.webp" media="(max-width:760px)">
-<link rel="stylesheet" href="../site.css?v=13">
+<link rel="stylesheet" href="../site.css?v=14">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"name":"Lava Miner 3D","alternateName":"Lav Madencisi 3D","url":"https://lavaminer.com.tr/en/","image":"https://lavaminer.com.tr/img/share-en.jpg","description":"A free 3D mining game played in the browser. Dig treasure out of a live volcano with a crane, upgrade your gear and build a robot crew.","inLanguage":["tr","en"],"datePublished":"2026-12-26","genre":["Incremental","Simulation"],"gamePlatform":"Web browser","operatingSystem":"Any","applicationCategory":"GameApplication","playMode":"SinglePlayer","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"trailer":{"@id":"https://lavaminer.com.tr/en/#video"},"browserRequirements":"WebGL 2","screenshot":"https://lavaminer.com.tr/img/gameplay.webp"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","@id":"https://lavaminer.com.tr/en/#video","name":"Lava Miner 3D gameplay video","description":"Perfect scoops, an evolving crane, the Lava Tornado, the phoenix and one of the giant guardians.","thumbnailUrl":["https://lavaminer.com.tr/img/site/video-kapak.webp"],"contentUrl":"https://lavaminer.com.tr/img/basin/oynanis-720p.mp4","uploadDate":"2026-12-31T07:45:00Z","duration":"PT29S","inLanguage":"en"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[{"@type":"Question","name":"What is Lava Miner 3D?","acceptedAnswer":{"@type":"Answer","text":"A free 3D incremental mining game that runs in your browser. You dig ore out of a volcano with a crane, sell it, buy upgrades and robots, and go deeper layer by layer."}},{"@type":"Question","name":"Is it really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Nothing in the game costs money and there is no sign-up."}},{"@type":"Question","name":"Does the game end?","acceptedAnswer":{"@type":"Answer","text":"Clearing the Heart of the Volcano is the finish line, and the fastest finish list measures it. The mine does not stop there. Below layer 100 a new region still starts every ten layers, and there is no last one. Upgrades, numbers, universes and the leaderboard have no last step either."}},{"@type":"Question","name":"What do I lose in a Supernova?","acceptedAnswer":{"@type":"Answer","text":"Money, upgrades, Magma Essence, the tree and your layer in this universe start over. Your museum, achievements, machine form, daily streak and leaderboard record stay. In return all your income multiplies for good and you choose a new universe."}},{"@type":"Question","name":"How do I charge the Lava Tornado?","acceptedAnswer":{"@type":"Answer","text":"By digging well: perfect scoops fill it the most, then glowing veins, full loads, chests and eruptions you survive without a hit. When it is full, press R or the round button and steer the tornado for 9 seconds."}},{"@type":"Question","name":"Do I lose my progress when the game updates?","acceptedAnswer":{"@type":"Answer","text":"No. Your save, museum, achievements and leaderboard entry stay. Your crane also gets its form right away, based on the deepest layer you have reached."}},{"@type":"Question","name":"Are the layers really different?","acceptedAnswer":{"@type":"Answer","text":"Yes. Each of the first 100 layers has its own name, look and relic, and no two share the same rules. Early layers have one event, and deeper down two or three combine. A guardian waits on every tenth layer."}},{"@type":"Question","name":"Is my progress saved?","acceptedAnswer":{"@type":"Answer","text":"Yes, automatically in the browser you play in. Clearing browser data removes it. To move to another device or browser, use the save code in the game."}},{"@type":"Question","name":"How do I join the world leaderboard?","acceptedAnswer":{"@type":"Answer","text":"Press the leaderboard button in the game and pick a name, plus your country if you like. There is no account, and you can leave whenever you like. Your name, country and score are public, so do not use your real name."}},{"@type":"Question","name":"What does the autopilot do?","acceptedAnswer":{"@type":"Answer","text":"It unlocks with your first robot. While the game is open, take your hands off and the crane digs, buys upgrades and goes down to the next layer by itself. Touch the game and you are back in control."}},{"@type":"Question","name":"Do robots work while I am away?","acceptedAnswer":{"@type":"Answer","text":"They do. At first up to 8 hours of earnings wait for you, and Magma Essence can stretch that time. How much depends on your robots."}},{"@type":"Question","name":"Does it run on phones and older computers?","acceptedAnswer":{"@type":"Answer","text":"It runs in current browsers with WebGL 2 and adjusts its graphics to your device. If it stutters, lower the quality in the game settings."}}]}</script>
@@ -61,8 +61,6 @@
 <button id="kapat" class="dark">Exit game</button>
 <div class="in" id="cubuk"><span>Happy digging! Your progress saves itself in this browser.</span><button id="tamEkran" class="dark">Full screen</button><button id="cik" class="dark">Exit game</button></div>
 
-<aside class="reklam" data-alan="ust"><div class="in"><small>Advertisement</small><div class="kutu"></div></div></aside>
-
 <section class="izle" id="izle"><div class="in">
   <video controls playsinline muted preload="none" width="1280" height="720" poster="../img/site/video-kapak.webp" aria-label="Gameplay video, 29 seconds, no sound"><source src="../img/basin/oynanis-720p.mp4" type="video/mp4"></video>
   <div>
@@ -71,6 +69,8 @@
     <a class="buyut" href="../img/gameplay.webp"><img src="../img/site/gameplay-960.webp" width="960" height="540" loading="lazy" alt="Game screen: a perfect release, a combo of four, the tornado button and the upgrade cards"><span>Enlarge the game screen</span></a>
   </div>
 </div></section>
+
+<aside class="reklam" data-alan="ust"><div class="in"><small>Advertisement</small><div class="kutu"></div></div></aside>
 
 <section class="nasil kaya" id="nasil"><div class="in">
   <h2>Learn it in a minute</h2>
@@ -257,6 +257,6 @@
 </div></footer>
 <dialog id="buyuk" aria-label="Large image"><form method="dialog"><button class="dark">Close</button></form><img alt=""></dialog>
 <script src="../reklam.js"></script>
-<script src="../site.js?v=11"></script>
+<script src="../site.js?v=12"></script>
 </body>
 </html>
