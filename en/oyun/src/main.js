@@ -34,6 +34,7 @@ function firstTier(renderer) {
 function webgl2() { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch { return false; } }
 
 async function main() {
+  await window.lmKopru; // framed by another site: the save may still be on its way from the old address (tasi.js)
   const saved = readSave(), hot = window.claude?.hot;
   const want = saved?.settings?.quality ?? 'auto';
   await stage(0.15);
