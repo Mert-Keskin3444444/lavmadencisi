@@ -6,13 +6,15 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const KOK = path.resolve(import.meta.dirname, '../..'), ESKI = 'mert-keskin3444444.github.io', YENI = 'yeni-adres.example', EL = 'baska-site.example';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tasi-'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=deneme', '-keyout', `${tmp}/k`, '-out', `${tmp}/c`], { stdio: 'ignore' });
-let acik = true, gecikme = 0; // yeni adres yanıt veriyor mu, kaç ms sonra
+let acik = true, gecikme = 0, kopruKapali = false; // yeni adres yanıt veriyor mu, kaç ms sonra
 const TUR = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 const cevap = async (q, r) => {
   const host = q.headers.host.split(':')[0]; let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
-  if (host === EL) { r.setHeader('content-type', 'text/html'); if (p === '/gizli') r.setHeader('referrer-policy', 'no-referrer'); return r.end(p === '/gom' ? `<iframe src="https://${ESKI}/lavmadencisi/oyun/index.html" width=900 height=600></iframe>` : '<p>x</p>'); }
+  if (host === EL) { r.setHeader('content-type', 'text/html'); if (p === '/gizli') r.setHeader('referrer-policy', 'no-referrer'); const ic = { '/gom': `${ESKI}/lavmadencisi/oyun/index.html`, '/kur': `${ESKI}/lavmadencisi/bos`, '/kurY': `${YENI}/bos`, '/yeni': `${YENI}/en/oyun/?basla`, '/yeniEv': `${YENI}/en/`, '/calan': `${ESKI}/lavmadencisi/oyun/kopru.html` }[p];
+    return r.end(`<script>window.gelen = []; addEventListener('message', e => gelen.push(e.data))</script>` + (ic ? `<iframe src="https://${ic}" width=900 height=600 allow="autoplay"></iframe>` : '<p>x</p>')); }
   if (host === YENI) { if (gecikme) await new Promise(t => setTimeout(t, gecikme)); if (!acik) { r.statusCode = 503; return r.end(); } }
   else if (p.startsWith('/lavmadencisi/')) p = p.slice(13); else { r.statusCode = 404; return r.end(); }
+  if (kopruKapali && p.endsWith('/kopru.html')) return; // hiç yanıt yok
   if (p.endsWith('/')) p += 'index.html';
   r.setHeader('access-control-allow-origin', '*');
   let f = path.join(KOK, p); if (!fs.existsSync(f)) { r.statusCode = 404; f = path.join(KOK, '404.html'); }
@@ -84,6 +86,35 @@ const git = (p, u) => p.goto(u, { waitUntil: 'commit' }).catch(() => {});
   await git(p, `http://${YENI}/en/`); bak('http ile gelen https adresine geçer', await vardi(p, Y + 'en/'), p.url());
   await p.goto(Y + 'yok/boyle'); bak('404 sayfası kökte de düzgün', await p.evaluate(() => document.styleSheets.length === 1 && [...document.images].every(i => i.naturalWidth) && document.querySelector('.tr a').href) === Y);
   await p.goto(E + 'en/yok'); bak('404 sayfası eski adreste de düzgün', await p.evaluate(() => document.documentElement.lang === 'en' && [...document.images].every(i => i.naturalWidth) && document.querySelector('.en a').href) === E + 'en/'); await p.context().close();
+}
+{
+  // oyunu kendi sayfasında oynatan site eski adresten yeni adrese geçerse oradaki oyuncunun kaydı gelir
+  const G = `https://${EL}/`, cer = (p, ad) => p.frames().find(f => f.url().startsWith(ad)), bekle = async (p, ad) => { for (let i = 0; i < 80 && !cer(p, ad); i++) await p.waitForTimeout(100); return cer(p, ad); };
+  const koyIc = async (p, yol, ad, d) => { await p.goto(G + yol, { waitUntil: 'load' }); await (await bekle(p, ad)).evaluate(d => { for (const k in d) localStorage.setItem(k, d[k]); }, d); };
+  const okuIc = async (p, ad, k) => (await bekle(p, ad)).evaluate(k => localStorage.getItem(k), k);
+  const oynar = async (p, ad) => { const f = await bekle(p, ad); return f.waitForFunction(() => { const v = JSON.parse(localStorage.getItem('lav-madencisi-3d')); return v?.nova && v; }, null, { timeout: 60000 }).then(j => j.jsonValue(), () => null); };
+  const e = kayit(9, 7), ust = kayit(3, 1); let p = await yeniTarayici({ [K]: ust });
+  await koyIc(p, 'kur', E, { [K]: e, 'lav-madencisi-rank': '{"k":"x"}' });
+  await p.goto(G + 'yeni', { waitUntil: 'load' }); const l = await oynar(p, Y);
+  bak('gömülü oyun yeni adreste eski kaydıyla açılır', l?.layer === 7 && l.life.lgEarned >= 9 && await okuIc(p, Y, 'lav-madencisi-rank') === '{"k":"x"}', JSON.stringify(l)?.slice(0, 200));
+  bak('köprü bir kez sorulur ve çerçevesi kaldırılır', await okuIc(p, Y, 'lm-kopru') === 'ok' && !cer(p, E));
+  const z = kayit(1, 0); await koyIc(p, 'kurY', Y, { [K]: z }); await p.goto(G + 'yeni', { waitUntil: 'load' }); await p.waitForTimeout(1500);
+  bak('gömülü oyunda sıfırdan başlayan yine sıfırdan oynar', JSON.parse(await okuIc(p, Y, K)).layer === 0);
+  await koyIc(p, 'kur', E, {}); bak('eski kopya gömülü yerde de durur', await okuIc(p, E, K) === e); await p.context().close();
+
+  p = await yeniTarayici(); await koyIc(p, 'kur', E, { [K]: ust }); await koyIc(p, 'kurY', Y, { [K]: e }); await p.goto(G + 'yeni', { waitUntil: 'load' }); await p.waitForTimeout(2500);
+  bak('gömülü yerde daha ilerideki yeni kayda dokunulmaz', JSON.parse(await okuIc(p, Y, K)).layer === 7); await p.context().close();
+
+  p = await yeniTarayici(); await koyIc(p, 'kur', E, { [K]: e }); await p.goto(G + 'yeniEv', { waitUntil: 'load' });
+  await (await bekle(p, Y)).evaluate(() => { location.hash = '#oyna'; location.reload(); }).catch(() => {}); const l2 = await bekle(p, Y + 'en/oyun/').then(f => f && oynar(p, Y + 'en/oyun/'));
+  bak('ana sayfası gömülü sitede de oyun eski kaydıyla açılır', l2?.layer === 7, JSON.stringify(l2)?.slice(0, 200)); await p.context().close();
+
+  p = await yeniTarayici(); await koyIc(p, 'kur', E, { [K]: e }); await p.goto(G + 'calan', { waitUntil: 'load' }); await p.waitForTimeout(800);
+  bak('köprü kaydı başka siteye vermez', (await p.evaluate(() => gelen.length)) === 0); await p.context().close();
+
+  kopruKapali = true; p = await yeniTarayici(); await p.goto(G + 'yeni', { waitUntil: 'load' }); const l3 = await oynar(p, Y);
+  bak('eski adres yanıt vermezse gömülü oyun yine açılır', !!l3 && await okuIc(p, Y, 'lm-kopru') === '1'); await p.context().close(); kopruKapali = false;
+  p = await yeniTarayici(); await p.goto(Y + 'en/oyun/', { waitUntil: 'load' }); bak('kendi adresinde açılan oyun köprüyü sormaz', await p.evaluate(() => !('lmKopru' in window) && localStorage.getItem('lm-kopru') === null)); await p.context().close();
 }
 await b.close(); fs.rmSync(tmp, { recursive: true });
 console.log(kotu ? `${kotu} hata` : 'hepsi tamam'); process.exit(kotu ? 1 : 0);
