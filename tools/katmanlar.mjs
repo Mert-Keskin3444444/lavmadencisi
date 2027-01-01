@@ -63,6 +63,7 @@ async function yaz(en) {
 <meta property="og:image" content="${SITE}img/${t('paylasim.jpg', 'share-en.jpg')}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${t('Volkanın içinde altın yığınını kazan vinç ve Lav Madencisi logosu', 'A crane digging a pile of gold inside a volcano, with the Lava Miner logo')}">
 <meta name="twitter:card" content="summary_large_image">
 ${css}
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: t('Lav Madencisi 3D', 'Lava Miner 3D'), item: SITE + t('', 'en/') }, { '@type': 'ListItem', position: 2, name: t('100 katman', '100 layers'), item: url }] })}</script>
