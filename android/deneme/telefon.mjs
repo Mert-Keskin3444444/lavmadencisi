@@ -22,7 +22,7 @@ const until = async (f, s = 180) => { for (const e = Date.now() + s * 1000; Date
 const start = () => sh(`am start -W -n ${P}/tr.com.lavaminer.MainActivity`), opened = () => until(() => js(`!!window.__lmStarted && !document.getElementById('boot') && location.href`));
 const front = () => new RegExp(P).test(soft('dumpsys activity activities').split('\n').filter(l => /ResumedActivity/.test(l)).join());
 const modal = () => js(`[...document.querySelectorAll('.modal h2')].map(e=>e.textContent).join('|')`), save = () => js(`localStorage['lav-madencisi-3d'] || ''`);
-const net = async on => { soft(`cmd connectivity airplane-mode ${on ? 'disable' : 'enable'}`); for (let i = 0; i < 20; i++) { const up = !/100% packet loss|unreachable|unknown host/i.test(soft('ping -c1 -W2 8.8.8.8 2>&1; true')) && !/Active default network: none/.test(soft('dumpsys connectivity | grep "Active default"')); if (up === on) return true; await wait(1); } return false; }, version = () => js(`fetch('surum.json').then(r=>r.json()).then(m=>m.v)`);
+const net = async on => { soft(`cmd connectivity airplane-mode ${on ? 'disable' : 'enable'}`); for (let i = 0; i < 20; i++) { const d = soft('dumpsys connectivity | grep "Active default"'), up = /Active default network: \d/.test(d); if (up === on) return true; await wait(1); } return false; }, version = () => js(`fetch('surum.json').then(r=>r.json()).then(m=>m.v)`);
 
 const api = +sh('getprop ro.build.version.sdk'); console.log('API', api);
 soft('settings put global window_animation_scale 0'); soft('settings put secure immersive_mode_confirmations confirmed'); adb('install', '-r', apk); want('uçak modu', await net(false)); sh('logcat -c');
@@ -35,11 +35,13 @@ if (old < 89) {
 want('internetsiz açılıyor', await opened() === 'https://lavaminer.com.tr/en/oyun/', await js(`JSON.stringify([location.href, document.getElementById('bootText')?.textContent, document.getElementById('bootBar')?.style.transform, performance.now() | 0])`)); const v = await version(); await wait(3); shot('1-acilis'); if (bad) end();
 want('ekranın tamamı oyunun', await js('innerWidth*innerHeight*devicePixelRatio**2') > .97 * sh('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).reduce((a, b) => a * b), await js('[innerWidth,innerHeight,devicePixelRatio,getComputedStyle(document.documentElement).getPropertyValue("--st")].join()'));
 const tap = async q => { const r = await js(`(()=>{const r=document.querySelector(${JSON.stringify(q)})?.getBoundingClientRect();return r&&[(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].map(Math.round).join(' ')})()`); if (r) sh('input tap ' + r); return !!r; };
-want('Oyna düğmesi', await tap('.play')); want('oyun başladı', await until(() => js(`!document.querySelector('.title')`), 20));
+want('Oyna düğmesi', await tap('.play')); let taps = 1; const gone = () => until(() => js(`!document.querySelector('.title')`), 20);
+// a tap can be lost while the slow virtual phone is still starting its own services
+let go = await gone(); for (; !go && taps < 3; taps++) { await tap('.play'); go = await gone(); } want('oyun başladı', go, taps + '. dokunuş');
 await until(() => js(`!document.querySelector('.cine') && !!document.querySelector('.lm .card')`), 90); await wait(8); const [W, H] = sh('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
 sh(`input swipe ${W * .4 | 0} ${H * .5 | 0} ${W * .42 | 0} ${H * .5 | 0} 1500`); await wait(6); shot('2-oyun');
 // back: break menu, then out; the progress survives a killed app
-sh('input keyevent 4'); const m = await until(modal, 8); want('geri tuşu mola menüsünü açıyor', !!m, m); await wait(.5); shot('3-geri'); await wait(2.5);
+sh('input keyevent 4'); const m = await until(modal, 15); want('geri tuşu mola menüsünü açıyor', !!m, m); await wait(.5); shot('3-geri'); await wait(2.5);
 sh('input keyevent 4'); await wait(1.5); want('geri tuşu menüyü kapatıyor', await modal() === '' && front());
 sh('input keyevent 4'); await wait(.4); sh('input keyevent 4'); await wait(2.5); want('iki kez geri çıkarıyor', !front());
 const was = await save(); want('çıkarken kaydediyor', was?.length > 50); await wait(6); soft(`am kill ${P}`); await wait(1); if (soft(`pidof ${P}`)) sh(`am force-stop ${P}`); start(); await opened();

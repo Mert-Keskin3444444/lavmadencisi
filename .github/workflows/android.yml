@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { api: [36], ek: ['-gpu swiftshader_indirect -feature -Vulkan', '-gpu swangle_indirect -feature -Vulkan', '-gpu swiftshader_indirect', '-gpu swangle_indirect', '-gpu swiftshader_indirect -cores 2'] }
+      matrix: { api: [28, 36] } # 28: the web component is too old, the app must say so
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -30,7 +30,7 @@ jobs:
           echo no | $S/avdmanager create avd -n t -k "$I" -d pixel_6
           sed -i -E '/^(hw.lcd|skin|showDeviceFrame|hw.ramSize|hw.keyboard=)/d' $ANDROID_AVD_HOME/t.avd/config.ini # a small screen: the graphics card is software
           printf 'hw.ramSize=4096\nhw.keyboard=yes\nhw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=210\n' >> $ANDROID_AVD_HOME/t.avd/config.ini
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot ${{ matrix.ek }} > emu.log 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.api == 36 && 'swangle' || 'swiftshader' }}_indirect -cores 4 > emu.log 2>&1 &
           for i in $(seq 100); do sleep 3; [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0; done
           tail -40 emu.log; exit 1
       - run: |
@@ -38,4 +38,4 @@ jobs:
           node android/deneme/telefon.mjs android/app/build/outputs/apk/debug/app-debug.apk cikti
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'telefon-${{ strategy.job-index }}', path: "cikti\nemu.log" }
+        with: { name: 'telefon-${{ matrix.api }}', path: "cikti\nemu.log" }

@@ -191,8 +191,9 @@ public final class MainActivity extends ComponentActivity {
             try {
                 Thread.sleep(8000); // the opening first
                 while (onde) {
-                    try { paketler.get(yol).guncelle(d -> siteden(yol + d)); } catch (Exception e) { /* offline, or not everywhere yet: the next look tries again */ }
-                    Thread.sleep(ARALIK);
+                    long bekle = ARALIK;
+                    try { paketler.get(yol).guncelle(d -> siteden(yol + d)); } catch (Exception e) { bekle = 60000; /* offline, or not everywhere yet: look again soon */ }
+                    Thread.sleep(bekle);
                 }
             } catch (InterruptedException e) { /* the app left the screen */ }
         }, "guncelleme");
