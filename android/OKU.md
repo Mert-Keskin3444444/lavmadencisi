@@ -20,4 +20,4 @@ Mağazaya giden dosya: `app/build/outputs/bundle/release/app-release.aab`. Her g
 
 ## Deneme
 
-`android/` değişen her PR'da GitHub uygulamayı üç sanal telefonda dener (`.github/workflows/android.yml`): internetsiz açılış, geri tuşu, kayıt, paylaşma, siteden güncelleme, dil ve yan tutuş. Resimler işin çıktılarındadır. Bağlı bir telefonda: `node android/deneme/telefon.mjs <apk> <klasör>`. Güncelleme denemesi, apk'nın sitedekinden farklı bir sürümle derlenmiş olmasını ister.
+`android/` değişen her PR'da GitHub uygulamayı iki sanal telefonda (Android 9 ve 16) dener (`.github/workflows/android.yml`): internetsiz açılış, geri tuşu, kayıt, paylaşma, siteden güncelleme, dil ve yan tutuş. Resimler işin çıktılarındadır. Bağlı bir telefonda: `node android/deneme/telefon.mjs <apk> <klasör>`. Güncelleme denemesi, apk'nın sitedekinden farklı bir sürümle derlenmiş olmasını ister.
