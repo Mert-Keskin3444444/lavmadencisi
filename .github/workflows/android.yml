@@ -33,7 +33,9 @@ jobs:
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 > emu.log 2>&1 &
           for i in $(seq 100); do sleep 3; [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0; done
           tail -40 emu.log; exit 1
-      - run: PATH=$ANDROID_HOME/platform-tools:$PATH node android/deneme/telefon.mjs android/app/build/outputs/apk/debug/app-debug.apk cikti
+      - run: |
+          export PATH=$ANDROID_HOME/platform-tools:$PATH; mkdir -p cikti; (adb logcat > cikti/canli.txt &) ; (while sleep 10; do date; free -m | sed -n 2p; ps -C qemu-system-x86_64-headless -o rss,pcpu,stat --no-headers; done > cikti/makine.txt &)
+          node android/deneme/telefon.mjs android/app/build/outputs/apk/debug/app-debug.apk cikti
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'telefon-${{ matrix.api }}', path: "cikti\nemu.log" }
