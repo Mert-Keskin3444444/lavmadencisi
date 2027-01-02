@@ -4,7 +4,10 @@ import fs from 'node:fs';
 const [, , apk, out = 'cikti'] = process.argv, P = 'tr.com.lavaminer.deneme', LOG = [];
 fs.mkdirSync(out, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28, timeout: 90000 }), sh = c => adb('shell', c).toString().trim(), soft = c => { try { return sh(c); } catch (e) { return String(e.stdout ?? ''); } };
-const wait = s => new Promise(r => setTimeout(r, s * 1000)), shot = n => fs.writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p'));
+const wait = s => new Promise(r => setTimeout(r, s * 1000)), shot = n => { try { fs.writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')); } catch (e) { console.log('resim yok', n); } };
+// whatever happens, the phone's own log is kept
+const end = () => { try { fs.writeFileSync(`${out}/log.txt`, adb('logcat', '-d')); } catch { /* no phone left */ } fs.writeFileSync(`${out}/sonuc.txt`, LOG.join('\n')); process.exit(bad ? 1 : 0); };
+process.on('uncaughtException', e => { console.log('HATA', e.message); bad++; end(); }); setTimeout(() => { console.log('HATA süre doldu'); bad++; end(); }, 14 * 60000);
 let bad = 0; const want = (t, ok, x = '') => { if (!ok) bad++; const l = `${ok ? 'ok  ' : 'HATA'} ${t} ${x}`; LOG.push(l); console.log(l); };
 // a fresh connection for every question: the page may have been reopened in between
 async function js(code) {
@@ -24,12 +27,12 @@ const net = on => { soft(`svc wifi ${on ? 'enable' : 'disable'}`); soft(`svc dat
 const api = +sh('getprop ro.build.version.sdk'); console.log('API', api);
 soft('settings put global window_animation_scale 0'); soft('settings put secure immersive_mode_confirmations confirmed'); adb('install', '-r', apk); net(false); await wait(4); sh('logcat -c');
 start();
-const old = await until(async () => { await js('1'); const u = soft('dumpsys package com.google.android.webview | grep versionName') || soft('dumpsys package com.android.webview | grep versionName') || '999'; return +(/versionName=(\d+)/.exec(u)?.[1] ?? 999); }, 30);
+const old = await until(async () => { const u = soft('dumpsys package com.google.android.webview | grep versionName') || soft('dumpsys package com.android.webview | grep versionName') || '999'; return +(/versionName=(\d+)/.exec(u)?.[1] ?? 999); }, 30);
 console.log('WebView', old);
 if (old < 89) {
-  await wait(6); shot('eski'); soft('uiautomator dump /sdcard/u.xml'); want('eski WebView uyarısı', /too old/.test(soft('cat /sdcard/u.xml'))); process.exit(bad ? 1 : 0);
+  await wait(6); shot('eski'); soft('uiautomator dump /sdcard/u.xml'); want('eski WebView uyarısı', /too old/.test(soft('cat /sdcard/u.xml'))); end();
 }
-want('internetsiz açılıyor', await opened() === 'https://lavaminer.com.tr/en/oyun/'); await wait(3); shot('1-acilis');
+want('internetsiz açılıyor', await opened() === 'https://lavaminer.com.tr/en/oyun/', await js(`JSON.stringify([location.href, document.getElementById('bootText')?.textContent, document.getElementById('bootBar')?.style.transform, performance.now() | 0])`)); await wait(3); shot('1-acilis'); if (bad) end();
 want('ekranın tamamı oyunun', await js('innerWidth*innerHeight*devicePixelRatio**2') > .97 * sh('wm size').match(/(\d+)x(\d+)/).slice(1).reduce((a, b) => a * b), await js('[innerWidth,innerHeight,devicePixelRatio,getComputedStyle(document.documentElement).getPropertyValue("--st")].join()'));
 const tap = async q => { const r = await js(`(()=>{const r=document.querySelector(${JSON.stringify(q)})?.getBoundingClientRect();return r&&[(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].map(Math.round).join(' ')})()`); if (r) sh('input tap ' + r); return !!r; };
 want('Oyna düğmesi', await tap('.play')); want('oyun başladı', await until(() => js(`!document.querySelector('.title')`), 20));
@@ -51,5 +54,4 @@ net(false); await wait(3); sh(`am force-stop ${P}`); start(); await opened(); wa
 // language and a turned screen
 if (api >= 33) for (const [l, y] of [['tr-TR', 'oyun/'], ['pt-BR', 'pt/oyun/']]) { sh(`cmd locale set-app-locales ${P} --locales ${l}`); await wait(2); start(); want('dil ' + l, await until(async () => await opened() === 'https://lavaminer.com.tr/' + y, 60)); await wait(2); shot('5-' + l); }
 soft('settings put system accelerometer_rotation 0'); soft('settings put system user_rotation 1'); await wait(4); want('yan tutuş', await js('innerWidth>innerHeight') === true); shot('6-yan');
-const log = adb('logcat', '-d').toString(); fs.writeFileSync(`${out}/log.txt`, log); want('çökme yok', !/FATAL EXCEPTION[^]{0,200}lavaminer|Renderer process \(\d+\) crash/.test(log));
-fs.writeFileSync(`${out}/sonuc.txt`, LOG.join('\n')); process.exit(bad ? 1 : 0);
+const log = adb('logcat', '-d').toString(); want('çökme yok', !/FATAL EXCEPTION[^]{0,200}lavaminer|Renderer process \(\d+\) crash/.test(log)); end();
