@@ -1,0 +1,472 @@
+## src/ui.js
+! root.lang = 'tr' ⇒ root.lang = 'ja'
+## src/stats.js
+! document.documentElement.lang === 'en' ? 'en' : 'tr' ⇒ 'ja'
+## src/ach.js
+Deliver ${n} load${s} ⇒ 積み荷を${n}回届ける
+Get ${n} perfect scoop${s} ⇒ パーフェクトを${n}回出す
+Get ${n} perfect scoops in a row ⇒ パーフェクトを${n}回連続で出す
+Dig ${n} glowing veins ⇒ 光る鉱脈を${n}本掘る
+Dig ${n} royal vein${s} ⇒ 王の鉱脈を${n}本掘る
+Open ${n} treasure chest${s} ⇒ 宝箱を${n}個開ける
+Survive ${n} eruption${s} without a hit ⇒ 噴火を${n}回、無傷で乗り切る
+Use the Lava Tornado ${n} time${s} ⇒ 溶岩トルネードを${n}回使う
+Catch ${n} phoenix${s && 'es'} ⇒ フェニックスを${n}羽つかまえる
+Defeat ${n} guardian${s} ⇒ ガーディアンを${n}体倒す
+Reach Layer ${n} ⇒ 階層${n}に到達
+Earn a total with ${n} zeros ⇒ 累計で0が${n}個つく額を稼ぐ
+Reach evolution ${n} ⇒ 進化${n}に到達
+Find ${n} relic${s} ⇒ 秘宝を${n}個見つける
+Erupt the volcano ${n} time${s} ⇒ 火山を${n}回噴火させる
+Set off ${n} Supernova${s} ⇒ 超新星を${n}回起こす
+Stardust ⇒ 星くず
+Clear the Heart of the Volcano ${n} time${s} ⇒ 火山の心臓を${n}回クリア
+Fix ${n} robots ⇒ ロボットを${n}台直す
+Set off ${n} dynamites ⇒ 爆薬を${n}回使う
+Use Frost Wave ${n} times ⇒ 氷の波を${n}回使う
+Use the Magnet ${n} times ⇒ 磁石を${n}回使う
+Irresistible ⇒ 逆らえない引力
+Finish the tasks of ${n} day${s} ⇒ ミッションを${n}日分クリア
+Finish the tasks ${n} days in a row ⇒ ミッションを${n}日連続でクリア
+Run the autopilot for ${n} hour${s} ⇒ 自動運転を${n}時間動かす
+Buy ${n} upgrades ⇒ 強化を${n}回買う
+Shopping List ⇒ お買い物リスト
+Play for ${n} hour${s} ⇒ ${n}時間プレイする
+One More Scoop ⇒ もうひとすくいだけ
+Collect ${n} Magma Essence in total ⇒ マグマエッセンスを累計${n}集める
+Down to the Essence ⇒ エッセンスまで掘りつくせ
+Bronze ⇒ ブロンズ
+Silver ⇒ シルバー
+Gold ⇒ ゴールド
+Emerald ⇒ エメラルド
+Diamond ⇒ ダイヤ
+Ruby ⇒ ルビー
+Magma ⇒ マグマ
+The next stars are ${metal(w.star + 1).name}, +${1 + w.star / 5}% income each ⇒ 次の星は${metal(w.star + 1).name}、1つにつき収入+${1 + w.star / 5}%
+${title}: star ${star} (+${gain}% income) ⇒ ${title}：星${star}（収入+${gain}%）
+## src/daily.js
+Get ${n} perfect scoops ⇒ パーフェクトを${n}回出す
+Deliver ${n} loads ⇒ 積み荷を${n}回届ける
+Dig ${n} glowing veins ⇒ 光る鉱脈を${n}本掘る
+Survive ${n} eruption${n > 1 ? 's' : ''} without a hit ⇒ 噴火を${n}回、無傷で乗り切る
+Open ${n} treasure chests ⇒ 宝箱を${n}個開ける
+Buy ${n} upgrades ⇒ 強化を${n}回買う
+Use Frost Wave ${n} times ⇒ 氷の波を${n}回使う
+Use the Lava Tornado ${n} times ⇒ 溶岩トルネードを${n}回使う
+Use the Magnet ${n} times ⇒ 磁石を${n}回使う
+Set off ${n} dynamites ⇒ 爆薬を${n}回使う
+Fix ${n} robots ⇒ ロボットを${n}台直す
+Extra task done:  ⇒ 追加ミッション達成：
+Daily task done:  ⇒ デイリーミッション達成：
+Daily tasks complete! ⇒ デイリーミッション完了！
++${e} Magma Essence. ${row} days in a row ⇒ マグマエッセンス+${e}。${row}日連続
++${e} Magma Essence. Come back tomorrow for more ⇒ マグマエッセンス+${e}。明日また来てね
+Extra tasks complete! ⇒ 追加ミッション完了！
++${e} Magma Essence. Three more are ready ⇒ マグマエッセンス+${e}。次の3つが出ています
+## src/events.js
+Cable frozen! ⇒ ケーブルが凍った！
+THE GUARDIAN IS BACK! ⇒ ガーディアンが帰ってきた！
+THE GUARDIAN WAKES! ⇒ ガーディアンが目覚めた！
+${B.name}, ${B.star} star${B.star > 1 ? 's' : ''}. It has learned new attacks! ⇒ ${B.name}、星${B.star}。新しい攻撃を覚えてきた！
+${B.name} is here! Every load you unload hits it ⇒ ${B.name}があらわれた！積み荷を降ろすたびに当たる
+GOLDEN HOUR! ⇒ ゴールデンタイム！
+Loads you carry pay 4x for 12 seconds ⇒ 12秒間、自分で運ぶ積み荷が4倍
+Golden hour: loads pay 4x ⇒ ゴールデンタイム：積み荷が4倍
+Golden hour in ${Math.ceil(s.t)}s ⇒ ゴールデンタイムまで${Math.ceil(s.t)}秒
+Chain ${n}: rush to the next vein ⇒ チェイン${n}：次の鉱脈へ急げ
+Find a vein to start a chain ⇒ 鉱脈を見つけてチェイン開始
+Unload to cool down ⇒ 降ろして冷まそう
+Runaway chest! Chase it ⇒ 宝箱が逃げた！追いかけろ
+Move! Lightning is hunting you ⇒ 動いて！雷に狙われている
+Icy cable, slow down early ⇒ ケーブルが凍結。早めに減速を
+In the spring, the scoop cools ⇒ 泉の中ではバケットが冷える
+Load blows up in ${Math.max(0, lim - s.t).toFixed(1)}s ⇒ あと${Math.max(0, lim - s.t).toFixed(1)}秒で積み荷が爆発
+The load blew up! ⇒ 積み荷が爆発した！
+Burning! Dig right here ⇒ あつあつ！ここを掘れ
+Hot, very close ⇒ あつい。すぐ近く
+Warm ⇒ あたたかい
+Cold, far away ⇒ つめたい。まだ遠い
+Robots are asleep, wake them with a full load ⇒ ロボットが居眠り中。満タンの積み荷で起こそう
+Robots stay awake for ${Math.ceil(s.t)}s ⇒ ロボットは残り${Math.ceil(s.t)}秒起きている
+Dig under the light ⇒ 光の下を掘ろう
+Crust cracked, dig fast ⇒ 地殻が割れた。急いで掘ろう
+Hard crust: crack it with a perfect scoop ⇒ 固い地殻：パーフェクトで割ろう
+The robots are off, their share is yours ⇒ ロボットはお休み。その分はあなたに
+Robots down: ${d}. Pick them up ⇒ 倒れたロボット：${d}台。起こそう
+Lid open, unload ⇒ フタが開いた。降ろそう
+Lid opens in ${Math.ceil(s.t)}s ⇒ フタが開くまで${Math.ceil(s.t)}秒
+The magnet pulls the ore in ⇒ 磁石が鉱石を引き寄せている
+Your load is leaking, hurry to the hopper ⇒ 積み荷がもれている。ホッパーへ急げ
+Order: ${s.left} to go, ${Math.ceil(s.t)}s ⇒ 注文：あと${s.left}回、残り${Math.ceil(s.t)}秒
+Order missed, a new one is coming ⇒ 注文に間に合わなかった。次が来る
+Rush order: deliver 3 full loads ⇒ 特急注文：満タンの積み荷を3回届けよう
+Waiting for a new order ⇒ 次の注文を待っています
+This ground is tired, move on ⇒ この地面はお疲れ。場所を変えよう
+The quake exposed rich ore: loads pay 1.8x ⇒ 地震で良い鉱石が出た：積み荷が1.8倍
+Wind is blowing, steer against it ⇒ 風が吹いている。逆へ動かそう
+Lava is rising, lift the scoop ⇒ 溶岩が上がってくる。バケットを上げて
+Lava is high, stay up ⇒ 溶岩が高い。上にいよう
+Quake coming, empty the scoop ⇒ 地震が来る。バケットを空に
+The ground is shaking ⇒ 地面が揺れている
+The load shook loose ⇒ 揺れで積み荷が落ちた
+You are in the gas, get out ⇒ ガスの中だ。外へ出よう
+The spirit is close, run ⇒ 精霊が近い。逃げろ
+The spirit spilled your load ⇒ 精霊が積み荷をこぼした
+CAUGHT! ⇒ つかまった！
+Order complete ⇒ 注文達成
+## src/evrim.js
+Steel Scoop ⇒ 鋼のバケット
+Every great miner started with this one. ⇒ 偉大な鉱夫はみんな、ここから始めた。
+Ember Scoop ⇒ 残り火のバケット
+Lava glows in every crack. ⇒ ひび割れのすべてで溶岩が光る。
+Golden Scoop ⇒ 黄金のバケット
+Solid gold and gems. You earned the right to show off. ⇒ 純金と宝石。見せびらかす権利は十分ある。
+Volcano Claw ⇒ 火山の爪
+Not a scoop any more. A claw. ⇒ もうバケットじゃない。爪だ。
+Emerald Dragon ⇒ エメラルドの竜
+It doesn’t dig the ore. It bites. ⇒ 鉱石は掘らない。かみつく。
+Core Engine ⇒ コアエンジン
+Runs on the same fire as the core of the Earth. ⇒ 地球の核と同じ炎で動く。
+Ice Queen ⇒ 氷の女王
+Ice cold in the middle of the lava. ⇒ 溶岩の真ん中でも、ひんやり。
+Storm Crown ⇒ 嵐の冠
+The lightning is on your side now. ⇒ これからは雷が味方だ。
+Black Hole Scoop ⇒ 黒い穴のバケット
+Not even light gets away. What chance does ore have? ⇒ 光さえ逃げられない。鉱石ならなおさら。
+Heart of the Sun ⇒ 太陽の心臓
+You brought your own sun to the volcano. ⇒ 火山に自分の太陽を持ってきた。
+It has its own moons now. It even named one. ⇒ 自分の月ができた。1つには名前までつけた。
+Rings spin around it now. Saturn is jealous. ⇒ まわりを輪が回りはじめた。土星がうらやましがっている。
+It put on a crown. We await its orders. ⇒ 冠をかぶった。ご命令をどうぞ。
+Spinning blades underneath. Not for making salad. ⇒ 下で刃が回っている。サラダ用ではない。
+It grew crystal wings. It can’t fly. It just shows off. ⇒ 水晶の翼が生えた。飛べない。見せたいだけ。
+It opened up like a giant flower. Do not sniff it. ⇒ 巨大な花のように開いた。においをかがないこと。
+Crystals float around it. Keep your hands to yourself. ⇒ まわりに水晶が浮いている。お手を触れないでください。
+It grew horns. Doors are a problem now. ⇒ 角が生えた。ドアを通るのがひと苦労。
+It wears a giant gear around its waist. Suits it, too. ⇒ 腰に巨大な歯車。これがまた似合う。
+Lightning runs all over it. Do not touch it in socks. ⇒ 全身を稲妻が走る。靴下でさわらないこと。
+A nebula gathered around it. Impossible to dust. ⇒ 星雲が集まってきた。ほこり取りは不可能。
+Its rim caught fire. Relax, it’s on purpose. ⇒ ふちに火がついた。大丈夫、わざとです。
+## src/kurallar.js
+! import { EN } from './atlas.js'; ⇒ import { EN } from './atlas.js';
+! `${B.how[1]} ${G.who[1]}` ⇒ `${B.how[1]}${G.who[1]}`
+, your own loads pay ${times(r * LG)} ⇒ 、自分の積み荷${times(r * LG)}
+Income ${times(lg(1.8) + r * LG)} ⇒ 収入${times(lg(1.8) + r * LG)}
+Capacity x${num(up(1.7, 2.6, r))} ⇒ 容量x${num(up(1.7, 2.6, r))}
+Vein income ${times(lg(4) + r * LG)} ⇒ 鉱脈の収入${times(lg(4) + r * LG)}
+Robots carry ${times(lg(2.5) + r * LG)} ⇒ ロボットの積載${times(lg(2.5) + r * LG)}
+Perfect bonus ${times(lg(7) + r * LG)} ⇒ パーフェクトボーナス${times(lg(7) + r * LG)}
+Untouched eruption bonus ${times(lg(4) + r * LG)} ⇒ 無傷の噴火ボーナス${times(lg(4) + r * LG)}
+Tornado charges ${more(up(1.4, 1.8, r))} faster ⇒ トルネードのたまる速さ+${more(up(1.4, 1.8, r))}
+ and pays ${times(r * LG)} ⇒ 、報酬${times(r * LG)}
+Chests pay ${times(lg(2) + r * LG)} ⇒ 宝箱の中身${times(lg(2) + r * LG)}
+The phoenix comes ${more(up(1.6, 2.4, r))} more often ⇒ フェニックスの来る回数+${more(up(1.6, 2.4, r))}
+Ability cooldowns -${off(up(0.7, 0.5, r))} ⇒ スキルの待ち時間-${off(up(0.7, 0.5, r))}
+, and they pay ${times(r * LG)} ⇒ 、報酬${times(r * LG)}
+Scoop heats ${off(up(0.6, 0.45, r))} less, your own loads pay ${times(lg(1.3) + r * LG)} ⇒ バケットの過熱-${off(up(0.6, 0.45, r))}、自分の積み荷${times(lg(1.3) + r * LG)}
+Scoop fills ${more(up(1.3, 1.5, r))} faster, your own loads pay ${times(lg(1.3) + r * LG)} ⇒ バケットの満ちる速さ+${more(up(1.3, 1.5, r))}、自分の積み荷${times(lg(1.3) + r * LG)}
+The volcano gets angry ${num(up(2, 2.6, r))} times as fast ⇒ 火山が${num(up(2, 2.6, r))}倍速く怒る
+The volcano gets angry twice as fast ⇒ 火山が2倍速く怒る
+Crane ${off(up(0.7, 0.6, r))} slower ⇒ クレーンの速度-${off(up(0.7, 0.6, r))}
+Scoop heats ${more(up(1.4, 1.7, r))} faster ⇒ バケットの過熱+${more(up(1.4, 1.7, r))}
+Your own loads -${off(up(0.65, 0.5, r))} ⇒ 自分の積み荷-${off(up(0.65, 0.5, r))}
+One hit costs you the combo and the load ⇒ 1回当たるとコンボも積み荷も失う
+${more(up(1.6, 2, r))} more lava bombs ⇒ 溶岩弾+${more(up(1.6, 2, r))}
+Robots ${off(up(0.6, 0.45, r))} slower ⇒ ロボットの速度-${off(up(0.6, 0.45, r))}
+Chests pay ${off(up(0.5, 0.35, r))} less ⇒ 宝箱の中身-${off(up(0.5, 0.35, r))}
+Combo time -${off(up(0.6, 0.45, r))} ⇒ コンボ時間-${off(up(0.6, 0.45, r))}
+Tornado charges ${off(up(0.65, 0.5, r))} slower ⇒ トルネードのたまる速さ-${off(up(0.65, 0.5, r))}
+An overheated scoop is out ${more(up(1.7, 2.4, r))} longer ⇒ オーバーヒートの休み時間+${more(up(1.7, 2.4, r))}
+Ability cooldowns +${more(up(1.4, 1.7, r))} ⇒ スキルの待ち時間+${more(up(1.4, 1.7, r))}
+Fortune ⇒ 福の神
+Giant ⇒ 巨人
+Jewel ⇒ 宝石
+Army ⇒ 軍団
+Master ⇒ 達人
+Hero ⇒ 英雄
+Cyclone ⇒ サイクロン
+Pirate ⇒ 海賊
+Phoenix ⇒ フェニックス
+Wizard ⇒ 魔法使い
+Glacier ⇒ 氷河
+Mole ⇒ モグラ
+Furious ⇒ 怒れる
+Sluggish ⇒ のろまな
+Feverish ⇒ 熱っぽい
+Skinny ⇒ やせっぽちの
+Fragile ⇒ こわれやすい
+Stormy ⇒ 嵐を呼ぶ
+Sleepy ⇒ ねぼけた
+Stingy ⇒ けちな
+Hasty ⇒ せっかちな
+Shy ⇒ はずかしがりの
+Dizzy ⇒ 目が回った
+Forgetful ⇒ 忘れっぽい
+Gold Rush ⇒ ゴールドラッシュ
+Giant Scoop ⇒ 巨大バケット
+Red Hot ⇒ 真っ赤っか
+Robot Party ⇒ ロボットパーティー
+Glass Scoop ⇒ ガラスのバケット
+Storm Chaser ⇒ 嵐を追う者
+Golden Touch ⇒ 黄金の手
+Every load you carry pays ${times(lg(2) + p)} ⇒ 自分で運ぶ積み荷がすべて${times(lg(2) + p)}
+Cool Breeze ⇒ 涼しい風
+The scoop barely heats up ⇒ バケットがほとんど熱くならない
+Turbo Crew ⇒ ターボクルー
+Robots are 3 times faster ⇒ ロボットが3倍速い
+, their loads pay ${times(p)} ⇒ 、積み荷${times(p)}
+Phoenix Fire ⇒ フェニックスの炎
+All your income ${times(lg(3) + p)} ⇒ 全収入${times(lg(3) + p)}
+## src/magma.js
+All your income grows ⇒ 全収入が増える
+Loads by hand pay more ⇒ 手で運ぶ積み荷の報酬が増える
+Robots carry more ⇒ ロボットがもっと多く運ぶ
+The Lava Tornado earns more ⇒ 溶岩トルネードの稼ぎが増える
+Glowing veins are worth more ⇒ 光る鉱脈の価値が上がる
+The phoenix drops more treasure ⇒ フェニックスの落とす宝が増える
+Chests hold more money ⇒ 宝箱のお金が増える
+Perfect loads pay a bigger bonus ⇒ パーフェクトのボーナスが増える
+You earn more while away ⇒ 留守中の稼ぎが増える
+The crane gets faster, and past top speed all income grows ⇒ クレーンが速くなる。最高速度の先は全収入が増える
+The scoop heats up later, then all income grows ⇒ バケットが熱くなりにくくなる。その先は全収入が増える
+Start new volcanoes with robots, then robots carry more ⇒ 新しい火山をロボットつきで始める。その先はロボットの積載が増える
+Combos last and grow, then loads by hand pay more ⇒ コンボが長く続き、大きくなる。その先は手で運ぶ報酬が増える
+Skills recharge faster, then all income grows ⇒ スキルが早くたまる。その先は全収入が増える
+## src/power.js
+Release the Tornado ⇒ トルネードを放て
+Use your first Lava Tornado ⇒ はじめて溶岩トルネードを使う
+Cloudy with a Chance of Lava ⇒ くもり、ところにより溶岩
+Use the Lava Tornado 25 times ⇒ 溶岩トルネードを25回使う
+My Crane Has a Dragon ⇒ うちのクレーンは竜つき
+Reach the Emerald Dragon form ⇒ エメラルドの竜に進化する
+Sun in a Cage ⇒ カゴの中の太陽
+Reach the Heart of the Sun form ⇒ 太陽の心臓に進化する
+Not a Bird, a Blaze ⇒ 鳥じゃない、炎だ
+Catch your first phoenix ⇒ はじめてフェニックスをつかまえる
+Bird Watcher ⇒ バードウォッチャー
+Catch 25 phoenixes ⇒ フェニックスを25羽つかまえる
+Your tornado got stronger too. Next surprise at Layer ${N.at} ⇒ トルネードも強くなった。次のサプライズは階層${N.at}
+Your tornado got stronger too. Next evolution at Layer ${N.at} ⇒ トルネードも強くなった。次の進化は階層${N.at}
+Welcome back to your mine ⇒ 鉱山へおかえりなさい
+The volcano has never been this angry ⇒ 火山がこんなに怒ったことはない
+LAVA TORNADO! ⇒ 溶岩トルネード！
+Steer the tornado over the pile ⇒ トルネードを山の上で動かそう
+A NEW TORNADO! ⇒ 新しいトルネード！
+The new star gave it a brand-new look ⇒ 新しい星で見た目が生まれ変わった
+A PHOENIX! ⇒ フェニックスだ！
+Hit it three times and it drops its treasure ⇒ 3回当てるとお宝を落とす
+Hit it ${mark.need} times and it drops its treasure ⇒ ${mark.need}回当てるとお宝を落とす
+A NEW PHOENIX! ⇒ 新しいフェニックス！
+Ten more caught, and this one is like no other ⇒ 10羽達成。今度のは、どれとも似ていない
+PHOENIX FIRE! ⇒ フェニックスの炎！
+For ${Math.round(g.B.fire.time)} seconds: ${g.B.fire.desc.toLowerCase()} ⇒ ${Math.round(g.B.fire.time)}秒間：${g.B.fire.desc}
+## src/ustalik.js
+! return EN ? s : s.replace('.', ','); ⇒ return s;
+Lava Tornado ⇒ 溶岩トルネード
+time ⇒ 時間
+blast ⇒ 爆発
+force ⇒ 力
+Lasts ${dec(sec * k)}s. Loads you drop off while the lava is frozen pay ${x} ⇒ ${dec(sec * k)}秒続く。溶岩が凍っている間に降ろした積み荷${x}
+Lasts ${dec(sec * k)}s. Ore it pulls in pays ${x} ⇒ ${dec(sec * k)}秒続く。引き寄せた鉱石${x}
+Blasts loose ${big} more ore. That ore pays ${x} ⇒ 鉱石を${big}多く吹き飛ばす。その鉱石${x}
+Tears off ${big} more ore. That ore pays ${x} ⇒ 鉱石を${big}多くはぎ取る。その鉱石${x}
+its pay +${pct((PAY - 1) * 100)} ⇒ 報酬+${pct((PAY - 1) * 100)}
+${WORD[id]} +${pct(round(g))}, ${pay} ⇒ ${WORD[id]}+${pct(round(g))}、${pay}
+## src/news.js
+! (document.documentElement.lang === 'en' ? 'en' : 'tr') ⇒ 'en'
+Every eruption of the volcano is a different one: ice, gold, starry night, rainbow and more, without an end ⇒ 噴火は毎回ちがう姿に：氷、黄金、星空、虹など、終わりなし
+132 new volcano rules join the first six, three more open with every eruption. A rule grows each time you pick it ⇒ 最初の6つに132の新しい火山ルールが加わり、噴火のたびに3つずつ解放。選ぶほどルールが育つ
+Every 25 chests you open, a brand-new one turns up: with a crown, horns, wings or teeth. The powers inside grow too ⇒ 宝箱を25個開けるごとに新しい宝箱が登場：冠、角、翼、牙つき。中のパワーも育つ
+The Lava Tornado is reborn at every star: ice, gold, lightning, side funnels and more, without an end ⇒ 溶岩トルネードは星ごとに生まれ変わる：氷、黄金、雷、横の渦など、終わりなし
+Every 10 phoenixes you catch, a completely different one arrives: new colors, 4 or 6 wings, young ones at its side ⇒ フェニックスを10羽つかまえるごとに別の姿があらわれる：新しい色、4枚や6枚の翼、連れているヒナ
+Abilities grow with use, without an end: Frost Wave, Magnet, Dynamite and the Lava Tornado now collect stars ⇒ スキルは使うほど、終わりなく育つ：氷の波、磁石、爆薬、溶岩トルネードに星がつく
+From level 50 on, your robots and refinery get a new look at every star: starry night, neon circuit, flowing lava and more ⇒ レベル50から、ロボットと精錬所は星ごとに新しい見た目に：星空、ネオン回路、流れる溶岩など
+A new Abilities window in the pause menu shows what the stars give you and what comes next ⇒ 一時停止メニューに新しいスキル画面。星の効果と次の星がわかる
+On phones the choice of universe fits the screen, and a stray tap no longer picks one for you ⇒ スマホでも宇宙の選択が画面におさまり、うっかりタップで決まらなくなった
+Supernova: reach Layer 50, blow up the universe itself and multiply your income for good ⇒ 超新星：階層50に着いたら宇宙そのものを爆発させ、収入をずっと増やそう
+Three new universes after every Supernova, each with its own name, sky, lava and laws. Pick one and be born again there ⇒ 超新星のたびに3つの新しい宇宙。名前も空も溶岩も法則もちがう。1つ選んで生まれ変わろう
+Universes never run out: you start stronger every time, and new layers take less and less time ⇒ 宇宙は尽きない：始まりは毎回もっと強く、新しい階層はどんどん短く
+14 laws: Robot Republic, Powder Keg, The Great Escape and more. Two of them rule every universe ⇒ 14の法則：ロボット共和国、火薬庫、大脱走など。どの宇宙も2つの法則に従う
+Your museum, achievements, machine form, daily streak and leaderboard record come with you to every universe ⇒ 博物館、実績、マシンの形、連続日数、ランキングの記録はどの宇宙にも持っていける
+After an eruption, the way back down now takes minutes, not hours ⇒ 噴火のあと元の深さへ戻るのは、何時間ではなく数分に
+No end below layer 100 either: every ten layers a new region with its own name, sky, weather and rule ⇒ 階層100の下も終わりなし：10階層ごとに名前、空、天気、ルールのちがう新しい地域
+Guardians return: one more star, new armour and a new attack every hundred layers ⇒ ガーディアンが帰ってくる：100階層ごとに星が1つ増え、新しい鎧と新しい攻撃
+The museum never ends: a new relic on every layer, and every relic raises your income for good ⇒ 博物館も終わりなし：階層ごとに新しい秘宝、どれもずっと収入アップ
+Giant wonders turn above the deep: rings inside rings, a broken moon, whales of the sky and more ⇒ 深みの上を巨大な不思議が回る：輪の中の輪、割れた月、空のクジラなど
+Star and zero celebrations no longer overlap ⇒ 星とゼロのお祝いが重ならなくなった
+Nothing ever runs out: upgrades, the Magma Essence tree, numbers and the leaderboard are endless ⇒ もう何も尽きない：強化もマグマエッセンスツリーも数字もランキングも終わりなし
+Your machine never stops evolving: new parts and brand-new forms as you go down, each with a scene of its own ⇒ マシンの進化は止まらない：深く潜るほど新しい部品と新しい形、それぞれに専用の演出
+A star every 25 levels: it doubles that upgrade or all your income, and a different show bursts over the mine each time ⇒ 25レベルごとに星：その強化か全収入が2倍になり、毎回ちがう花火が上がる
+A new Magma Essence tree: it reaches from the lava to the stars, and new rings open as you upgrade ⇒ 新しいマグマエッセンスツリー：溶岩から星まで伸び、強化すると新しい輪が開く
+4 new upgrades: Tornado Power, Vein Power, Perfect Load and Chest Luck. They unlock as you go deeper ⇒ 4つの新しい強化：トルネードパワー、鉱脈パワー、パーフェクト積載、宝箱の運。深く潜ると解放
+Buy x1, x10, x100, up to the next star, or as many as you can afford ⇒ まとめ買い：x1、x10、x100、次の星まで、買えるだけ
+Pressure builds up in the deep: an eruption lets it out, and layers you know go by fast ⇒ 深みでは圧力がたまる：噴火で逃がせば、知っている階層はすいすい進む
+Achievements and daily tasks never run out: goals and rewards grow as you play ⇒ 実績とデイリーミッションは尽きない：進むほど目標も報酬も大きく
+All your progress is still there, right where you left off ⇒ 進行状況はすべてそのまま、続きから遊べる
+Lava Tornado: charges as you dig well. You steer it, it throws the ore into the hopper ⇒ 溶岩トルネード：上手に掘るとたまる。自分で動かして鉱石をホッパーへ投げ込もう
+Your machine evolves: 10 forms that unlock as you go deeper, each one stronger ⇒ マシンが進化：深く潜ると解放される10の形、どれも前より強い
+A phoenix flies over the mine: hit it three times and earn triple for 20 seconds ⇒ フェニックスが鉱山の上を飛ぶ：3回当てると20秒間、収入3倍
+All ten guardians rebuilt, each with its own entrance, attacks and ending ⇒ 10体のガーディアンを作り直した。登場も攻撃も最期もそれぞれちがう
+19 different places, each with its own sky, weather and scenery ⇒ 19のちがう場所。空も天気も景色もそれぞれ別
+New music and sounds, and film scenes for the big moments ⇒ 新しい音楽と効果音、大事な場面には映画のような演出
+Your robots and refinery change their look as they grow, too ⇒ ロボットと精錬所も育つと見た目が変わる
+6 new achievements. All your progress is still there ⇒ 6つの新しい実績。進行状況はすべてそのまま
+Two fingers on phones: one digs while the other presses skills and upgrades ⇒ スマホで2本指：1本で掘りながら、もう1本でスキルと強化
+Easier first minutes for new players: tips that answer your mistake, a cleaner screen ⇒ はじめの数分がわかりやすく：失敗に合わせたヒントと、すっきりした画面
+The game updates itself: a new version loads inside the game and you carry on where you were ⇒ ゲームが自動で更新：新しいバージョンをゲーム内で読み込み、続きから遊べる
+A tidy screen on phones and tablets: buttons and texts no longer overlap ⇒ スマホとタブレットの画面を整理：ボタンと文字が重ならない
+On the website, press Play once and you are in. Exit game is in the pause menu ⇒ サイトではプレイを1回押すだけ。終了は一時停止メニューに
+Layers 4 and 5 now take less time, and the game no longer freezes when the picture quality goes up ⇒ 階層4と5が短くなり、画質が上がるときに止まらなくなった
+100 different layers: each has its own name, look, rule and difficulty. No two play the same ⇒ 100のちがう階層：名前も見た目もルールも難しさも別。同じものは2つとない
+31 rules: golden hour, darkness, lightning, lava tide, meteor shower, earthquake, toxic gas, lava spirit, runaway chest, icy cable and more ⇒ 31のルール：ゴールデンタイム、暗闇、雷、溶岩の潮、流星群、地震、毒ガス、溶岩の精霊、逃げる宝箱、凍ったケーブルなど
+A guardian wakes on every tenth layer. Every load you unload hits it, and a perfect scoop hits twice as hard ⇒ 10階層ごとにガーディアンが目覚める。積み荷を降ろすたびに当たり、パーフェクトなら威力2倍
+Museum: do the task of a layer and take its relic. Every relic adds 2% for good, every finished region 15% ⇒ 博物館：階層の課題をこなして秘宝を手に入れよう。1つごとにずっと+2%、地域をそろえると+15%
+Deep down, a load carried by hand is now worth as much as the work of the robots ⇒ 深い階層では、手で運ぶ積み荷がロボットの働きと同じくらいの価値に
+New hill shapes: crater, ridge, twin peaks, terraces, islands and spiral ⇒ 新しい山の形：クレーター、尾根、双子の峰、段々、島、らせん
+8 new achievements ⇒ 8つの新しい実績
+Numbers now climb to 100 zeros: trillion, quadrillion, quintillion and beyond. Tap the money box to see your road ⇒ 数字がゼロ100個まで伸びる。お金の枠をタップすると道のりが見える
+When your total earnings reach 10 zeros, and every 5 zeros after that, all your income doubles for good ⇒ 累計収入のゼロが10個、その後は5個増えるごとに、全収入がずっと2倍
+Autopilot: unlocks after your first robot. Take your hands off and the crane digs, buys upgrades and goes down by itself ⇒ 自動運転：最初のロボットのあとで解放。手を離すとクレーンが掘り、強化を買い、自分で降りていく
+Robots move up a model: once the platform is full, every purchase makes the whole crew stronger ⇒ ロボットのモデルが上がる：足場が満員になると、買うたびにクルー全員が強くなる
+The crane upgrade no longer ends ⇒ クレーンの強化に終わりがなくなった
+Deep layers pay far more ⇒ 深い階層の稼ぎが大幅アップ
+Your country on the leaderboard: pick one or leave it empty. You can also list only your own country ⇒ ランキングに国を表示：選んでも空欄でもOK。自分の国だけの表示もできる
+The game no longer ends: 5 new layers under the Heart of the Volcano, and endless depths below them ⇒ ゲームに終わりがなくなった：火山の心臓の下に5つの新しい階層、その下は果てしない深み
+Treasure chests: 4 in every pile, each with money and a short power-up ⇒ 宝箱：どの山にも4つ。お金と短い間のパワーアップ入り
+Daily tasks: 3 new ones every day, with Magma Essence for finishing them ⇒ デイリーミッション：毎日3つ、達成でマグマエッセンス
+A new leaderboard: Deepest ⇒ 新しいランキング：最深
+Save code: move your progress to another browser or site ⇒ セーブコード：進行状況を別のブラウザやサイトへ
+Send feedback: write to us from the pause menu ⇒ 感想を送る：一時停止メニューから書ける
+Shortcuts work on every keyboard layout, and error screens explain more ⇒ ショートカットがどのキーボード配列でも動き、エラー画面の説明がくわしくなった
+First release: five layers, robots, three skills and the Magma Essence tree ⇒ 最初の公開：5つの階層、ロボット、3つのスキル、マグマエッセンスツリー
+## src/ui/atlas.js
+Layer ⇒ 階層
+You have its relic:  ⇒ 秘宝を入手済み：
+Layers and museum ⇒ 階層と博物館
+! t('hazine', have.size === 1 ? 'relic' : 'relics') ⇒ '秘宝'
+Income ⇒ 収入
+Every layer has a task and a relic, and the layers never end. Finish the task without the autopilot, take the relic and earn 2% more from then on. All ten relics of a region add another 15%. You keep the museum when you erupt the volcano. ⇒ どの階層にも課題と秘宝があり、階層に終わりはない。自動運転を使わずに課題をこなし、秘宝を手に入れると、ずっと収入+2%。地域の秘宝10個がそろうとさらに+15%。博物館は火山を噴火させても残る。
+Opens when you get here ⇒ ここに着くと開く
++15% ⇒ =
+Its guardian:  ⇒ ガーディアン：
+Regions further up ⇒ もっと上の地域
+The mine never ends: a new region starts every ten layers. Below layer 100 every region has a law of its own, three rules at once and a guardian that wears stars. ⇒ 鉱山に終わりはない：10階層ごとに新しい地域。階層100より下の地域には、それぞれの法則、同時に3つのルール、そして星つきのガーディアンがいる。
+## src/ui/boss.js
+ENRAGED ⇒ 激怒
+Layer ${s.layer + 1} ⇒ 階層${s.layer + 1}
+Every load you unload hits it ⇒ 積み荷を降ろすたびに当たる
+## src/ui/cards.js
+! EN ? ',' : '.' ⇒ ','
+! 'Model ' ⇒ 'モデル'
+Buy one at a time ⇒ 1つずつ買う
+Buy ten at a time ⇒ 10個ずつ買う
+Buy a hundred at a time ⇒ 100個ずつ買う
+Buy up to the next star ⇒ 次の星まで買う
+Buy as many as you can afford ⇒ 買えるだけ買う
+Armor ⇒ 耐熱
+Volcano ⇒ 火山
+Motor ⇒ モーター
+Tornado ⇒ 渦
+Veins ⇒ 鉱脈
+Perfect ⇒ 完璧
+Chests ⇒ 宝箱
+Purchase amount ⇒ まとめ買い
+${l} owned ⇒ ${l}台
+Lv. ${l} ⇒ Lv. ${l}
+Need Lv. ${level(s.armorNeed)} ⇒ Lv. ${level(s.armorNeed)}必要
+level ⇒ レベル
+! t('yıldız', star > 1 ? 'stars' : 'star') ⇒ '星'
+cost ⇒ 値段
+Next star at level ${level(st.goal)} ⇒ 次の星はレベル${level(st.goal)}
+, it doubles the power ⇒ 、パワー2倍
+## src/ui/cinema.js
+Next evolution at Layer ${next} ⇒ 次の進化は階層${next}
+Next evolution at Layer ${next.at} ⇒ 次の進化は階層${next.at}
+EVOLUTION ⇒ 進化
+ income ⇒ 収入
+Lava Miner ⇒ Lava Miner
+Star ${n}:  ⇒ 星${n}：
+Star ${n}: all your income doubled ⇒ 星${n}：全収入が2倍
+Star ${n}: its power doubled ⇒ 星${n}：パワーが2倍
+CATCH IT! ⇒ つかまえろ！
+## src/ui/forms.js
+Machine evolution ⇒ マシンの進化
+Layer ${deep} / ${to} ⇒ 階層${deep} / ${to}
+${r} of ${n} stars ⇒ 星${r} / ${n}
+Your current form ⇒ いまの形
+Unlocked ⇒ 解放済み
+Locked ⇒ ロック中
+Evolution ${f.n + 1} ⇒ 進化${f.n + 1}
+income ⇒ 収入
+Next surprise ⇒ 次のサプライズ
+Next evolution ⇒ 次の進化
+In use ⇒ 使用中
+Layer ${f.at} ⇒ 階層${f.at}
+Locked form, unlocks at Layer ${f.at} ⇒ 未解放の形。階層${f.at}で解放
+Evolution never ends. After Layer 10 your machine puts on something new every 5 layers, and from Layer 110 every new form doubles your income. It keeps its form even after you erupt the volcano. ⇒ 進化に終わりはない。階層10からは5階層ごとに新しい部品がつき、階層110からは新しい形になるたび収入が2倍。火山を噴火させても形はそのまま。
+## src/ui/goals.js
++${fmt(n)}% ⇒ =
+Achievements ⇒ 実績
+stars ⇒ 個の星
+to all your income ⇒ 全収入に加算
+${r.star} stars ⇒ 星${r.star}個
+You have them all for now ⇒ いまはすべて達成済み
+One-time achievements ⇒ 一度きりの実績
+${d.streak} days in a row. Finish all three to keep it going ⇒ ${d.streak}日連続。3つともクリアして続けよう
+Finish all three to start a streak ⇒ 3つともクリアして連続記録を始めよう
+All done for today, your streak is ${d.streak} day${d.streak > 1 ? 's' : ''}. Extra tasks are here if you want more ⇒ 今日の分は完了、${d.streak}日連続です。もっと遊ぶなら追加ミッションをどうぞ
+For these three: +${essence(d.reward)} Magma Essence ⇒ この3つで：マグマエッセンス+${essence(d.reward)}
+For all three: +${essence(d.reward)} Magma Essence ⇒ 3つ全部で：マグマエッセンス+${essence(d.reward)}
+Day ${n.day} ⇒ ${n.day}日目
+Today ⇒ 今日
+Daily tasks ⇒ デイリーミッション
+The longer the streak, the bigger the reward ⇒ 続けるほど報酬が大きくなる
+Every task pays money too. Miss a day and the streak starts over. ⇒ どのミッションもお金がもらえる。1日休むと連続は最初から。
+## src/ui/mastery.js
+Lava Tornado ⇒ 溶岩トルネード
+Abilities ⇒ スキル
+They grow stronger with use, without an end. ⇒ 使うほど、終わりなく強くなる。
+${n} stars ⇒ 星${n}個
+Unlocks at Layer ${a.lay + 1} ⇒ 階層${a.lay + 1}で解放
+Next star ⇒ 次の星
+## src/ui/nova.js
+Supernova ⇒ 超新星
+When the volcano erupts, the universe stays. In a supernova the universe itself blows up, and a new one is born from its ashes. It opens at Layer\u00a0${at}. ⇒ 火山が噴火しても宇宙は残る。超新星では宇宙そのものが爆発し、その灰から新しい宇宙が生まれる。階層${at}で解放。
+Keep digging ⇒ 掘り続ける
+income for good ⇒ ずっと続く収入
+Burns with the universe ⇒ 宇宙と一緒に燃えるもの
+Your money, upgrades, Magma Essence, its tree and your layer in this universe ⇒ お金、強化、マグマエッセンスとツリー、この宇宙での階層
+Comes with you ⇒ 持っていけるもの
+Your museum, achievements, machine form, daily streak and leaderboard record ⇒ 博物館、実績、マシンの形、連続日数
+New layers also take ${quick ? `${quick}% ` : ''}less time from now on. Then you pick one of three universes, each with its own sky, lava and laws. ⇒ これからは新しい階層にかかる時間も${quick ? `${quick}%` : ''}短くなる。そのあと、空も溶岩も法則もちがう3つの宇宙から1つ選ぶ。
+Let me dig a little more ⇒ もう少し掘らせて
+Supernova! ⇒ 超新星！
+Choose your new universe ⇒ 新しい宇宙を選ぼう
+Start here ⇒ ここで始める
+## src/ui/orb.js
+Lava Tornado ⇒ 溶岩トルネード
+The Lava Tornado is not charged yet. Get perfect scoops, dig glowing veins, fill the scoop to the top ⇒ 溶岩トルネードはまだたまっていない。パーフェクトを出し、光る鉱脈を掘り、バケットを満タンにしよう
+LOADS ⇒ 積み荷
+READY! ⇒ 準備完了！
+on ⇒ 作動中
+ready, key R ⇒ 使用可能、Rキー
+${Math.round((u.k || 0) * 20) * 5} percent charged ⇒ ${Math.round((u.k || 0) * 20) * 5}パーセント充電
+## src/ui/tree.js
+Magma Essence Tree ⇒ マグマエッセンスツリー
+Buy max ⇒ まとめ買い
+DOUBLED! ⇒ 2倍！
+Erupt now for +${essence(s.essenceGain || 0)} ⇒ いま噴火で+${essence(s.essenceGain || 0)}
+Reach Layer 3 to erupt ⇒ 階層3で噴火できる
+Buy ${level(Math.max(0, q.need - q.have))} more level${q.need - q.have === 1 ? '' : 's'} to open it ⇒ あと${level(Math.max(0, q.need - q.have))}レベル買うと開く
+${lv}, maxed ⇒ ${lv}、最大
+Lv. ${fmt(lv)} ⇒ Lv. ${fmt(lv)}
+New ⇒ 新しい
+Level ⇒ レベル
+At its last level ⇒ 最大レベルです
+Lv. ${level(lv)} · ${side ? 'all income' : 'its power'} doubles at ${level(a.goal)} ⇒ Lv. ${level(lv)} · ${level(a.goal)}で${side ? '全収入' : 'パワー'}が2倍
+Lv. ${level(lv)} ⇒ Lv. ${level(lv)}
+Done ⇒ 完了
+Magma Essence ⇒ マグマエッセンス
+Erupt the volcano ⇒ 火山を噴火
+You can buy powers further up ⇒ もっと上のパワーが買えます
+You can buy powers further down ⇒ もっと下のパワーが買えます

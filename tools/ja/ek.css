@@ -1,0 +1,5 @@
+/* ---------- Japonca: satırlar sözcük öbeğinden bölünür, harf aralığı daraltılmaz ---------- */
+body { line-break: strict; word-break: auto-phrase; }
+@media (max-width: 700px) { .bigwin { flex-wrap: wrap; } }
+.many .cd-nm, .card .cd-nm { line-height: 1.25; }
+.prestige .cd-tx *, .prestige .cd-v { white-space: normal; min-width: 0; } .prestige .cd-tx { line-height: 1.2; }

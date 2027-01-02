@@ -130,5 +130,6 @@ for (const f of ['src/config.js', 'src/game.js', 'src/main.js', 'src/rank.js', '
 }
 if (bad) process.exit(1);
 pt(D, bilingual); // Portekizce sürüm aynı kaynaktan çıkar
+if (process.env.JA) pt(D, bilingual, { DIR: 'tools/ja', out: process.env.JA, ad: false, site: false }); // Japonca, yalnız tools/paket-ja.mjs ister
 yaz(); // açık oyunların yeni sürümü fark ettiği liste
 console.log('en/oyun hazır');

@@ -1,0 +1,402 @@
+## src/deep.js
+! import { skyOf } from './evren.js'; ⇒ import { skyOf } from './evren.js';
+! `${y} ${q}${n}` ⇒ `${y}${q}${n}`
+! `${ee} ${te}` ⇒ `${ee}${te}`
+@ renk const COLOURS = `
+電気の; 蜂蜜の; ラベンダーの; 霧の; 青い炎の; 銀の; 象牙の; 紫の; 水色の; きらめく
+残り火の; お菓子の; ネオンの; トパーズの; 虹の; 花咲く; 南国の; サファイアの; 燃える; レーザーの
+翡翠の; アメジストの; 紺色の; 雪の; ローズゴールドの; 琥珀の; 黒曜石の; 苔むした; 月明かりの; 夕焼けの
+大理石の; 毒の; 秋の; 紫の炎の; 幻の; 磁器の; 青銅の; 真紅の; ターコイズの; 鋼の
+灰の; ルビーの; ミントの; 真夜中の; 黄金の; 夜明けの; エメラルドの
+@ virgul const PLACES = `
+巨人の峠, 巨人の工場, 眠れる巨人の家, 巨人のこぶし, 線路の峠, 鉱山の橋, パイプライン, 巨人の肩, トロッコ駅, リベットの壁, 眠りの広間, 歯車の穴, 巨人の闘技場
+竜のすみか, 竜の財宝, 竜の宮殿, 金貨の丘, 竜の巣, うろこの道, 宝物庫, 王冠の金庫, 金貨の川, 竜の角, 宝石の井戸, 金庫の扉, 竜の闘技場
+プリズムの洞くつ, 光の谷, 水晶の湖, プリズムの橋, 光の滝, ダイヤの巣箱, 光の門, 水晶の林, 鏡の湖, ガラスの塔, きらめきの井戸, 光線の庭, プリズムの闘技場
+精霊の沼, どくろ谷, 魔女の国, ランタンの道, どくろ岩, 沼の橋, ささやきの門, 骨の階段, いばらの茂み, 魔女の大釜, コウモリの穴, ろうそくの丘, 精霊の闘技場
+心臓の間, 根の迷宮, 脈打つ井戸, 脈打つ壁, 根の橋, 鉱脈の通路, 鼓動の間, バラの洞, ツタのカーテン, 命の泉, 花びらの広間, 心臓の門, 心臓の闘技場
+鍛冶屋の炉, 金床の神殿, 溶鉱炉の町, 金床の丘, 金づちの広場, ふいごの間, 火花の道, 鋳物の池, 鎖の井戸, 剣の壁, 煙突の丘, やっとこの峠, 金床の闘技場
+風車の谷, 春の村, おとぎの庭, 風車小屋, ミツバチの巣, 花の斜面, 木の橋, りんご園, 蝶の草原, 湧き水, かかしの畑, 村の広場, 春の闘技場
+嵐の港, 難破船の入り江, 海賊島, 灯台岬, 船のマスト, 防波堤, 稲妻の塔, 縄の橋, 渦の口, いかりの墓場, 雨の門, カモメ岩, 嵐の闘技場
+夢の空, 月の庭, 星のゆりかご, 月のブランコ, 星の階段, 雲の橋, まどろみの丘, 夢の気球, 彗星の道, 夜の庭, 願いの井戸, 惑星の巣, 月の闘技場
+太陽の核, 天球の間, 炎の軌道, 炎の輪, 太陽の門, 溶けた階段, 残り火の球, マグマの鉱脈, 核の殻, 火山の底, 火の車輪, 光の裂け目, 太陽の闘技場
+マンモス平原, 氷河の谷, ペンギンの入り江, マンモスの峠, 氷の家, 凍った滝, 松の斜面, ペンギンの村, 極光, 氷河の裂け目, 雪のトンネル, そりの道, 氷の闘技場
+歯車の町, 機械の砦, 蒸気工場, 歯車の橋, ピストン通り, 煙突の森, スクラップの山, 蒸気の塔, ねじの階段, ケーブルの巣, 組立ライン, 看板通り, 機械の闘技場
+きのこの森, カエル谷, 妖精の林, きのこの小屋, 胞子の雲, ツタの橋, カエルの池, 妖精の輪, ホタルの道, スライムの小川, 根の門, 苔のベッド, 森の闘技場
+ピラミッドの砂漠, オアシスの峠, ファラオの谷, 砂の階段, 砂の都, スフィンクスの門, 蜃気楼の湖, ラクダの道, サソリの井戸, ファラオの間, ヤシのオアシス, 日時計, 砂の闘技場
+サンゴの入り江, 海底都市, 真珠の礁, サンゴの橋, 真珠の床, クジラの通り道, クラゲの庭, 沈んだ宮殿, 海藻のカーテン, 貝の門, 泡の井戸, タツノオトシゴの道, 海の闘技場
+水晶の城, 尖塔の庭, 鏡の宮殿, 塔の橋, 玉座の間, 鏡の回廊, 舞踏室, 水晶の階段, ガラスの庭, 城門, ステンドグラス, 旗の塔, 宮殿の闘技場
+戦場, 包囲の砦, 軍旗の丘, 投石機の丘, ざんごう, 剣の野原, 太鼓の峠, 崩れた橋, 盾の壁, 角笛の塔, 弓兵の塔, 旗の丘, 戦の闘技場
+宇宙ステーション, 小惑星帯, 彗星の港, 衛星の港, ロケット発射台, 重力の井戸, 隕石の野原, 輪の橋, ブラックホールの口, 宇宙船, 転送室, 宇宙の庭, 星の闘技場
+仮面の神殿, 石の顔の宮殿, 予言者の国, 石の仮面, 柱の森, 封印の門, 供物の池, 太陽の祭壇, ルーンの壁, 神殿の階段, ドームの広間, 予言の間, 神殿の闘技場
+@ virgul const KINDS = L(`
+迷子の, 古代の, ささやく, 忘れられた, 静かな, 隠された, 輝く, 震える, 果てしない, 吠える, 焦げた, 青ざめた, 呪われた, 魔法の, 浮かぶ, 回る, ひび割れた, 倒れた, 荒れ狂う, 眠たい, 歌う, かすむ, 深い, こだまする, 鎖の, 封印された, 沈みゆく, きらめく, ほこりっぽい, しずくの, とがった, 曲がった, さかさまの, 双子の, ひとりぼっちの, 暗い, 白い, 最後の, 最初の, 禁じられた, 壮大な, 野生の, さびた, 埋もれた, 壊れた, 待ちわびる, 巨大な
+@ virgul const STUFF = L(`
+ルビーの, エメラルドの, サファイアの, アメジストの, トパーズの, オパールの, 琥珀の, 翡翠の, 黒曜石の, 螺鈿の, 黄金の, 銀の, 銅の, 青銅の, 鋼の, 水晶の, ガラスの, 大理石の, 象牙の, 骨の, 月長石の, 日長石の, 星くずの, サンゴの, 真珠の, 溶岩石の, 氷の, 花こう岩の, ダイヤの, 影の, 夢の
+@ virgul const THINGS = L(`
+羅針盤, ランタン, 杯, 剣, 王冠, 指輪, 鍵, お守り, 角笛, 仮面, 太鼓, 笛, 砂時計, 地図, 盾, 兜, 杖, 鐘, 鏡, 羽根, 卵, 宝珠, 首飾り, サイコロ, チェスのナイト, つるはし, 金づち, 歯車, 心臓, 目, 本, 種, 貝がら, 矢, 手袋, ブーツ, 望遠鏡, オルゴール, 凧, 置物, 燭台
+@ virgul const ELDER = L('
+古代の, 偉大なる, 不死の, 永遠の
+= Heavy Air|Your loads pay 1.4x, but the crane is 15% slower ⇒ 重い空気|自分の積み荷1.4倍、でもクレーンが15%遅い
+= Hot Stone|Your loads pay 1.4x, but the scoop heats up 35% faster ⇒ 焼けた石|自分の積み荷1.4倍、でもバケットが35%速く熱くなる
+= Cool Breeze|The scoop heats up 40% slower, but your loads pay 10% less ⇒ 涼しい風|バケットの過熱が40%遅い、でも自分の積み荷-10%
+= Busy Robots|Robots carry 1.8x, but your loads pay 10% less ⇒ 働きものロボット|ロボットの積載1.8倍、でも自分の積み荷-10%
+= Generous Veins|Glowing veins pay double, but the ground is 12% harder ⇒ 気前のいい鉱脈|光る鉱脈が2倍、でも地面が12%固い
+= Angry Mountain|Your loads pay 1.4x, but the volcano gets angry 1.8x faster ⇒ 怒れる山|自分の積み荷1.4倍、でも火山が1.8倍速く怒る
+= Soft Ground|The scoop fills 35% faster, but your loads pay 10% less ⇒ やわらかい地面|バケットが35%速く満ちる、でも自分の積み荷-10%
+= Short Breath|Your combo grows twice as fast, but fades 30% sooner ⇒ 短い息|コンボが2倍速く育つ、でも30%早く切れる
+= Calm Mountain|The volcano gets angry half as fast, but veins pay 30% less ⇒ おだやかな山|火山が怒るのに2倍かかる、でも鉱脈-30%
+= Thick Steam|Your loads pay 1.35x, but the scoop cools 40% slower ⇒ 濃い蒸気|自分の積み荷1.35倍、でもバケットが冷めるのが40%遅い
+= Tight Cable|The crane is 25% faster, but the scoop heats up 20% faster ⇒ ぴんと張ったケーブル|クレーンが25%速い、でもバケットが20%速く熱くなる
+= Long Combo|Your combo lasts 1.8x longer, but the scoop fills 10% slower ⇒ ロングコンボ|コンボが1.8倍長く続く、でもバケットの満ちる速さ-10%
+= Robot Strike|Your loads pay 1.5x, but the robots work at half speed ⇒ ロボットのスト|自分の積み荷1.5倍、でもロボットの速さ半分
+= Ember|Frost|Jade|Golden|Shadow|Sapphire|Amethyst|Ruby|Phantom|Solar|Obsidian|Prismatic ⇒ 残り火の|霜の|翡翠の|黄金の|影の|サファイアの|アメジストの|ルビーの|幻の|太陽の|黒曜石の|虹色の
+## src/atlas.js
+! import * as DEEP from './deep.js'; ⇒ import * as DEEP from './deep.js';
+! document.documentElement?.lang === 'en' ⇒ document.documentElement?.lang !== 'tr'
+! `${t(...r.title)} ${B.name}${r.turn}` ⇒ `${r.title[1]}${B.name}${r.turn}`
+Seal of the ${bossAt(i).name} ⇒ ${bossAt(i).name}の紋章
+Get 5 perfect scoops ⇒ パーフェクトを5回出す
+= Gate of the Volcano|Frozen Fire|Machine City|Poison Forest|Land of Sand|Lava Ocean|Crystal Palaces|Crimson War|Under the Stars|The End of Everything ⇒ 火山の門|凍った炎|機械の都|毒の森|砂の国|溶岩の海|水晶の宮殿|真紅の戦い|星空の下|すべての終わり
+= Core Golem|Ice King|Iron Giant|Poison Queen|Sand Titan|Lord of the Deep|Crystal Warden|Crimson Dragon|Star Eater|Soul of the Volcano ⇒ 核のゴーレム|氷の王|鉄の巨人|毒の女王|砂のタイタン|深海の主|水晶の番人|真紅の竜|星を喰らう者|火山の魂
+Golden Hour ⇒ ゴールデンタイム
+When the sky turns gold, loads you carry pay 4x ⇒ 空が金色になると、自分で運ぶ積み荷が4倍
+Unload {n} times in the golden hour ⇒ ゴールデンタイムに{n}回降ろす
+Vein Chain ⇒ 鉱脈チェイン
+Finish a vein and the next one lights up. The longer the chain, the more it pays ⇒ 鉱脈を掘り終えると次が光る。つながるほど稼ぎが増える
+Make a chain of {n} ⇒ チェインを{n}つなげる
+Darkness ⇒ 暗闇
+You only see around the scoop ⇒ バケットのまわりしか見えない
+Find {n} veins in the dark ⇒ 暗闇で鉱脈を{n}本見つける
+Short Temper ⇒ 短気
+The volcano gets angry fast, but every perfect scoop calms it ⇒ 火山がすぐ怒る。でもパーフェクトのたびに落ち着く
+Calm the volcano {n} times ⇒ 火山を{n}回落ち着かせる
+No Cooling ⇒ 冷却なし
+The scoop does not cool in the air, only when it unloads ⇒ 空中では冷めず、降ろしたときだけ冷える
+Unload {n} times in a row without melting ⇒ 溶かさず{n}回続けて降ろす
+Runaway Chest ⇒ 逃げる宝箱
+Chests run away, chase them and dig ⇒ 宝箱が逃げる。追いかけて掘ろう
+Catch {n} runaway chests ⇒ 逃げる宝箱を{n}個つかまえる
+Lightning ⇒ 雷
+Stand still and lightning strikes, keep moving while you dig ⇒ 止まると雷が落ちる。動きながら掘ろう
+Dodge {n} lightning strikes ⇒ 雷を{n}回よける
+Ore Rain ⇒ 鉱石の雨
+Ore falls from the sky. Get under it and catch it in the scoop ⇒ 空から鉱石が降る。下に入ってバケットで受けよう
+Catch falling ore {n} times ⇒ 降ってくる鉱石を{n}回受ける
+Icy Cable ⇒ 凍ったケーブル
+The scoop slides, but heats up very slowly ⇒ バケットがすべる。でもなかなか熱くならない
+Get {n} perfect scoops while sliding ⇒ すべりながらパーフェクトを{n}回出す
+Wind ⇒ 風
+Gusts push the scoop aside, steer against them ⇒ 突風がバケットを押す。逆へ動かそう
+Unload {n} times during a gust ⇒ 突風の間に{n}回降ろす
+Cool Spring ⇒ 冷たい泉
+The scoop stays cool inside the spring and heats fast outside ⇒ 泉の中では冷たいまま、外ではすぐ熱くなる
+Fill {n} scoops in the spring ⇒ 泉の中でバケットを{n}回満たす
+Unstable Ore ⇒ 不安定な鉱石
+Loads pay double but blow up after 7 seconds ⇒ 積み荷は2倍、でも7秒で爆発する
+Unload {n} times in a row before it blows ⇒ 爆発する前に{n}回続けて降ろす
+Hidden Chest ⇒ 隠れた宝箱
+Chests are invisible. Play hot and cold to find them ⇒ 宝箱が見えない。熱い、冷たいのヒントで探そう
+Find {n} hidden chests ⇒ 隠れた宝箱を{n}個見つける
+Sleepy Robots ⇒ ねむいロボット
+Robots doze off, a full load wakes them ⇒ ロボットが居眠りする。満タンの積み荷で起きる
+Wake the robots {n} times ⇒ ロボットを{n}回起こす
+Wandering Light ⇒ さまよう光
+The glowing vein never stops, follow the light as you dig ⇒ 光る鉱脈が止まらない。光を追って掘ろう
+Gather {n} loads under the light ⇒ 光の下で{n}杯分集める
+Hard Crust ⇒ 固い地殻
+The ground is hard, a perfect scoop cracks it for 8 seconds ⇒ 地面が固い。パーフェクトで8秒間割れる
+Crack the crust {n} times ⇒ 地殻を{n}回割る
+Lone Master ⇒ ひとり親方
+Robots don’t work here, so their share is added to your loads ⇒ ロボットは働かない。その分が自分の積み荷に加わる
+Carry {n} full loads alone ⇒ ひとりで満タンを{n}回運ぶ
+Robot Shift ⇒ ロボットの当番
+Robots carry 4x, but bombs hunt them. Pick up the fallen ones ⇒ ロボットの積載4倍、でも爆弾に狙われる。倒れたら起こそう
+Pick up {n} fallen robots ⇒ 倒れたロボットを{n}台起こす
+Geyser Line ⇒ 間欠泉の列
+Geysers burst one after another toward you ⇒ 間欠泉が次々とこちらへ噴き出す
+Get past {n} geyser lines unhit ⇒ 間欠泉の列を{n}回、無傷で越える
+Snapping Hopper ⇒ パクパクホッパー
+The hopper lid opens and shuts, unload while it is open ⇒ ホッパーのフタが開いたり閉じたり。開いている間に降ろそう
+Unload {n} times right after it opens ⇒ 開いた直後に{n}回降ろす
+Roaming Magnet ⇒ さまよう磁石
+A magnet roams and pulls both your scoop and the ore ⇒ 磁石が歩き回り、バケットも鉱石も引き寄せる
+Fill {n} scoops beside the magnet ⇒ 磁石のそばでバケットを{n}回満たす
+Leaden Ore ⇒ 鉛の鉱石
+Heavy ore that pays more: the fuller the scoop, the slower the crane ⇒ 重くて高く売れる鉱石。満ちるほどクレーンが遅くなる
+Carry {n} loads filled to the brim ⇒ ふちまで満タンで{n}回運ぶ
+Leaky Scoop ⇒ 穴あきバケット
+Your load leaks on the way. Dig near the hopper and be quick ⇒ 運ぶ途中で積み荷がもれる。ホッパーの近くで掘り、急ごう
+Unload {n} times with the scoop still over half full ⇒ 半分以上残して{n}回降ろす
+Rush Order ⇒ 特急注文
+Deliver the loads before time runs out for a big reward ⇒ 時間内に積み荷を届けると大きな報酬
+Complete {n} orders ⇒ 注文を{n}回こなす
+Combo Fever ⇒ コンボフィーバー
+Income grows with your combo, but the combo fades fast ⇒ コンボで収入が増える。でもコンボはすぐ切れる
+Reach a {n} combo ⇒ コンボ{n}に到達
+Toxic Gas ⇒ 毒ガス
+Inside the gas cloud the scoop heats up very fast ⇒ ガスの雲の中ではバケットがすぐ熱くなる
+Unload {n} loads without touching the gas ⇒ ガスに触れずに{n}回降ろす
+Tired Ground ⇒ 疲れた地面
+Digging the same spot yields little, move for every load ⇒ 同じ場所は取れ高が減る。毎回場所を変えよう
+Fill the scoop from fresh ground {n} times ⇒ 新しい地面で{n}回満タンにする
+Lava Spirit ⇒ 溶岩の精霊
+A spirit hunts you and spills your load if it touches you ⇒ 精霊が追ってきて、触れると積み荷をこぼす
+Unload {n} times in a row without being caught ⇒ つかまらずに{n}回続けて降ろす
+Lava Tide ⇒ 溶岩の潮
+Lift the scoop when the lava rises or it melts ⇒ 溶岩が上がったらバケットを上げないと溶ける
+Wait out {n} tides with the scoop in the air ⇒ バケットを空中に上げて潮を{n}回やり過ごす
+Meteor Shower ⇒ 流星群
+Meteors never stop falling and throw ore where they land ⇒ 隕石が降り続け、落ちた所に鉱石をまき散らす
+Dodge {n} meteors in a row ⇒ 隕石を{n}回続けてよける
+Earthquake ⇒ 地震
+Empty the scoop when you see the warning, or the quake spills your load ⇒ 警告を見たらバケットを空に。揺れで積み荷がこぼれる
+Get through {n} quakes without spilling ⇒ こぼさずに地震を{n}回越える
+Guardian ⇒ ガーディアン
+The guardian wakes when the pile runs low. Every load you unload hits it like a cannonball ⇒ 山が減るとガーディアンが目覚める。降ろした積み荷が砲弾のように当たる
+Beat the guardian ⇒ ガーディアンを倒す
+@ satir const ROWS = `
+銅の床|さびたつるはし
+黄金の鉱脈|懐中時計
+ダイヤの洞くつ|ダイヤの鎖
+黒曜石のクレーター|ランプシェード
+火山の心臓|石の心臓
+ルビーの炉|ルビーのやっとこ
+エメラルドの庭|黄金の靴
+嵐の井戸|避雷針
+星の鉱山|流れ星
+地球の核|核の鍵
+氷のドーム|氷のスケート靴
+風の海峡|風見鶏
+冷たい泉|水晶のグラス
+ガラスの橋|ガラスの砂時計
+雪の洞くつ|古い地図
+凍った歯車|目覚まし時計
+オーロラ|光のびん
+氷河の裂け目|アイスピック
+月の石切り場|月長石
+氷の王の玉座|氷の冠
+さびた工場|最初のロボットの手
+蒸気の路線|汽笛
+銅の肺|ふいご
+磁石の塔|羅針盤
+鉛の倉庫|鉛のインゴット
+穴あきボイラー|つぎはぎバケツ
+注文の格納庫|封印された箱
+金づちの作業台|リズムの金づち
+時計塔|塔の鐘
+鉄の巨人の車庫|鉄のこぶし
+きのこの森|ガスマスク
+疲れた畑|銀の種
+幽霊の沼|精霊のランタン
+ツタのトンネル|ツタのロープ
+ホタルの谷|ホタル
+毒の湖|カエルの像
+根の迷宮|根の鍵
+ミツバチの巣|蜂蜜のつぼ
+ささやきの林|森の笛
+毒の女王の巣|毒の針
+隕石の砂漠|隕石のかけら
+揺れる高原|古い天びん
+砂嵐|砂漠のゴーグル
+蜃気楼のオアシス|蜃気楼の鏡
+サソリの峠|黄金のサソリ
+ファラオの金庫|ファラオの仮面
+日時計|太陽の円盤
+隊商の道|ラクダの鈴
+星の雨|星の粉
+砂のタイタンの穴|タイタンの牙
+サンゴ礁|サンゴの首飾り
+真珠の床|黒真珠
+難破船|船長の望遠鏡
+渦の穴|びんの中の渦
+深い闇|チョウチンアンコウ
+潮の門|月のカレンダー
+クラゲの庭|ガラスのクラゲ
+クジラの墓場|クジラの骨
+塩の結晶|塩の玉
+深海の口|巨大な触手
+アメジストの広間|アメジストのピアノ
+鏡の宮殿|割れた鏡
+プリズムの井戸|プリズム
+ガラスの嵐|ガラスの鳥
+オパールの階段|オパールの段
+こだまの間|音さ
+ネオンの鉱脈|ネオン管
+もろい橋|ガラスのねじ
+サファイアのドーム|サファイアの目
+水晶の番人の広間|水晶の盾
+灰の平原|灰のつぼ
+鍛冶屋の炉|親方の金床
+火薬庫|導火線つきの樽
+鎖の地下牢|足かせ
+真紅の闘技場|闘士の兜
+溶岩の滝|石の舟
+反乱のトンネル|破れた軍旗
+血の石|血の石の指輪
+竜のすみか|竜の卵
+真紅の竜|竜のうろこ
+無重力の虚空|宇宙ブーツ
+ブラックホール|事象の地平面
+彗星|彗星の氷
+衛星工場|衛星アンテナ
+星雲の庭|星雲の花
+パルサー|パルサーの核
+小惑星帯|小惑星のバックル
+ワームホール|扉の石
+超新星|超新星の灰
+星を喰らう者|飲まれた太陽
+時の夜明け|最初の1秒
+忘れられた神々|神の仮面
+運命の輪|運命のサイコロ
+終わりのない階段|最後の段
+影の王国|影のマント
+精霊のかまど|精霊の火
+黄金の地獄|黄金の角
+混沌の嵐|混沌の宝珠
+最後の扉|最後の鍵
+火山の魂|火山の心
+## src/adlar.js
+! import { EN } from './atlas.js'; ⇒ import { EN } from './atlas.js';
+! FIRST[(n * 17 + k * 5) % FIRST.length] + ' ' + T[n % T.length] ⇒ FIRST[(n * 17 + k * 5) % FIRST.length] + T[n % T.length]
+! RING_A[m % RING_A.length] + ' ' + RING_B[m % RING_B.length] ⇒ RING_A[m % RING_A.length] + RING_B[m % RING_B.length]
+! w + t(' Halkası', ' Ring') ⇒ w + 'の輪'
+! FORM_A[m % FORM_A.length] + ' ' + B[Math.floor(m / 10) % B.length] ⇒ FORM_A[m % FORM_A.length] + B[Math.floor(m / 10) % B.length]
+! UNI_A[m % A] + ' ' + UNI_B[Math.floor(m / A) % UNI_B.length] ⇒ UNI_A[m % A] + UNI_B[Math.floor(m / A) % UNI_B.length]
+First Universe ⇒ 最初の宇宙
+@ nokta const FIRST = list(`
+にやける; 眠れない; おかしな; 巨大な; 勇敢な; がんこな; 気前のいい; 幸運の; いたずらな; 腹ぺこの
+謎めいた; きらきらの; 踊る; 伝説の; 星の; 黄金の; 真紅の; 氷の; 泡立つ; とどろく
+ささやく; 空飛ぶ; くるくる回る; はねる; ぐつぐつの; 激辛; 甘い; ターボ; 宇宙の; アンティークの
+止まらない; さびない; 見えない; 忍者の; 有名な; イケてる; 反逆の; 名人の; 炭火焼きの; ぽっちゃりした
+電気の; ロケット; マグマの; ごきげんな; ずるがしこい; せっかちな; 光速の; 2倍の; 真夜中の
+虹の; ぴかぴかの; ビロードの; 王者の
+@ nokta income: list('
+金庫; お金の蛇口; 金塊; 貯金箱; お金の雨; 財布; 巾着; 給料日; レジ; お金の木; コイン
+@ nokta hand: list('
+シャベル; 手袋; 力こぶ; バケツ; げんこつ; フック; 手押し車; つるはし; 作業着; 手のマメ; ヘルメット
+@ nokta robots: list('
+歯車; ねじ; 回路; 電池; アンテナ; ナット; 油さし; エンジン; ブリキ缶; ヒューズ; ピーポー
+@ nokta tornado: list('
+トルネード; つむじ風; 嵐; 風; ハリケーン; そよ風; 扇風機; コマ; 北風; プロペラ; 風車
+@ nokta phoenix: list('
+翼; 羽根; しっぽ; 巣; 卵; かぎ爪; くちばし; 炎; 火花; 鳥のエサ; さえずり
+@ nokta veins: list('
+原石; 水晶; ルビー; 虫めがね; ランタン; 羅針盤; きらめき; 若芽; 小石; 宝石; 探知機
+@ nokta offline: list('
+まくら; 夢; 毛布; ハンモック; 昼寝; 夜勤; 子守歌; スリッパ; あくび; パジャマ; いびき
+@ nokta combo: list('
+鎖; 結び目; リズム; 太鼓; 連続記録; サビ; 拍手; シンバル; 口笛; ドミノ; テンポ
+@ nokta chest: list('
+宝箱; 錠前; 鍵; フタ; 袋; 包み; サプライズ; 地図; 海賊; 小包; ちょうつがい
+@ nokta milestone: list('
+頂上; はしご; 旗; トロフィー; 王冠; メダル; 新記録; 塔; 段; 表彰台; 花火
+@ nokta const RINGS = list('
+残り火; 火花; 稲妻; 黒曜石; 竜; 雷鳴; 月光; 彗星; 太陽; ブラックホール
+@ nokta const RING_A = list('
+眠れる; 失われた; 黄金の; 燃える; 真紅の; 凍った; 銀の; 回る; 古代の; 隠された; 輝く; 双子の; 果てしない
+@ nokta const RING_B = list('
+火山; 虎; 惑星; 鷲; 星; 狼; 嵐; 竜; 巨人; 川; 太陽; 獅子; 王冠; クジラ; 金床; 残り火; 月
+@ nokta const FORM_A = list(`
+銀河の; クエーサーの; 星雲の; プラズマの; 稲妻の; 時の; 真夜中の; 日食の; 宇宙の; 無限の
+小惑星の; マグマの; 虹の; 黒曜石の; ネオンの; 原子の; サファイアの; 軌道の; 天の川の; パルサーの
+隕石の; レーザーの; 琥珀の; クロムの; 幻の; ロケットの; 夜明けの; ダイヤの; 光子の; コバルトの; オーロラの
+@ form const FORM_B = [
+バケット; シャベル; スプーン; 溶鉱炉; 鍛冶炉; グリル; 大釜; 杯; どんぶり; 爪; フック; こぶし; 竜; 獣; ワニ; エンジン; 原子炉; タービン; 女王; 姫; 女ボス; 冠; 兜; 要塞; 渦; 掃除機; 井戸; 心臓; 太陽; 灯台
+@ cizgi const LINES = `
+銀河をお茶のようにかき混ぜる。
+熱くならない。まわりを熱くする。
+中で星雲を煮込み中。塩が足りない。
+山のほうから道をあけてくれる。
+雷じゃない。お腹が鳴った音だ。
+この鉱石は昨日掘った。明日も掘った。
+夜に働く。夜は自分のものだから。
+日食じゃない。太陽の前を横切っただけ。
+重力たっぷり、言い訳ゼロ。
+無限まで数えた。2回。
+火山に「親分」と呼ばれている。
+コーヒーには溶岩を入れる派。
+保証書なし。壊れないので。
+説明書は900ページ。誰も読んでいない。
+駐車場探しがちょっと大変。
+山をひと口で食べて、デザートを頼む。
+世界が回るのは、これが押しているから。
+ロボットたちが自撮りの列を作っている。
+掘る前に指をポキポキ鳴らす。
+油はいらない。星くずがいい。
+ペンキ塗りたて。寄りかからないで！
+ささやき声が村3つ先まで聞こえる。
+いまや鉱石のほうから飛び込んでくる。
+カタログに入りきらず、見開きになった。
+地震のほうが先に許可を取りにくる。
+クラクションの音は、いまもかわいい。
+ブレーキはある。試したことはない。
+影にまで影がある。
+電気代の請求は別の惑星へ。
+最初のバケットが見て、誇らしさに泣いた。
+寝ながらも掘る。いびきの正体はそれ。
+もう少し輝いてと頼んだら、聞こえていた。
+燃費は1時間に惑星1個。街中では2個。
+出てくるときに自分の箱まで掘った。
+名前を聞いただけで溶岩が震える。
+作った人いわく「やりすぎたかも」。
+博物館に入れたら、博物館を掘った。
+静音モードあり。割れるのは窓だけ。
+交換部品なし。まるごと怒りのかたまり。
+この穴だらけの件、探偵がまだ調査中。
+溶岩に入って「ちょっと冷えるね」。
+筋肉を見せるため、ゆっくり回る。
+機械じゃない。自然現象だ。
+くしゃみ1回でトンネルが3本開いた。
+メガネをかけると誰にも気づかれない。
+レースに出たら、コースが降参した。
+これ以上は無理と言われた。笑った。
+@ nokta const UNI_A = list(`
+琥珀の; 鏡の; さかさまの; お菓子の; ネオンの; ねぼけた; 嵐の; 水晶の; ふわふわの; ぜんまいの; 銀の
+にぎやかな; 深青の; おとぼけ; サンゴの; ドット絵の; スパイシーな; 磁石の; しゅわしゅわの; 紙の; 影の; 電気の
+双子太陽の; 翡翠の; ちっちゃな; 虹の; ビロードの; 吠える; 忘れっぽい; 氷の; きらめく
+@ nokta const UNI_B = list('
+宇宙; 銀河; 次元; コスモス
+Slow Motion ⇒ スローモーション
+Loads you carry pay x3 ⇒ 自分で運ぶ積み荷x3
+The crane is 35% slower ⇒ クレーンが35%遅い
+Robot Republic ⇒ ロボット共和国
+Robots carry x4 ⇒ ロボットの積載x4
+Next to them, your scoop does a third of the work ⇒ ロボットの横で、バケットの働きは3分の1
+One-Miner Show ⇒ ワンマンショー
+Your scoop carries x3 ore ⇒ バケットの積載x3
+Robots work at half speed ⇒ ロボットの速さが半分
+Wind Farm ⇒ 風力発電所
+The Lava Tornado charges twice as fast ⇒ 溶岩トルネードが2倍速くたまる
+-25% income while no tornado is on ⇒ トルネードが出ていない間、収入-25%
+Phoenix Season ⇒ フェニックスの季節
+The phoenix comes twice as often ⇒ フェニックスが2倍よく来る
+It takes five hits to bring it down ⇒ 落とすには5回当てる必要がある
+Below Zero ⇒ 氷点下
+The scoop heats up half as fast ⇒ バケットの過熱が半分
+Frozen ore digs 25% slower ⇒ 凍った鉱石は掘るのが25%遅い
+Powder Keg ⇒ 火薬庫
+All income x3 ⇒ 全収入x3
+Twice as many lava bombs ⇒ 溶岩弾が2倍
+Grumpy Volcano ⇒ 寝不足の火山
+Reward for a clean dodge x5 ⇒ 無傷で乗り切る報酬x5
+The volcano gets angry twice as fast ⇒ 火山が2倍速く怒る
+Web of Veins ⇒ 鉱脈の網
+Vein income x5 ⇒ 鉱脈の収入x5
+Ore outside the veins pays 30% less ⇒ 鉱脈以外の鉱石は30%安い
+The Great Escape ⇒ 大脱走
+Chests appear much more often ⇒ 宝箱がずっとよく出る
+Every chest runs away and pays 40% less ⇒ 宝箱が全部逃げ、中身は-40%
+Keep the Beat ⇒ リズムにのって
+Combo income is doubled ⇒ コンボの収入が2倍
+The combo fades twice as fast ⇒ コンボが2倍速く切れる
+Like a Mountain ⇒ 山のごとし
+Ore is worth x3 and the next Supernova leaves 50% more stardust ⇒ 鉱石の価値x3、次の超新星の星くず+50%
+The piles are twice as big ⇒ 山の大きさが2倍
+Power Cut ⇒ 停電
+All income x2.5 ⇒ 全収入x2.5
+Every layer is dark ⇒ どの階層も真っ暗
+Sleepwalker ⇒ 夢遊病
+Income while you are away x3 ⇒ 留守中の収入x3
+-20% income while you play ⇒ プレイ中の収入-20%
+New layers take ${p}% less time ⇒ 新しい階層の時間-${p}%
+New layers take ${p}% more time ⇒ 新しい階層の時間+${p}%

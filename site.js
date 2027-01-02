@@ -52,11 +52,23 @@
     if (bul.value) suz(); // tarayıcı geri dönünce yazıyı hatırlar
   }
 
-  // ---------- kısa sessiz döngüler: görününce iner ve oynar, ekrandan çıkınca durur; az hareket isteyene yalnız resim ----------
+  // ---------- kısa döngüler: görününce iner ve sessiz oynar, ekrandan çıkınca durur; az hareket isteyene yalnız resim. Ses düğmeyle açılır, aynı anda yalnız birinde ----------
   const dongu = document.querySelectorAll('.dongu');
   if (dongu.length && !matchMedia('(prefers-reduced-motion:reduce)').matches && !navigator.connection?.saveData) {
-    const g = new IntersectionObserver(l => { for (const { target: v, isIntersecting: i } of l) { if (i && !v.src) v.src = v.dataset.src; if (i) v.play().catch(() => {}); else v.pause(); } }, { rootMargin: '120px' });
-    for (const v of dongu) g.observe(v);
+    const g = new IntersectionObserver(l => { for (const { target: v, isIntersecting: i } of l) { if (i && !v.src) v.src = v.dataset.src; if (i) v.play().catch(() => { if (!v.muted) { ses(v, false); v.play().catch(() => {}); } }); else v.pause(); } }, { rootMargin: '120px' });
+    const DALGA = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="acik" d="M15 8.6a4.6 4.6 0 0 1 0 6.8M17.8 5.8a8.6 8.6 0 0 1 0 12.4"/><path class="kapali" d="m15.5 9 6 6m0-6-6 6"/></svg>';
+    const ses = (v, ac) => {
+      if (ac) { for (const o of document.querySelectorAll('video')) if (o !== v) { if (o.dugme) ses(o, false); else o.pause(); } }
+      const y = ac ? d('Sesi kapat', 'Sound off', 'Desligar som') : d('Sesi aç', 'Sound on', 'Ligar som');
+      v.muted = !ac; v.dugme.innerHTML = `${DALGA}<span>${y}</span>`; v.dugme.setAttribute('aria-label', y); v.dugme.classList.toggle('acildi', ac);
+    };
+    for (const v of dongu) {
+      const b = v.dugme = document.createElement('button'); b.className = 'dark ses'; b.type = 'button'; b.addEventListener('click', () => { ses(v, v.muted); v.play().catch(() => {}); });
+      // küçük videonun düğmesi videonun kendi kutusunda durur, arka plan videolarınınki bölümün içinde
+      if (v.parentNode.tagName === 'FIGURE') { const k = document.createElement('div'); k.className = 'sesli'; v.replaceWith(k); k.append(v, b); } else v.after(b);
+      ses(v, false); g.observe(v);
+    }
+    for (const o of document.querySelectorAll('video[controls]')) o.addEventListener('play', () => { for (const v of dongu) if (!v.muted) ses(v, false); });
   }
 
   // ---------- reklam (ayarlar reklam.js'te) ----------

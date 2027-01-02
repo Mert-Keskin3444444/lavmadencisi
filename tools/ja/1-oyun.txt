@@ -1,0 +1,548 @@
+## src/config.js
+Tornado Power ⇒ トルネードパワー
+Vein Power ⇒ 鉱脈パワー
+Perfect Load ⇒ パーフェクト積載
+Chest Luck ⇒ 宝箱の運
+Copper Bed ⇒ 銅の床
+Golden Vein ⇒ 黄金の鉱脈
+Diamond Cave ⇒ ダイヤの洞くつ
+Obsidian Crater ⇒ 黒曜石のクレーター
+Heart of the Volcano ⇒ 火山の心臓
+Ruby Furnace ⇒ ルビーの炉
+Emerald Garden ⇒ エメラルドの庭
+Storm Well ⇒ 嵐の井戸
+Star Mine ⇒ 星の鉱山
+Core of the Earth ⇒ 地球の核
+name: 'Scoop' ⇒ name: 'バケット'
+name: 'Crane' ⇒ name: 'クレーン'
+Heat Armor ⇒ 耐熱アーマー
+Robots ⇒ ロボット
+Robot Motor ⇒ ロボットモーター
+Refinery ⇒ 精錬所
+Frost Wave ⇒ 氷の波
+Freezes the lava. No heat, no hits ⇒ 溶岩を凍らせる。過熱もダメージもなし
+Magnet ⇒ 磁石
+Ore flies into the scoop by itself ⇒ 鉱石がひとりでにバケットへ飛んでくる
+Dynamite ⇒ 爆薬
+Blasts the pile straight into the refinery ⇒ 山を吹き飛ばして精錬所へ直送
+Magma Might ⇒ マグマの力
+All income +40% per level ⇒ レベルごとに全収入+40%
+Steel Cable ⇒ 鋼のケーブル
+Crane speed +8% per level ⇒ レベルごとにクレーン速度+8%
+Cool Head ⇒ クールヘッド
+Heating -7% per level ⇒ レベルごとに過熱-7%
+Loyal Crew ⇒ 忠実なクルー
+Start every new volcano with +1 robot ⇒ 新しい火山をロボット+1台で始める
+Prospector’s Eye ⇒ 採掘者の目
+Glowing vein income +50% ⇒ 光る鉱脈の収入+50%
+Long Combo ⇒ ロングコンボ
+Combo time +1 s, combo cap +2 ⇒ コンボ時間+1秒、コンボ上限+2
+Quick Hands ⇒ 早業
+Skill cooldowns -8% ⇒ スキルの待ち時間-8%
+Sleep Income ⇒ おやすみ収入
+Income while away +25% ⇒ 留守中の収入+25%
+## src/numbers.js
+['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion', 'nonillion'] ⇒ =
+['ni', 'mi', 'bi', 'tri', 'quadri', 'quinti', 'sexti', 'septi', 'octi', 'noni'] ⇒ =
+['', 'un', 'duo', 'tre', 'quattuor', 'quin', 'sex', 'septen', 'octo', 'novem'] ⇒ =
+['', 'deci', 'viginti', 'triginta', 'quadraginta', 'quinquaginta', 'sexaginta', 'septuaginta', 'octoginta', 'nonaginta'] ⇒ =
+['', 'centi', 'ducenti', 'trecenti', 'quadringenti', 'quingenti', 'sescenti', 'septingenti', 'octingenti', 'nongenti'] ⇒ =
+LINK = 'lli', END = 'llion' ⇒ =
+POINT = '.', GROUP = ',' ⇒ =
+// 1234567 -> "1,234,567" ⇒ =
+! export function zeroName(z) { ⇒ const JUU = ['', '万', '億', '兆', '京', '垓', 'じょ', '穣', '溝', '澗', '正', '載', '極', '恒河沙', '阿僧祇', '那由他', '不可思議', '無量大数']; // on bin basamakta bir ad\nconst manName = (l, z, q) => { const e = Math.floor(z / 4); return e < JUU.length ? `${q ?? 10 ** (z % 4)}${JUU[e]}` : `10の${group(z)}乗`; };\nexport function zeroName(z) {
+! `${10 ** (z % 3)} ${thousandName(e)}` ⇒ manName(z, z)
+! `${cut(Math.max(1, 10 ** (l - e * 3)), true)} ${thousandName(e)}` ⇒ manName(l, z, cut(Math.max(1, 10 ** (l - Math.floor(z / 4) * 4)), true))
+! '1 googol' ⇒ '1グーゴル'
+! } googol` ⇒ }グーゴル`
+## src/game.js
+might: 'income', scoop: 'by hand', robots: 'robot load', tornado: 'tornado', eye: 'veins', phoenix: 'phoenix', luck: 'chests', focus: 'perfect', dream: 'away', swift: 'speed', cool: 'cooling', crew: 'robots', chain: 'combo', arcane: 'cooldown' ⇒ might: '収入', scoop: '手動', robots: 'ロボ積載', tornado: 'トルネード', eye: '鉱脈', phoenix: 'フェニックス', luck: '宝箱', focus: 'パーフェクト', dream: '留守中', swift: '速度', cool: '冷却', crew: 'ロボット', chain: 'コンボ', arcane: '待ち時間'
+soft('storm', 'tornado', 'The Lava Tornado earns more. Every 25 levels double all your income') ⇒ soft('storm', 'トルネード', '溶岩トルネードの稼ぎが増える。25レベルごとに全収入が2倍')
+soft('vein', 'veins', 'Glowing veins are worth more. Every 25 levels double all your income') ⇒ soft('vein', '鉱脈', '光る鉱脈の価値が上がる。25レベルごとに全収入が2倍')
+soft('focus', 'perfect', 'Perfect loads pay more. Every 25 levels double all your income') ⇒ soft('focus', '完璧', 'パーフェクトの報酬が増える。25レベルごとに全収入が2倍')
+soft('luck', 'chests', 'Chests hold more money. Every 25 levels double all your income') ⇒ soft('luck', '宝箱', '宝箱のお金が増える。25レベルごとに全収入が2倍')
+Halfway There ⇒ ちょうど半分
+Reach Layer 50 ⇒ 階層50に到達
+Meet the Soul of the Volcano ⇒ 火山の魂とご対面
+Reach Layer 100 ⇒ 階層100に到達
+Who Woke That Up? ⇒ 誰が起こしたの？
+Beat your first guardian ⇒ はじめてガーディアンを倒す
+Guardian Tamer ⇒ ガーディアン使い
+Beat 10 guardians ⇒ ガーディアンを10体倒す
+First Piece of the Museum ⇒ 博物館の第一号
+Find your first relic ⇒ はじめて秘宝を見つける
+Filling the Shelves ⇒ 棚が埋まってきた
+Find 10 relics ⇒ 秘宝を10個見つける
+Museum Director ⇒ 博物館の館長
+Find 50 relics ⇒ 秘宝を50個見つける
+Complete Collection ⇒ 完全コレクション
+Find all 100 relics ⇒ 秘宝を100個すべて見つける
+${name} defeated! ⇒ ${name}を倒した！
+The rest of the pile is yours, all of it flies to the hopper ⇒ 残りの山はぜんぶあなたのもの。まるごとホッパーへ飛んでいく
+Relic: ${a.relic} ⇒ 秘宝：${a.relic}
+You found all ten relics of this region! You earn 15% more from now on ⇒ この地域の秘宝10個がそろった！これからずっと収入+15%
+That makes ${ev.relics.size} in your museum. You earn 2% more from now on ⇒ 博物館の秘宝は${ev.relics.size}個。これからずっと収入+2%
+An invisible chest is buried somewhere ⇒ 見えない宝箱がどこかに埋まっている
+The guardian spat out new ore, keep firing! ⇒ ガーディアンが新しい鉱石を吐いた。撃ち続けよう！
+Relics found ⇒ 見つけた秘宝
+Guardians beaten ⇒ 倒したガーディアン
+Still waiting for you, keep digging ⇒ まだあなたを待っている。掘り続けよう
+Armchair Manager ⇒ 座ったままの現場監督
+Let the autopilot run for 1 hour ⇒ 自動運転を1時間動かす
+Master Mechanic ⇒ 名メカニック
+Bring your robots up to Model 5 ⇒ ロボットをモデル5まで強化
+Twenty Zeros ⇒ ゼロが20個
+Earn a total with 20 zeros ⇒ 累計で0が20個つく額を稼ぐ
+The Calculator Gave Up ⇒ 電卓、ギブアップ
+Earn a total with 50 zeros ⇒ 累計で0が50個つく額を稼ぐ
+Googol Miner ⇒ グーゴルの鉱夫
+Earn a total with 100 zeros ⇒ 累計で0が100個つく額を稼ぐ
+'pay' ⇒ '報酬'
+The crane is at top speed. From now on each level makes your own loads worth more ⇒ クレーンは最高速度に到達。これからはレベルごとに自分の積み荷の価値が上がる
+'power' ⇒ 'パワー'
+The platform is full. From now on each purchase upgrades the whole crew by one model ⇒ 足場が満員。これからは買うたびにクルー全員が1モデル進化する
+You earned a googol. All your income doubled once more ⇒ 1グーゴル稼いだ。全収入がもう一度2倍になった
+You have earned ${zeroName(z)} in total. Everything pays double from now on ⇒ 累計${zeroName(z)}を稼いだ。これからはすべて2倍
+${z} ZEROS! ⇒ ゼロが${z}個！
+Autopilot unlocked! Press its button and the crane digs by itself when you let go ⇒ 自動運転が解放！ボタンを押すと、手を離している間クレーンが自分で掘る
+What Was Inside? ⇒ 中身はなに？
+Open your first treasure chest ⇒ はじめて宝箱を開ける
+Chest Hunter ⇒ 宝箱ハンター
+Open 50 treasure chests ⇒ 宝箱を50個開ける
+Daily Shift ⇒ 今日のシフト
+Finish all three tasks of a day ⇒ 1日のミッションを3つともクリア
+Seven Days, Seven Nights ⇒ 七日七晩
+Finish the daily tasks 7 days in a row ⇒ デイリーミッションを7日連続でクリア
+Below the Heart ⇒ 心臓のその下
+Reach the Ruby Furnace ⇒ ルビーの炉に到達
+Center of the Earth ⇒ 地球の中心
+Reach the Core of the Earth ⇒ 地球の核に到達
+Off the Map ⇒ 地図の外
+Reach Layer 15 ⇒ 階層15に到達
+There Is No Bottom ⇒ 底なんてない
+Reach Layer 25 ⇒ 階層25に到達
+A treasure chest! Dig it up ⇒ 宝箱だ！掘り出そう
+A brand-new kind of chest! Dig it up ⇒ 見たことのない宝箱だ！掘り出そう
+Deepest layer ⇒ いちばん深い階層
+Chests opened ⇒ 開けた宝箱
+Days completed ⇒ クリアした日数
+Longest daily streak ⇒ デイリー最長連続
+First Scoop ⇒ はじめてのひとすくい
+Deliver your first load ⇒ はじめて積み荷を届ける
+Bull’s-eye ⇒ ど真ん中
+Get your first perfect scoop ⇒ はじめてパーフェクトを出す
+Sharp Eye ⇒ 鋭い目
+Get 50 perfect scoops ⇒ パーフェクトを50回出す
+Jeweler’s Hand ⇒ 宝石職人の手
+Get 500 perfect scoops ⇒ パーフェクトを500回出す
+Like Clockwork ⇒ 時計のように正確
+Get 5 perfect scoops in a row ⇒ パーフェクトを5回連続で出す
+Metronome ⇒ メトロノーム
+Get 12 perfect scoops in a row ⇒ パーフェクトを12回連続で出す
+Warming Up ⇒ 準備運動
+Reach a 5 combo ⇒ コンボ5に到達
+Unstoppable Operator ⇒ 止まらない操縦士
+Reach a 10 combo ⇒ コンボ10に到達
+Crane Symphony ⇒ クレーン交響曲
+Reach an 18 combo ⇒ コンボ18に到達
+Follow the Light ⇒ 光を追え
+Dig 10 glowing veins ⇒ 光る鉱脈を10本掘る
+Vein Detective ⇒ 鉱脈探偵
+Dig 150 glowing veins ⇒ 光る鉱脈を150本掘る
+Royal Spoon ⇒ 王様のスプーン
+Dig a royal vein ⇒ 王の鉱脈を掘る
+Whoops, Soup ⇒ あっ、スープになった
+Melt the scoop for the first time ⇒ はじめてバケットを溶かす
+A Rock Fell on My Head ⇒ 頭に岩が落ちてきた
+Get hit for the first time ⇒ はじめて当たる
+Not a Scratch ⇒ かすり傷ひとつなし
+Survive an eruption without a hit ⇒ 噴火を無傷で乗り切る
+Lava Dancer ⇒ 溶岩ダンサー
+Survive 20 eruptions without a hit ⇒ 噴火を20回、無傷で乗り切る
+All in a Day’s Work ⇒ いつもの仕事です
+Make 3 deliveries during one eruption ⇒ 1回の噴火中に3回届ける
+Hello, Tin Can ⇒ やあ、ブリキくん
+Buy your first robot ⇒ はじめてロボットを買う
+Robot Doctor ⇒ ロボットのお医者さん
+Repair 10 robots ⇒ ロボットを10台直す
+The Art of Boom ⇒ ドカンの芸術
+Set off 10 dynamites ⇒ 爆薬を10回使う
+Ice Skating in a Volcano ⇒ 火山でアイススケート
+Use Frost Wave 10 times ⇒ 氷の波を10回使う
+Diamonds Ahead ⇒ この先ダイヤあり
+Reach the Diamond Cave ⇒ ダイヤの洞くつに到達
+Journey to the Heart ⇒ 心臓への旅
+Reach the Heart of the Volcano ⇒ 火山の心臓に到達
+Lord of the Lava ⇒ 溶岩の王
+Clear the Heart of the Volcano ⇒ 火山の心臓をクリア
+Rebirth ⇒ 生まれ変わり
+Erupt the volcano for the first time ⇒ はじめて火山を噴火させる
+Eruption Addict ⇒ 噴火がやめられない
+Erupt the volcano 10 times ⇒ 火山を10回噴火させる
+replace('.', '.') ⇒ =
+} h$ ⇒ }時間$
+} min ⇒ }分
+} s ⇒ }秒
+pct = (v, d = 0) => (v * 100).toFixed(d) + '%' ⇒ =
+'load' ⇒ '積載'
+More ore every trip ⇒ 1回に運ぶ鉱石が増える
+'speed' ⇒ '速度'
+Moves faster, digs faster ⇒ 速く動き、速く掘る
+'cooling' ⇒ '冷却'
+'resist' ⇒ '耐熱'
+Next layer needs Lv.  ⇒ 次の階層に必要：Lv. 
+Scoop heats up slower ⇒ バケットが熱くなりにくい
+'robots', 'Hauls ore on its own' ⇒ 'ロボット', '自分で鉱石を運ぶ'
+Robots carry more, faster ⇒ ロボットがもっと多く、速く運ぶ
+Buy a robot first ⇒ 先にロボットを買おう
+'value' ⇒ '価値'
+All ore sells for more ⇒ すべての鉱石が高く売れる
+Combo lost ⇒ コンボが切れた
+`Combo x$ ⇒ `コンボ x$
+PERFECT ⇒ パーフェクト
+Robot down! ⇒ ロボットが倒れた！
+Load melted! ⇒ 積み荷が溶けた！
+Overheated! ⇒ オーバーヒート！
+Load lost! ⇒ 積み荷を失った！
+Load spilled! ⇒ 積み荷がこぼれた！
+Overflow! ⇒ あふれた！
+ROYAL VEIN! ⇒ 王の鉱脈！
+'VEIN!' ⇒ '鉱脈！'
+The volcano is getting angry, brace yourself! ⇒ 火山が怒りはじめた。身構えて！
+THE VOLCANO ERUPTS! ⇒ 火山が噴火した！
+Avoid the rings, stay untouched for a bonus ⇒ 輪をよけよう。無傷ならボーナス
+UNTOUCHED! ⇒ 無傷で突破！
+Bravery bonus + ⇒ 勇気のボーナス +
+Eruption over. Stay untouched next time for a big bonus! ⇒ 噴火が終わった。次は無傷で大きなボーナスを！
+Thank you! ⇒ ありがとう！
+Lava frozen! Dig freely ⇒ 溶岩が凍った！思いきり掘ろう
+Magnet on, stay above the pile ⇒ 磁石作動中。山の上にいよう
+The last crumbs fly in on their own! ⇒ 最後のかけらは勝手に飛んでくる！
+The volcano spat out fresh ore! ⇒ 火山が新しい鉱石を吐き出した！
+SUPERNOVA READY! ⇒ 超新星の準備ができた！
+NEW UNIVERSE ⇒ 新しい宇宙
+income`, colors ⇒ 収入`, colors
+Blow up this universe and start stronger in a brand new one ⇒ この宇宙を爆発させて、まっさらな宇宙でもっと強く始めよう
+s['Supernovas'] ⇒ s['超新星']
+s['Stardust'] = `x${fmtLg(lgAdd(0, nova.dust))} income` ⇒ s['星くず'] = `収入x${fmtLg(lgAdd(0, nova.dust))}`
+Pressure is up, new layers are getting tougher. Erupt the volcano to release it ⇒ 圧力が上がり、新しい階層が手ごわくなってきた。火山を噴火させて逃がそう
+Too hot below: Heat Armor Lv. ${below().armor} needed ⇒ 下は熱すぎる：耐熱アーマーLv. ${below().armor}が必要
+meters deep ⇒ mの深さ
+New skill:  ⇒ 新スキル：
+Your armor is ready! ⇒ アーマーの準備ができた！
+ awaits, use the button above to descend ⇒ が待っている。上のボタンで降りよう
+Total earned ⇒ 累計収入
+Earned this run ⇒ 今回の収入
+Play time ⇒ プレイ時間
+'Deliveries' ⇒ '届けた回数'
+Perfect scoops ⇒ パーフェクト
+Longest perfect streak ⇒ パーフェクト最長連続
+Highest combo ⇒ 最高コンボ
+Biggest delivery ⇒ 最大の積み荷
+Veins dug ⇒ 掘った鉱脈
+Untouched eruptions ⇒ 無傷で越えた噴火
+Robots repaired ⇒ 直したロボット
+Hits taken ⇒ 当たった回数
+Scoops melted ⇒ 溶けたバケット
+Volcano resets ⇒ 噴火させた回数
+Fastest finish ⇒ 最速クリア
+none yet ⇒ まだなし
+Achievement bonus ⇒ 実績ボーナス
+`+${fmt(achCount())}% income` ⇒ `収入+${fmt(achCount())}%`
+Achievement:  ⇒ 実績：
+(+1% income) ⇒ （収入+1%）
+## src/main.js
+Want to join the leaderboard? Press the podium above and pick a name ⇒ ランキングに参加する？上の表彰台を押して名前を決めよう
+`The game was updated: ${NEWS ⇒ `ゲームが更新されました：${NEWS
+GAME UPDATED! ⇒ ゲームを更新！
+Carry on where you left off ⇒ さっきの続きからどうぞ
+The graphics crashed. Your progress is saved, just reopen the game. ⇒ グラフィックが止まりました。進行状況は保存されています。ゲームを開き直してください。
+Reopen ⇒ 開き直す
+## src/rank.js
+Use at least 2 letters. ⇒ 2文字以上入れてください。
+That name is not allowed, try another. ⇒ その名前は使えません。別の名前にしてください。
+Hidden Miner ⇒ 名無しの鉱夫
+Your browser does not support the leaderboard. ⇒ このブラウザはランキングに対応していません。
+Could not connect. Your name is saved, we will retry soon. ⇒ 接続できませんでした。名前は保存したので、あとで自動で送ります。
+## src/update.js
+NEW VERSION! ⇒ 新バージョン！
+## src/ui/ring.js
+RELEASE! ⇒ 離して！
+TOO FULL! ⇒ 入れすぎ！
+HOT! ⇒ 熱い！
+RUN! ⇒ 逃げて！
+MELTED! ⇒ 溶けた！
+## src/ui/dom.js
+toLocaleUpperCase('en') ⇒ toLocaleUpperCase('ja')
+## src/ui/logo.js
+* ⇒ =
+## src/ui/title.js
+`Layer $ ⇒ `階層$
+Fill the scoop, let go at the perfect moment. ⇒ バケットを満たして、最高の瞬間に離そう。
+Version  ⇒ バージョン 
+What’s new ⇒ お知らせ
+Tasks ⇒ ミッション
+Continue ⇒ つづける
+'Play' ⇒ 'プレイ'
+Settings ⇒ 設定
+Leaderboard ⇒ ランキング
+Achievements ⇒ 実績
+## src/ui/format.js
+Math.max(0, Math.min(100, Math.floor(f * 100 + 1e-6))) + '%' ⇒ =
+'') ⇒ =
+ h  ⇒ 時間
+ h` ⇒ 時間`
+ min  ⇒ 分
+ min` ⇒ 分`
+ s` ⇒ 秒`
+## src/ui/tutorial.js
+A star is coming ⇒ もうすぐ星がつく
+Every star makes this upgrade twice as strong. Nearly there! ⇒ 星がつくたび、この強化は2倍強くなる。あと少し！
+A new ring on the tree ⇒ ツリーに新しい輪
+Fill a ring and the next one opens above it, without an end. Look here. ⇒ 輪を埋めると上に次の輪が開く。終わりはない。ここを見て。
+Your achievement stars add up ⇒ 実績の星は積み重なる
+Every one raises all your income, and there is always another. Find them in Achievements. ⇒ ひとつごとに全収入が増え、次の星がかならずある。「実績」で見られる。
+Lava Tornado ready! ⇒ 溶岩トルネードの準備完了！
+Click the glowing orb or press R. Sweep the tornado over the pile and it throws the ore into the hopper. ⇒ 光る玉をクリックするかRキー。山の上をなぞると、鉱石をホッパーへ投げ込む。
+Tap the glowing orb. Sweep the tornado over the pile with your finger and it throws the ore into the hopper. ⇒ 光る玉をタップ。指で山の上をなぞると、鉱石をホッパーへ投げ込む。
+Treasure chest ⇒ 宝箱
+Dig it up. It holds money and a short power-up. ⇒ 掘り出そう。お金と、短い間のパワーアップが入っている。
+Don’t click, hold ⇒ クリックではなく長押し
+Keep the mouse button down, the scoop digs until it is full. ⇒ マウスのボタンを押したままにすると、いっぱいになるまで掘る。
+Keep your finger down, the scoop digs until it is full. ⇒ 指を置いたままにすると、いっぱいになるまで掘る。
+Wait a little longer ⇒ もう少し待って
+You let go before it was full. Hold until the ring reaches the green. ⇒ 満タンの前に離してしまった。輪が緑に届くまで押し続けよう。
+Let go a little sooner ⇒ もう少し早く離して
+Release as soon as the ring reaches the green. Too late and the load spills, then melts. ⇒ 輪が緑に届いたらすぐ離そう。遅れると積み荷がこぼれ、やがて溶ける。
+Dig higher up ⇒ もっと上を掘ろう
+Near the bottom the lava is close and the scoop overheats before it is full. ⇒ 底のほうは溶岩が近く、満タンになる前に熱くなりすぎる。
+Move the scoop ⇒ バケットを動かそう
+Move your mouse, the scoop follows you. ⇒ マウスを動かすと、バケットがついてくる。
+Drag your finger, the scoop follows you. ⇒ 指をすべらせると、バケットがついてくる。
+Hold to dig ⇒ 長押しで掘る
+Hold the mouse button over the pile to lower the scoop. ⇒ 山の上でマウスのボタンを押し続けると、バケットが下りる。
+Hold your finger over the pile to lower the scoop. ⇒ 山の上に指を置き続けると、バケットが下りる。
+Let go on green ⇒ 緑で離そう
+Let go when the ring reaches the green at the top. A perfect load pays more. ⇒ 輪が上の緑に届いたら離そう。パーフェクトなら報酬アップ。
+Take it to the hopper ⇒ ホッパーへ運ぼう
+Move the scoop over the hopper on the right, it unloads by itself. ⇒ 右のホッパーの上へ動かすと、自動で降ろす。
+Now tap the hopper, the scoop goes and unloads. ⇒ ホッパーをタップすると、バケットが行って降ろす。
+Mind the heat ⇒ 熱に注意
+If the bottom of the ring fills up red, your load melts. Don’t wait too long, the scoop cools in the air. ⇒ 輪の下が赤くいっぱいになると積み荷が溶ける。長居は禁物。空中にいれば冷める。
+Your first upgrade ⇒ はじめての強化
+You can afford it! Click the glowing card, hold to keep buying. ⇒ お金が足りた！光るカードをクリック。長押しで続けて買える。
+You can afford it! Tap the glowing card, hold to keep buying. ⇒ お金が足りた！光るカードをタップ。長押しで続けて買える。
+The volcano is getting angry ⇒ 火山が怒ってきた
+When this bar fills, lava bombs rain down. Stay away from the rings on the ground! ⇒ このバーがいっぱいになると溶岩弾が降ってくる。地面の輪から離れよう！
+Glowing vein ⇒ 光る鉱脈
+Dig under the light: that ore is worth five times more. ⇒ 光の下を掘ろう。その鉱石は5倍の価値がある。
+Avoid the rings! ⇒ 輪をよけて！
+Bombs land in the middle of a ring. In trouble? Press Q and Frost Wave freezes everything. ⇒ 溶岩弾は輪の真ん中に落ちる。ピンチならQキー。氷の波がすべてを凍らせる。
+Bombs land in the middle of a ring. In trouble? Tap Frost Wave to freeze everything. ⇒ 溶岩弾は輪の真ん中に落ちる。ピンチなら「氷の波」をタップ。すべてを凍らせる。
+'Robot down' ⇒ 'ロボットが倒れた'
+Click it to get it back on its feet. ⇒ クリックで起こしてあげよう。
+Tap it to get it back on its feet. ⇒ タップで起こしてあげよう。
+## src/ui/hud.js
+Supernova is ready ⇒ 超新星の準備完了
+Supernova ⇒ 超新星
+`Drop ${s.drop} layers at once` ⇒ `一気に${s.drop}階層おりる`
+Layers and museum ⇒ 階層と博物館
+Machine evolution ⇒ マシンの進化
+The road to 100 zeros ⇒ ゼロ100個への道
+`${count(z)} zeros` ⇒ `ゼロ${count(z)}個`
+<span>Autopilot</span> ⇒ <span>自動運転</span>
+'Autopilot') ⇒ '自動運転')
+Autopilot on. Hands off and the crane digs, touch the game to take over ⇒ 自動運転オン。手を離すとクレーンが掘り、画面に触れると自分で動かせる
+Autopilot off ⇒ 自動運転オフ
+aria-label="Money" ⇒ aria-label="お金"
+Daily tasks ⇒ デイリーミッション
+' Essence' ⇒ ''
+Magma Essence ⇒ マグマエッセンス
+COMBO ⇒ コンボ
+'Leaderboard' ⇒ 'ランキング'
+Achievements ⇒ 実績
+Pause ⇒ 一時停止
+unlocks at Layer ${sk[id].d.layer + 1} ⇒ 階層${sk[id].d.layer + 1}で解放
+unlocks at Layer ${k.d.layer + 1} ⇒ 階層${k.d.layer + 1}で解放
+Erupt Volcano ⇒ 火山を噴火
+toLocaleLowerCase('en') ⇒ toLocaleLowerCase('ja')
+ / s` ⇒ /秒`
+Dig and earn ⇒ 掘って稼ごう
+`Layer $ ⇒ `階層$
+Cleared! ⇒ クリア！
+ cleared` ⇒ 完了`
+Heat Armor Lv. ${s.armorNeed} needed ⇒ 耐熱アーマーLv. ${s.armorNeed}が必要
+Descend to the next layer ⇒ 次の階層へ降りる
+Erupt the volcano, unlocks at Layer 3 ⇒ 火山を噴火させる。階層3で解放
+Unlocks at Layer 3 ⇒ 階層3で解放
+Restart stronger ⇒ 強く再出発
+Go deeper, get stronger ⇒ 深く潜って強くなろう
+'ERUPT' ⇒ '噴火'
+>ERUPT< ⇒ >噴火<
+LOCKED ⇒ ロック中
+`Erupt the volcano, gain ${essence(s.essenceGain || 0)} Magma Essence` ⇒ `火山を噴火させて、マグマエッセンスを${essence(s.essenceGain || 0)}獲得`
+`ready in ${Math.ceil(st.cd)} seconds` ⇒ `あと${Math.ceil(st.cd)}秒で使える`
+'ready' ⇒ '使用可能'
+ERUPTION! Avoid the rings ⇒ 噴火中！輪をよけよう
+About to erupt! ⇒ 噴火寸前！
+The volcano is furious! ⇒ 火山は激怒している！
+The volcano grumbles ⇒ 火山がうなっている
+The volcano is dozing ⇒ 火山はうとうとしている
+Max! +${p}% ⇒ 最大！+${p}%
++${p}% income ⇒ 収入+${p}%
+## src/ui/panels.js
+['arcane', 'Abilities' ⇒ ['arcane', 'スキル'
+['nova', 'Supernova' ⇒ ['nova', '超新星'
+Exit game ⇒ ゲームを終了
+'Evolution' ⇒ '進化'
+'Museum' ⇒ '博物館'
+['Relic', info ⇒ ['秘宝', info
+Autopilot buys upgrades ⇒ 自動運転で強化も買う
+Spends your money on the best upgrade while the autopilot is on ⇒ 自動運転中、いちばん得な強化にお金を使う
+The endless road ⇒ 終わりのない道
+No end ⇒ 終わりなし
+more digits ⇒ 桁つづく
+The road to 100 zeros ⇒ ゼロ100個への道
+Your total earnings ⇒ これまでの累計収入
+Every step doubles all your income for good, even after you erupt the volcano. ⇒ 一段ごとに全収入がずっと2倍。火山を噴火させても消えない。
+Move your save ⇒ セーブを移す
+All your progress is in this code. Open this screen in another browser or on another site and paste it there. ⇒ 進行状況はすべてこのコードに入っています。別のブラウザやサイトでこの画面を開いて貼り付けてください。
+Your code ⇒ あなたのコード
+Copy code ⇒ コードをコピー
+Select and copy it by hand ⇒ 選択して手動でコピーしてください
+Code you copied elsewhere ⇒ ほかでコピーしたコード
+Load code ⇒ コードを読み込む
+This code is incomplete or damaged. Make sure you copied all of it. ⇒ コードが途中で切れているか、壊れています。全部コピーできているか確かめてください。
+Load this save? ⇒ このセーブを読み込む？
+The save in the code: Layer ${s.layer + 1}, ${theirs} money, ${s.runs} volcano resets. It replaces your save here (Layer ${(st.layer || 0) + 1}, ${coin(st.money || 0)} money), which is deleted. ⇒ コードのセーブ：階層${s.layer + 1}、所持金${theirs}、噴火${s.runs}回。ここのセーブ（階層${(st.layer || 0) + 1}、所持金${coin(st.money || 0)}）は消えて置きかわります。
+Yes, load it ⇒ はい、読み込む
+Your save is loaded ⇒ セーブを読み込みました
+'Tasks' ⇒ 'ミッション'
+'What’s new' ⇒ 'お知らせ'
+'Version ' ⇒ 'バージョン '
+Send feedback ⇒ 感想を送る
+What did you like, what is missing, where did you get stuck? ⇒ よかったところ、足りないところ、つまずいたところは？
+'Send' ⇒ '送信'
+'Sending' ⇒ '送信中'
+Your feedback was sent, thank you! ⇒ 感想を送りました。ありがとう！
+Write a few words. ⇒ ひとことでも書いてください。
+You just wrote to us. You can send again in a minute. ⇒ 送ったばかりです。1分後にまた送れます。
+It could not be sent. Check your connection and try again, your text is still here. ⇒ 送れませんでした。接続を確かめてもう一度どうぞ。文章は残っています。
+It is encrypted and only the maker of the game can read it. The game version, your deepest layer, the language and whether you use a touch screen are added. We cannot reply, so do not include personal details. ⇒ 暗号化され、ゲームの作者だけが読めます。ゲームのバージョン、最深階層、言語、タッチ画面かどうかも送られます。返信はできないので、個人情報は書かないでください。
+You cleared all five layers, well done! But the mine does not end here: ${N.name} and endless depths lie below.${need ? ` You need Heat Armor Lv. ${need} to descend.` : ''} ⇒ 5つの階層をすべてクリア、おみごと！でも鉱山はここで終わらない。この下には${N.name}と、果てしない深みが待っている。${need ? `降りるには耐熱アーマーLv. ${need}が必要。` : ''}
+https://lavaminer.com.tr/en/ ⇒ =
+Share your score ⇒ スコアをシェア
+Copied ⇒ コピーしました
+Could not copy ⇒ コピーできませんでした
+Lava Miner: ${L.name} cleared in  ⇒ Lava Miner：${L.name}クリア！タイム：
+Lava Miner: ${L.name} cleared. ⇒ Lava Miner：${L.name}クリア！
+Lava Miner: the Heart of the Volcano is mine! My finish time:  ⇒ Lava Miner：火山の心臓を手に入れた！クリアタイム：
+Lava Miner: the Heart of the Volcano is mine! ⇒ Lava Miner：火山の心臓を手に入れた！
+Can you beat it? ⇒ このタイム、抜ける？
+Can you do it? ⇒ きみにもできる？
+'Close' ⇒ '閉じる'
+'Cancel' ⇒ 'キャンセル'
+Settings ⇒ 設定
+Graphics quality ⇒ グラフィック品質
+Auto ⇒ 自動
+Low ⇒ 低
+'Medium' ⇒ '中'
+High ⇒ 高
+Go one step lower if the game lags ⇒ 重いときは一段下げてください
+i.value + '%' ⇒ =
+Off ⇒ オフ
+'Music' ⇒ '音楽'
+Sound effects ⇒ 効果音
+Camera shake ⇒ カメラの揺れ
+Reduce motion ⇒ 動きを減らす
+Makes the animations calmer ⇒ アニメーションを落ち着かせる
+Reset progress ⇒ 進行状況をリセット
+Delete everything? ⇒ すべて消す？
+Your money, upgrades, Magma Essence tree, museum and achievements will be erased. This cannot be undone. ⇒ お金、強化、マグマエッセンスツリー、博物館、実績がすべて消えます。元には戻せません。
+Yes, delete ⇒ はい、消す
+Achievements ⇒ 実績
+Statistics ⇒ 統計
+'Paused' ⇒ '一時停止'
+`The volcano is waiting. ${esc(L.name)} is ${Math.floor((s.progress || 0) * 100)}% cleared.` ⇒ `火山が待っている。${esc(L.name)}は${Math.floor((s.progress || 0) * 100)}%完了。`
+Keep digging ⇒ 掘り続ける
+Continue ⇒ つづける
+Erupt the volcano? ⇒ 火山を噴火させる？
+Lost to the lava ⇒ 溶岩に消えるもの
+Your money, upgrades and current layer ⇒ お金、強化、いまの階層
+Comes with you ⇒ 持っていけるもの
+Your Magma Essence tree, museum, achievements and statistics ⇒ マグマエッセンスツリー、博物館、実績、統計
+Then you pick one of three traits for your new volcano. ⇒ そのあと、新しい火山のルールを3つから1つ選びます。
+Dig a bit more ⇒ もう少し掘る
+Erupt the volcano ⇒ 噴火させる
+New volcano, new rules ⇒ 新しい火山、新しいルール
+Pick one. It lasts for this whole volcano. ⇒ 1つ選ぼう。この火山の間ずっと続く。
+Choose ⇒ 選ぶ
+NEW< ⇒ 新<
+Clear bonus ⇒ クリアボーナス
+Earned this run ⇒ 今回の収入
+'Time' ⇒ 'タイム'
+Your fastest finish ⇒ 自己ベスト
+Perfect scoops ⇒ パーフェクト
+Highest combo ⇒ 最高コンボ
+If you erupt now ⇒ いま噴火させると
+Magma Essence ⇒ マグマエッセンス
+${N.name} is far hotter: we need Heat Armor Lv. ${need} to descend. Yours is Lv. ${st.upgrades?.armor?.level ?? 0}. ⇒ ${N.name}ははるかに熱い。降りるには耐熱アーマーLv. ${need}が必要。いまはLv. ${st.upgrades?.armor?.level ?? 0}。
+Next up: ${N.name}, ${N.depth} meters deep. ⇒ 次は${N.name}、深さ${N.depth}m。
+Upgrade first ⇒ 先に強化する
+${L.name} cleared! ⇒ ${L.name}クリア！
+Descend ⇒ 降りる
+The robots kept busy ⇒ ロボットは働きもの
+They dug for ${clock(a.seconds ?? a.time)} while you were away. ⇒ 留守の間、${clock(a.seconds ?? a.time)}掘っていました。
+They kept digging while you were away. ⇒ 留守の間も掘り続けていました。
+'Collect' ⇒ '受け取る'
+The Heart of the Volcano is yours! ⇒ 火山の心臓はあなたのもの！
+! lang === 'en' ? 'en-GB' : 'tr-TR' ⇒ 'ja-JP'
+## src/ui/rankpanel.js
+const LANG = 'en' ⇒ const LANG = 'ja'
+Don’t show my country ⇒ 国を表示しない
+'Your country' ⇒ 'あなたの国'
+`${count(zerosLg(r.lg))} zeros, Layer ${count(r.deep + 1)}` ⇒ `ゼロ${count(zerosLg(r.lg))}個、階層${count(r.deep + 1)}`
+Show the whole world ⇒ 全世界を表示
+`Only ${landName(s.land)}` ⇒ `${landName(s.land)}だけ`
+Total earned ⇒ 累計収入
+Fastest finish ⇒ 最速クリア
+Deepest ⇒ 最深
+`Layer ${count(r.deep + 1)}` ⇒ `階層${count(r.deep + 1)}`
+Your leaderboard name ⇒ ランキングでの名前
+No sign-up, change it any time. Everyone can see it, so do not use your real name. ⇒ 登録不要、いつでも変更できます。全員に見えるので、本名は使わないでください。
+Example: Lava Master ⇒ 例：溶岩マスター
+Sending ⇒ 送信中
+'Change' ⇒ '変更'
+Join the leaderboard ⇒ ランキングに参加
+Cancel ⇒ キャンセル
+/letters|not allowed|not support/ ⇒ /文字|使えません|対応/
+Your score could not be sent, we will retry ⇒ スコアを送れませんでした。あとで再送します
+Sending your score ⇒ スコアを送信中
+Your score updates as you play ⇒ スコアは遊ぶたびに更新されます
+`${fmtLg(r.lg)} earned` ⇒ `${fmtLg(r.lg)}獲得`
+Could not connect. This is the last list we have. ⇒ 接続できませんでした。これは最後に受け取ったリストです。
+Could not reach the leaderboard. Check your connection and try again. ⇒ ランキングに接続できませんでした。接続を確かめてもう一度どうぞ。
+'Try again' ⇒ 'もう一度'
+Nobody has cleared the Heart of the Volcano yet. Be the first! ⇒ 火山の心臓をクリアした人はまだいません。一番乗りを目指そう！
+The list is still empty. First place is waiting for you! ⇒ リストはまだ空です。1位があなたを待っている！
+Loading leaderboard ⇒ ランキングを読み込み中
+World leaderboard ⇒ 世界ランキング
+Leaderboard type ⇒ ランキングの種類
+Leave the leaderboard ⇒ ランキングから抜ける
+Could not leave, try again. ⇒ 抜けられませんでした。もう一度どうぞ。
+## style.css
+" (you)" ⇒ "（あなた）"
+## index.html
+Your progress is saved, back in a moment ⇒ 進行状況は保存済み。すぐ戻ります
+<link rel="canonical" href="https://lavaminer.com.tr/en/"> ⇒ =
+Lava Miner 3D: dig ore inside a volcano with a crane, dodge lava bombs, build a robot crew and go down through endless layers. Free in your browser, no download. ⇒ Lava Miner 3D：火山の中をクレーンで掘り、溶岩弾をよけ、ロボットのクルーを作って、終わりのない階層を降りていこう。ブラウザで無料、ダウンロード不要。
+lang="en" ⇒ lang="ja"
+<title>Lava Miner 3D ⇒ =
+Lava Miner 3D is an English browser game ⇒ Lava Miner 3D is a browser game in Japanese
+Volcano mine ⇒ 火山の鉱山
+The volcano is heating up ⇒ 火山が温まっています
+Try again</button> ⇒ もう一度</button>
+Your browser has no 3D (WebGL 2) support, or it is turned off. Update your browser, turn on hardware acceleration, or try the game in another browser. ⇒ このブラウザは3D（WebGL 2）に対応していないか、オフになっています。ブラウザを更新し、ハードウェアアクセラレーションをオンにするか、別のブラウザで試してください。
+The game files could not be loaded. Check your connection and try again. ⇒ ゲームのファイルを読み込めませんでした。接続を確かめてもう一度どうぞ。
+Something went wrong while opening the game. Your progress is safe, try again. ⇒ ゲームを開くときに問題が起きました。進行状況は無事です。もう一度どうぞ。
+This is taking long, your connection may be slow ⇒ 時間がかかっています。接続が遅いのかもしれません
