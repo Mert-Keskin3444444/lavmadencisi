@@ -1,10 +1,11 @@
 {
   // isimsiz günlük ziyaret sayısı, bkz. gizlilik.html
-  import(new URL('oyun/src/stats.js', document.currentScript.src)).then(m => m.count('z')).catch(() => {});
-  const haberler = new URL('oyun/src/news.js', document.currentScript.src);
+  const root = document.documentElement, PT = root.lang === 'pt-BR', kaynak = new URL(PT ? 'pt/oyun/src/' : 'oyun/src/', document.currentScript.src);
+  import(new URL('stats.js', kaynak)).then(m => m.count('z')).catch(() => {});
+  const haberler = new URL('news.js', kaynak);
   haberler.search = Math.floor(Date.now() / 3e5); // tarayıcı eski listeyi önbellekten vermesin, yeni sürüm hemen görünsün
-  const $ = id => document.getElementById(id), root = document.documentElement;
-  const EN = root.lang === 'en', d = (tr, en) => (EN ? en : tr);
+  const $ = id => document.getElementById(id);
+  const EN = root.lang === 'en', d = (tr, en, pt = en) => (PT ? pt : EN ? en : tr); // pt yazılmayan yerde İngilizcesi
 
   // ---------- her sayfada: menü, görsel büyütme, metin kopyalama ----------
   const menu = document.querySelector('.menu');
@@ -25,7 +26,7 @@
   }
   async function kopyala(b, metin) {
     const eski = b.dataset.yazi ??= b.textContent;
-    try { await navigator.clipboard.writeText(metin); b.textContent = d('Kopyalandı', 'Copied'); } catch { b.textContent = d('Kopyalanamadı', 'Could not copy'); }
+    try { await navigator.clipboard.writeText(metin); b.textContent = d('Kopyalandı', 'Copied', 'Copiado'); } catch { b.textContent = d('Kopyalanamadı', 'Could not copy', 'Não deu para copiar'); }
     setTimeout(() => { b.textContent = eski; }, 2500);
   }
   for (const b of document.querySelectorAll('[data-kopya]')) b.addEventListener('click', () => kopyala(b, $(b.dataset.kopya).textContent));
@@ -68,7 +69,7 @@
     // Google'ın izin penceresi yüklenince seçimi değiştirme bağlantısı altta belirir
     const fc = window.googlefc = window.googlefc || {};
     (fc.callbackQueue = fc.callbackQueue || []).push({ CONSENT_API_READY: () => {
-      const b = document.createElement('button'); b.className = 'secim'; b.textContent = d('Reklam çerezi seçimi', 'Ad cookie choices');
+      const b = document.createElement('button'); b.className = 'secim'; b.textContent = d('Reklam çerezi seçimi', 'Ad cookie choices', 'Opções de cookies de anúncios');
       b.addEventListener('click', () => window.googlefc.showRevocationMessage());
       document.querySelector('footer nav:last-of-type').append(b);
     } });
@@ -156,8 +157,8 @@
     const rozet = document.querySelector('.yeni b'); if (rozet && NEWS[0]) rozet.textContent = NEWS[0].v;
     for (const n of NEWS) if (!var_.has(n.v)) {
       const a = document.createElement('article'), t = document.createElement('time'), h = document.createElement('h3'), u = document.createElement('ul');
-      a.dataset.surum = n.v; t.dateTime = n.d; h.textContent = d('Sürüm ', 'Version ') + n.v;
-      t.textContent = new Date(n.d + 'T12:00').toLocaleDateString(d('tr-TR', 'en-US'), { year: 'numeric', month: 'long', day: 'numeric' });
+      a.dataset.surum = n.v; t.dateTime = n.d; h.textContent = d('Sürüm ', 'Version ', 'Versão ') + n.v;
+      t.textContent = new Date(n.d + 'T12:00').toLocaleDateString(d('tr-TR', 'en-US', 'pt-BR'), { year: 'numeric', month: 'long', day: 'numeric' });
       for (const m of n[d('tr', 'en')]) { const l = document.createElement('li'); l.textContent = m; u.append(l); }
       a.append(t, h, u); once.before(a);
     }
@@ -165,12 +166,12 @@
     const eski = [...kutu.querySelectorAll('article')].slice(3);
     if (eski.length) {
       const k = document.createElement('details'), b = document.createElement('summary');
-      k.className = 'eski'; b.textContent = d('Önceki sürümler', 'Earlier versions'); k.append(b, ...eski); kutu.append(k);
+      k.className = 'eski'; b.textContent = d('Önceki sürümler', 'Earlier versions', 'Versões anteriores'); k.append(b, ...eski); kutu.append(k);
     }
   }).catch(() => {});
 
   // ---------- paylaşım ----------
-  const soz = d('Volkanın içinde maden kazıyorum. Lav Madencisi 3D, tarayıcıda ücretsiz:', 'I am digging treasure out of a volcano. Lava Miner 3D, free in your browser:');
+  const soz = d('Volkanın içinde maden kazıyorum. Lav Madencisi 3D, tarayıcıda ücretsiz:', 'I am digging treasure out of a volcano. Lava Miner 3D, free in your browser:', 'Estou cavando tesouros dentro de um vulcão. Lava Miner 3D, grátis no navegador:');
   const u = encodeURIComponent(adres), s = encodeURIComponent(soz);
   $('dugmeler').insertAdjacentHTML('beforeend', [
     ['WhatsApp', `https://wa.me/?text=${s}%20${u}`],
@@ -180,7 +181,7 @@
     ['Reddit', `https://www.reddit.com/submit?url=${u}&title=${s}`],
   ].map(([ad, l]) => `<a class="btn" target="_blank" rel="noopener" href="${l.replace(/&/g, '&amp;')}">${ad}</a>`).join(''));
   if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    const b = document.createElement('button'); b.textContent = d('Paylaş', 'Share');
+    const b = document.createElement('button'); b.textContent = d('Paylaş', 'Share', 'Compartilhar');
     b.addEventListener('click', () => navigator.share({ title: document.title, text: soz, url: adres }).catch(() => {}));
     $('dugmeler').prepend(b);
   }

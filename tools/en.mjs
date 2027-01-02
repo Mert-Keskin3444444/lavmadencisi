@@ -2,6 +2,7 @@
 // Türkçe bir metin değişir ya da eklenirse bu betik hata verip karşılığı eksik olanı gösterir.
 import fs from 'node:fs';
 import { yaz } from './surum.mjs';
+import { pt } from './pt.mjs';
 const src = 'oyun', out = 'en/oyun';
 const D = {
   'src/config.js': [
@@ -72,7 +73,7 @@ const D = {
     ['Katmanlar ve müze', 'Layers and museum'], ['Makinenin evrimi', 'Machine evolution'],
     ['100 sıfıra doğru', 'The road to 100 zeros'], ['`${count(z)} sıfır`', '`${count(z)} zeros`'], ['<span>Otopilot</span>', '<span>Autopilot</span>'], ["'Otopilot')", "'Autopilot')"], ['Otopilot açık. Elini çekince vinç kendi kazar, dokununca kontrol sende', 'Autopilot on. Hands off and the crane digs, touch the game to take over'], ['Otopilot kapalı', 'Autopilot off'],
     ['aria-label="Para"', 'aria-label="Money"'], ['Günün görevleri', 'Daily tasks'], ["' Öz'", "' Essence'"], ['Magma Özü', 'Magma Essence'], ['KOMBO', 'COMBO'], ["'Sıralama'", "'Leaderboard'"], ['Başarımlar', 'Achievements'], ['Duraklat', 'Pause'], ['${sk[id].d.layer + 1}. katmanda açılır', 'unlocks at Layer ${sk[id].d.layer + 1}'], ['${k.d.layer + 1}. katmanda açılır', 'unlocks at Layer ${k.d.layer + 1}'], ['Volkanı Patlat', 'Erupt Volcano'], ["toLocaleLowerCase('tr')", "toLocaleLowerCase('en')"], [' / sn`', ' / s`'], ['Kaz ve kazan', 'Dig and earn'], ['`Katman $', '`Layer $'], ['Temizlendi!', 'Cleared!'], [' temizlendi`', ' cleared`'], ['Isı Zırhı Sv. ${s.armorNeed} gerekli', 'Heat Armor Lv. ${s.armorNeed} needed'], ['Sonraki katmana in', 'Descend to the next layer'],
-    ['Volkanı patlat, Katman 3’te açılır', 'Erupt the volcano, unlocks at Layer 3'], ['Katman 3’te açılır', 'Unlocks at Layer 3'], ['Güçlen, baştan başla', 'Restart stronger'], ['Derine in, güçlen', 'Go deeper, get stronger'], ["'PATLAT'", "'ERUPT'"], ['>PATLAT<', '>ERUPT<'], ['KİLİTLİ', 'LOCKED'], ['`Volkanı patlat, ${essence(s.essenceGain || 0)} Magma Özü kazan`', '`Erupt the volcano, gain ${essence(s.essenceGain || 0)} Magma Essence`'], ['`${Math.ceil(st.cd)} saniye sonra hazır`', '`ready in ${Math.ceil(st.cd)} seconds`'], ["'hazır'", "'ready'"],
+    ['Volkanı patlat, Katman 3’te açılır', 'Erupt the volcano, unlocks at Layer 3'], ['Katman 3’te açılır', 'Unlocks at Layer 3'], ['Daha güçlü başla', 'Restart stronger'], ['Derine in, güçlen', 'Go deeper, get stronger'], ["'PATLAT'", "'ERUPT'"], ['>PATLAT<', '>ERUPT<'], ['KİLİTLİ', 'LOCKED'], ['`Volkanı patlat, ${essence(s.essenceGain || 0)} Magma Özü kazan`', '`Erupt the volcano, gain ${essence(s.essenceGain || 0)} Magma Essence`'], ['`${Math.ceil(st.cd)} saniye sonra hazır`', '`ready in ${Math.ceil(st.cd)} seconds`'], ["'hazır'", "'ready'"],
     ['PATLAMA! Halkalardan kaç', 'ERUPTION! Avoid the rings'], ['Patlamak üzere!', 'About to erupt!'], ['Volkan öfkelendi!', 'The volcano is furious!'], ['Volkan homurdanıyor', 'The volcano grumbles'], ['Volkan uyukluyor', 'The volcano is dozing'], ['En üst! +%${p}', 'Max! +${p}%'], ['+%${p} kazanç', '+${p}% income'],
   ],
   'src/ui/panels.js': [
@@ -128,5 +129,6 @@ for (const f of ['src/config.js', 'src/game.js', 'src/main.js', 'src/rank.js', '
   for (const w of new Set(words(fs.readFileSync(`${src}/${f}`, 'utf8')))) if (visible(w) && en.has(w) && !SAME.has(w) && !KEEP.test(w)) fail(`${f}: iki dilde aynı, çevir ya da SAME'e ekle: ${w}`);
 }
 if (bad) process.exit(1);
+pt(D, bilingual); // Portekizce sürüm aynı kaynaktan çıkar
 yaz(); // açık oyunların yeni sürümü fark ettiği liste
 console.log('en/oyun hazır');

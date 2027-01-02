@@ -30,6 +30,7 @@ header .in{height:calc(var(--bar) - 2px);display:flex;align-items:center;gap:20p
 .genis{display:flex;gap:4px}
 .genis a,.dil{color:var(--bone);text-decoration:none;font-weight:700;padding:11px 10px;border-radius:10px;white-space:nowrap}
 .genis a:hover,.dil:hover{color:var(--gold)}
+@media(max-width:1020px){.genisDil{display:none}}
 header .btn{min-height:44px;box-shadow:0 4px 0 #7a3a10}
 .menu{display:none;position:relative}
 .menu summary{list-style:none;width:44px;height:44px;display:grid;place-content:center;cursor:pointer;border-radius:12px;padding:0;min-height:0}
@@ -203,7 +204,7 @@ dialog img{width:100%;max-height:calc(96dvh - 70px);object-fit:contain}
 dialog form{display:flex;justify-content:end;margin-bottom:14px}
 
 .yok main{min-height:100vh;display:grid;place-content:center;padding:32px 0}.yok main>div{display:grid;justify-items:center;text-align:center;gap:14px}.yok img{width:min(340px,80vw)}.yok h1{font-size:clamp(30px,5vw,44px);line-height:1.1}
-.yok .en,html[lang=en] .yok .tr{display:none}html[lang=en] .yok .en{display:grid}
+.yok .en,.yok .pt,html[lang=en] .yok .tr,html[lang=pt-BR] .yok .tr{display:none}html[lang=en] .yok .en,html[lang=pt-BR] .yok .pt{display:grid}
 
 /* 2.0: kepçenin on biçimi, hortum, bekçiler */
 .metin h2+img,.metin h3+img{display:block;margin:6px 0 16px}

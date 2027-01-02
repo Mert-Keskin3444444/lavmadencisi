@@ -13,7 +13,7 @@ const NAMES = { 1: 'x1', 10: 'x10', 100: 'x100', next: icon('star'), max: 'MAX' 
 const SAYS = { 1: t('Birer birer al', 'Buy one at a time'), 10: t('Onar onar al', 'Buy ten at a time'), 100: t('Yüzer yüzer al', 'Buy a hundred at a time'), next: t('Sıradaki yıldıza kadar al', 'Buy up to the next star'), max: t('Paran yettiği kadar al', 'Buy as many as you can afford') };
 export const STARS = ['#e79a5c', '#cfdcf2', '#ffd23f', '#4fe596', '#63d3ff', '#b88cff', '#ff5f86', '#ff8a2a']; // bronze, silver, gold, emerald, ice, violet, ruby, sun; then around again with a second rim
 // a small card has room for one word
-const SHORT = { armor: t('Zırh', 'Armor'), belt: t('Motor', 'Motor'), storm: t('Hortum', 'Tornado'), vein: t('Damar', 'Veins'), focus: t('Kusursuz', 'Perfect'), luck: t('Sandık', 'Chests') };
+const SHORT = { armor: t('Zırh', 'Armor'), belt: t('Motor', 'Motor'), storm: t('Hortum', 'Tornado'), vein: t('Damar', 'Veins'), focus: t('Kusursuz', 'Perfect'), luck: t('Sandık', 'Chests'), prestige: t('Volkan', 'Volcano') };
 export const SIDE = new Set(['storm', 'vein', 'focus', 'luck']); // a star of these doubles all income (game.js lateStars)
 // every digit up to a million, short after that
 export const level = (n) => (n < 1000 ? String(n) : n < 1e6 ? String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, EN ? ',' : '.') : fmt(n));
@@ -73,6 +73,15 @@ export function createCards(ctx, juice, { shake, pop }) {
   }
 
   let tight = 0; // 0 roomy card, 1 small, 2 smallest
+  // Names that do not fit their card: first the short form, then smaller letters. Measured only when the size of the cards changes.
+  let sized = ''; document.fonts?.ready.then(() => { sized = ''; });
+  function fitNames(key) {
+    const er = box.parentNode?.querySelector('.prestige .cd-nm'), all = er ? [...list, { nm: er, u: { id: 'prestige', name: er.dataset.ad ||= er.textContent }, full: true }] : list;
+    const wide = (c) => c.nm.scrollWidth > c.nm.clientWidth + 1, open = all.filter((c) => c.nm.clientWidth); if (!open.length) return; sized = key;
+    for (const c of open) { c.nm.style.fontSize = ''; txt(c.nm, tight && !c.full && SHORT[c.u.id] || c.u.name); }
+    const over = open.filter(wide); for (const c of over) if (SHORT[c.u.id]) txt(c.nm, SHORT[c.u.id]);
+    const k = over.map((c) => (wide(c) ? Math.max(0.7, (c.nm.clientWidth - 1) / c.nm.scrollWidth) : 1)); over.forEach((c, i) => { if (k[i] < 1) c.nm.style.fontSize = parseFloat(getComputedStyle(c.nm).fontSize) * k[i] + 'px'; });
+  }
   // the price of what one press buys: as many levels as the money allows, one at the least
   const price = (id, st) => { const m = MODES[modeI]; if (m !== 1) return actions.quote(id, m); one.cost = st.cost; return one; }, one = { n: 1, cost: 0 };
   // written from its power of ten: next to a very large purse the plain number of an old card would round to 0
@@ -81,10 +90,12 @@ export function createCards(ctx, juice, { shake, pop }) {
   let shown = 0;
   function update(s) {
     let n = 0, free; for (const c of list) if (!c.b._c_soon) n++;
+    const ready = n;
     free = 6 - n; for (const c of list) cls(c.b, 'gone', c.b._c_soon && free-- <= 0); // the first six keep their place, later ones take none until they open
     if ((n = Math.max(6, n)) !== shown) { shown = n; box.style.setProperty('--n', n); box.style.setProperty('--h', Math.ceil(n / 2)); cls(box, 'many', n > 6); ctx.lay++; }
     const w = ctx.big || ctx.tall && n < 7 ? 999 : ctx.w / (ctx.tall ? Math.ceil(n / 2) : n), how = w < 72 ? 2 : w < 127 ? 1 : 0; // small cards write 300K instead of 300.000, the smallest only the number
-    if (tight !== how) { tight = how; for (const c of list) { c.level = -1; txt(c.nm, tight && SHORT[c.u.id] || c.u.name); } }
+    if (tight !== how) { tight = how; for (const c of list) c.level = -1; }
+    const key = `${ctx.w}x${ctx.h} ${ctx.em} ${ready} ${tight}`; if (key !== sized) fitNames(key);
     const up = [], fit = ((ctx.w / ctx.em - (ctx.big ? 17 : 0)) / (ctx.big ? n : Math.ceil(n / 2)) - 3.1) / 0.57; // letters of "19,5K > 22K" that fit side by side; with more of them only the next value stays
     for (const id in cd) {
       const c = cd[id], st = s.upgrades?.[id]; if (!st) continue;

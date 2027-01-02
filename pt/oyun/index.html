@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script src="src/tasi.js"></script>
+<title>Lava Miner 3D</title>
+<meta name="description" content="Lava Miner 3D: cave minério dentro de um vulcão com um guindaste, fuja das bombas de lava, monte uma equipe de robôs e desça por camadas sem fim. Grátis no navegador, sem baixar nada.">
+<meta name="claude:search" content="Lava Miner 3D is a browser game in Brazilian Portuguese in 3D. The player steers a crane scoop over a hill of minerals inside a volcano, digs, dodges lava bombs, buys upgrades and robots, and erupts the volcano to start again stronger. A satisfying incremental and idle digging game with low-poly lava, crystals and glowing gems.">
+<link rel="canonical" href="https://lavaminer.com.tr/pt/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1a0a1e">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1a0a1e;color-scheme:dark;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+#boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 60%,#5a1c1c,#1a0a1e 62%);color:#ffe9cf;font:700 20px "Baloo 2",sans-serif;transition:opacity .6s}
+#boot i{display:block;width:220px;height:12px;border-radius:6px;background:#3a1630;overflow:hidden}
+#boot b{display:block;height:100%;border-radius:6px;background:linear-gradient(#ffe574,#ff7a1f);transform-origin:0 0;transform:scaleX(.08);transition:transform .3s}
+#boot.off{opacity:0;pointer-events:none}
+#bootText{max-width:34em;line-height:1.35}
+#bootBtn,.fault button{font:800 20px "Baloo 2",sans-serif;color:#431005;background:linear-gradient(#ffdc6a,#ff9a28 50%,#f0601a);border:0;border-radius:16px;padding:14px 28px 12px;cursor:pointer}
+#bootBtn[hidden]{display:none}
+.fault{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:rgba(20,6,15,.9);color:#ffe9cf;font:700 20px/1.35 "Baloo 2",sans-serif}.fault p{margin:0;max-width:26em}
+/* live update: lava rises over the game, and drains away again once the new version runs. Only transform and opacity move, so it stays smooth while the page is busy. */
+#boot.lav{z-index:50;gap:14px;background:linear-gradient(#ffb52e,#ff7a1f 9%,#d63a12 34%,#7a1712 70%,#3a0c18);transition:transform .75s cubic-bezier(.45,0,.3,1)}
+#boot.lav::before,#boot.lav::after{content:"";position:absolute;left:-400px;right:-400px;bottom:calc(100% - 2px);height:60px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb52e' d='M0 34C50 4 90 4 140 30S240 58 290 30 370 14 400 34V61H0Z'/%3E%3C/svg%3E") 0 0/400px 60px;animation:lavw 1.6s linear infinite}
+#boot.lav::before{height:84px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%23ff6a1a' d='M0 34C50 4 90 4 140 30S240 58 290 30 370 14 400 34V61H0Z'/%3E%3C/svg%3E") 0 0/400px 84px;animation:lavw 2.3s linear infinite reverse;opacity:.75}
+@keyframes lavw{to{transform:translateX(400px)}}
+#boot.lav.dip,#boot.lav.off{opacity:1;transform:translateY(calc(100% + 90px))}
+#boot.lav>*{position:relative}
+#boot.lav s{position:absolute;bottom:-20px;width:10px;height:10px;border-radius:50%;background:#ffe88a;box-shadow:0 0 14px 5px #ff9a28;opacity:0;animation:lave 2.4s linear infinite}
+@keyframes lave{0%{transform:translateY(0) scale(1);opacity:0}12%{opacity:1}100%{transform:translateY(-105vh) scale(.2);opacity:0}}
+.lav-h{font-weight:800;font-size:clamp(34px,8vw,76px);line-height:1;color:#fff8e2;-webkit-text-stroke:.14em #4a0d0c;paint-order:stroke fill;animation:lavp .45s cubic-bezier(.2,1.5,.4,1) both,lavb 1.1s ease-in-out .45s infinite alternate}
+.lav-l{margin:0;padding:0;list-style:none;display:grid;gap:8px;max-width:min(34em,88vw);font-size:clamp(15px,2.2vw,20px);line-height:1.25}
+.lav-l li{padding:.5em .9em;border-radius:.8em;background:rgba(58,10,18,.62);animation:lavp .4s cubic-bezier(.2,1.4,.4,1) both}.lav-l li:nth-child(2){animation-delay:.12s}.lav-l li:nth-child(3){animation-delay:.24s}
+@keyframes lavp{0%{transform:scale(.4);opacity:0}}
+@keyframes lavb{to{transform:scale(1.05)}}
+.lav.still .lav-h,.lav.still .lav-l li{animation:none}
+#boot.lav.calm,#boot.lav.calm *,#boot.lav.calm::before,#boot.lav.calm::after{animation:none!important}#boot.lav.calm{transition:opacity .25s}#boot.lav.calm.dip,#boot.lav.calm.off{transform:none;opacity:0}#boot.lav.calm s{display:none}
+@media (max-height:480px){.lav-l li:nth-child(n+3){display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="-1" aria-label="Mina do vulcão"></canvas>
+<div id="ui"></div>
+<div id="boot" role="status"><span id="bootText">O vulcão está esquentando</span><i><b id="bootBar"></b></i><button id="bootBtn" type="button" hidden onclick="__lmAgain()">Tentar de novo</button></div>
+<script>
+// Runs without the game's own files, so it can also report that they did not arrive.
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  window.__lmFail = function (why) {
+    if (!$('boot')) return;
+    $('bootText').textContent = why === '3d' ? 'Seu navegador não tem suporte a 3D (WebGL 2) ou ele está desligado. Atualize o navegador, ligue a aceleração de hardware ou tente o jogo em outro navegador.'
+      : why === 'net' ? 'Não foi possível carregar os arquivos do jogo. Confira sua conexão e tente de novo.' : 'Algo deu errado ao abrir o jogo. Seu progresso está a salvo, tente de novo.';
+    $('bootBar').parentElement.style.display = 'none'; $('bootBtn').hidden = false;
+  };
+  // Right after an update the browser may hold half of the old files: fetch them all afresh and open again, once.
+  function again() {
+    var urls = ['src/main.js', 'style.css', 'src/live.worker.js', 'src/audio/worker.js'].concat([].map.call(document.querySelectorAll('link[rel=modulepreload]'), function (l) { return l.href; }));
+    return Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }); })).then(function () { location.reload(); });
+  }
+  function fresh() {
+    try { if (!window.fetch || !window.Promise || Date.now() - sessionStorage.getItem('lm-taze') < 30000) return false; sessionStorage.setItem('lm-taze', Date.now()); } catch (e) { return false; }
+    again().catch(function () { window.__lmFail('net'); }); return true;
+  }
+  window.__lmAgain = function () { if (!window.fetch || !window.Promise) return location.reload(); again().catch(function () { location.reload(); }); };
+  // The lava screen of a live update (src/update.js). The page that closes and the page that opens draw the same one, so it looks like a single screen.
+  // show: { head, list, calm (little motion) }; still: the texts are already there, do not pop them in again
+  window.__lmLava = function (box, show, still) {
+    var calm = show.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    box.className = 'lav' + (calm ? ' calm' : '') + (still ? ' still' : '');
+    for (var i = 0; i < 16; i++) { var s = document.createElement('s'); s.style.left = (i * 37 % 100) + '%'; s.style.animationDelay = -(i * 0.61 % 2.4) + 's'; s.style.animationDuration = 1.6 + (i * 7 % 10) / 7 + 's'; box.insertBefore(s, box.firstChild); }
+    var text = box.querySelector('#bootText'), h = document.createElement('div'), l = document.createElement('ul'); h.className = 'lav-h'; h.textContent = show.head; l.className = 'lav-l';
+    (show.list || []).slice(0, 3).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; l.appendChild(li); });
+    text.textContent = 'Seu progresso está salvo, já voltamos'; box.insertBefore(h, text); if (l.firstChild) box.insertBefore(l, text);
+  };
+  try { var u = JSON.parse(sessionStorage.getItem('lm-guncel')); if (u && u.play && Date.now() - u.at < 120000) window.__lmLava($('boot'), u.show, true); } catch (e) { /* storage blocked: the plain screen */ }
+  var gone = false;
+  addEventListener('error', function (e) { if (gone || window.__lmStarted || !(e.target === window || (e.target && e.target.tagName === 'SCRIPT'))) return; gone = true; if (!fresh()) window.__lmFail('net'); }, true);
+  setTimeout(function () { if (!window.__lmStarted && $('bootBtn').hidden) { $('bootText').textContent = 'Está demorando, sua conexão pode estar lenta'; $('bootBtn').hidden = false; } }, 25000);
+})();
+</script>
+<script type="module" src="src/main.js"></script>
+<link rel="modulepreload" href="src/audio/bank.js">
+<link rel="modulepreload" href="src/audio/engine.js">
+<link rel="modulepreload" href="src/audio/loops.js">
+<link rel="modulepreload" href="src/audio/music.js">
+<link rel="modulepreload" href="src/audio/sfx.js">
+<link rel="modulepreload" href="src/audio/theory.js">
+<link rel="modulepreload" href="src/audio/util.js">
+<link rel="modulepreload" href="src/audio.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/atlas.js">
+<link rel="modulepreload" href="src/daily.js">
+<link rel="modulepreload" href="src/events.js">
+<link rel="modulepreload" href="src/field/shaders.js">
+<link rel="modulepreload" href="src/field/sim.js">
+<link rel="modulepreload" href="src/field.js">
+<link rel="modulepreload" href="src/fx/blast.js">
+<link rel="modulepreload" href="src/fx/bombs.js">
+<link rel="modulepreload" href="src/fx/common.js">
+<link rel="modulepreload" href="src/fx/decals.js">
+<link rel="modulepreload" href="src/fx/particles.js">
+<link rel="modulepreload" href="src/fx/skills.js">
+<link rel="modulepreload" href="src/fx/streams.js">
+<link rel="modulepreload" href="src/fx/tornado.js">
+<link rel="modulepreload" href="src/fx.js">
+<link rel="modulepreload" href="src/game.js">
+<link rel="modulepreload" href="src/gorus.js"><link rel="modulepreload" href="src/stats.js"><link rel="modulepreload" href="src/live.common.js">
+<link rel="modulepreload" href="src/live.js">
+<link rel="modulepreload" href="src/playtime.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/news.js">
+<link rel="modulepreload" href="src/numbers.js">
+<link rel="modulepreload" href="src/power.js">
+<link rel="modulepreload" href="src/quality.js">
+<link rel="modulepreload" href="src/rank.js">
+<link rel="modulepreload" href="src/save.js">
+<link rel="modulepreload" href="src/ui/dom.js">
+<link rel="modulepreload" href="src/ui/portraits.js">
+<link rel="modulepreload" href="src/ui/orb.js">
+<link rel="modulepreload" href="src/ui/juice.js">
+<link rel="modulepreload" href="src/ui/forms.js">
+<link rel="modulepreload" href="src/ui/flame.js">
+<link rel="modulepreload" href="src/ui/cinema.js">
+<link rel="modulepreload" href="src/ui/boss.js">
+<link rel="modulepreload" href="src/ui/atlas.js">
+<link rel="modulepreload" href="src/ui/feedback.js">
+<link rel="modulepreload" href="src/ui/format.js">
+<link rel="modulepreload" href="src/ui/hud.js">
+<link rel="modulepreload" href="src/ui/icons.js">
+<link rel="modulepreload" href="src/ui/logo.js">
+<link rel="modulepreload" href="src/ui/panels.js">
+<link rel="modulepreload" href="src/ui/rankpanel.js">
+<link rel="modulepreload" href="src/ui/ring.js">
+<link rel="modulepreload" href="src/ui/title.js">
+<link rel="modulepreload" href="src/ui/tutorial.js">
+<link rel="modulepreload" href="src/ui.js">
+<link rel="modulepreload" href="src/update.js">
+<link rel="modulepreload" href="src/world/actors.js">
+<link rel="modulepreload" href="src/world/atmos.js">
+<link rel="modulepreload" href="src/world/bosses.js">
+<link rel="modulepreload" href="src/world/chest.js">
+<link rel="modulepreload" href="src/world/crane.js">
+<link rel="modulepreload" href="src/world/crew.js">
+<link rel="modulepreload" href="src/world/forms.js">
+<link rel="modulepreload" href="src/world/lava.js">
+<link rel="modulepreload" href="src/world/lit.js">
+<link rel="modulepreload" href="src/world/palette.js">
+<link rel="modulepreload" href="src/world/phoenix.js">
+<link rel="modulepreload" href="src/world/post.js">
+<link rel="modulepreload" href="src/world/props.js">
+<link rel="modulepreload" href="src/world/regions.js">
+<link rel="modulepreload" href="src/world/rig.js">
+<link rel="modulepreload" href="src/world/shadow.js">
+<link rel="modulepreload" href="src/world/signature.js">
+<link rel="modulepreload" href="src/world/terrain.js">
+<link rel="modulepreload" href="src/world/themes.js">
+<link rel="modulepreload" href="src/world/util.js">
+<link rel="modulepreload" href="src/world/warm.js">
+<link rel="modulepreload" href="src/world.js">
+<link rel="modulepreload" href="vendor/three/build/three.module.min.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/math/ConvexHull.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="src/audio/dsp.js">
+<link rel="modulepreload" href="src/audio/epic.js">
+<link rel="modulepreload" href="src/world/bosses/bodies.js">
+<link rel="modulepreload" href="src/world/bosses/dragon.js">
+<link rel="modulepreload" href="src/world/bosses/eater.js">
+<link rel="modulepreload" href="src/world/bosses/giant.js">
+<link rel="modulepreload" href="src/world/bosses/golem.js">
+<link rel="modulepreload" href="src/world/bosses/king.js">
+<link rel="modulepreload" href="src/world/bosses/kit.js">
+<link rel="modulepreload" href="src/world/bosses/kraken.js">
+<link rel="modulepreload" href="src/world/bosses/light.js">
+<link rel="modulepreload" href="src/world/bosses/moves.js">
+<link rel="modulepreload" href="src/world/bosses/pose.js">
+<link rel="modulepreload" href="src/world/bosses/queen.js">
+<link rel="modulepreload" href="src/world/bosses/soul.js">
+<link rel="modulepreload" href="src/world/bosses/titan.js">
+<link rel="modulepreload" href="src/world/bosses/warden.js">
+<link rel="modulepreload" href="src/world/regions/kit.js">
+<link rel="modulepreload" href="src/world/regions/looks.js">
+<link rel="modulepreload" href="src/world/regions/scenes.js">
+<link rel="modulepreload" href="src/world/regions/scenes1.js">
+<link rel="modulepreload" href="src/world/regions/scenes2.js">
+<link rel="modulepreload" href="src/world/regions/sky.js">
+<link rel="modulepreload" href="src/world/regions/stage.js">
+<link rel="modulepreload" href="src/world/regions/weather.js">
+</body>
+</html>

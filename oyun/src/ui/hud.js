@@ -173,7 +173,7 @@ cls(nov, 'show', !!s.nova?.open);     let eT = essence(s.essence || 0); if (!ctx
     cards.update(s);
     cls(pres, 'ready', s.canPrestige);
     const gT = essence(s.essenceGain || 0); txt(prL, s.canPrestige ? `+${gT}${gT.length > 4 ? ' Öz' : ' Magma Özü'}` : 'Katman 3’te açılır');
-    txt(prV, s.canPrestige ? 'Güçlen, baştan başla' : 'Derine in, güçlen');
+    txt(prV, s.canPrestige ? 'Daha güçlü başla' : 'Derine in, güçlen');
     txt(prC, s.canPrestige ? 'PATLAT' : 'KİLİTLİ');
     attr(pres, 'aria-label', s.canPrestige ? `Volkanı patlat, ${essence(s.essenceGain || 0)} Magma Özü kazan` : 'Volkanı patlat, Katman 3’te açılır');
 

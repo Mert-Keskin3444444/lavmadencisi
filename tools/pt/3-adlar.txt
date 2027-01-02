@@ -1,0 +1,402 @@
+## src/deep.js
+! import { skyOf } from './evren.js'; ⇒ import { skyOf } from './evren.js';\nimport { ad } from './ad.js';
+! `${y} ${q}${n}` ⇒ `${ad(q, y)}${n}`
+! `${ee} ${te}` ⇒ `${te} ${ee}`
+@ renk const COLOURS = `
+Elétrico/a; de Mel; Lavanda; Enevoado/a; de Chama Azul; de Prata; de Marfim; Violeta; Água-Marinha; Cintilante
+de Brasa; de Açúcar; Neon; de Topázio; Arco-Íris; Florido/a; Tropical; de Safira; em Chamas; Laser
+de Jade; de Ametista; Azul-Marinho; Nevado/a; Ouro Rosa; de Âmbar; de Obsidiana; Musgoso/a; Enluarado/a; do Pôr do Sol
+de Mármore; Venenoso/a; de Outono; de Chama Violeta; Fantasma; de Porcelana; de Bronze; Carmesim; Turquesa; de Aço
+de Cinzas; de Rubi; de Menta; da Meia-Noite; Dourado/a; da Aurora; de Esmeralda
+@ virgul const PLACES = `
+Passo dos Gigantes, Oficina dos Titãs*, Lar do Gigante Adormecido, Punho do Gigante, Passo dos Trilhos, Ponte da Mina*, Tubulação*, Ombro do Gigante, Parada dos Vagões*, Muro de Rebites, Salão do Sono, Poço das Engrenagens, Arena dos Gigantes*
+Covil do Dragão, Tesouro do Dragão, Palácio do Dragão, Colina das Moedas*, Ninho do Dragão, Estrada das Escamas*, Sala do Tesouro*, Cofre da Coroa, Rio de Moedas, Chifre do Dragão, Poço das Joias, Porta do Cofre*, Arena do Dragão*
+Caverna do Prisma*, Vale da Luz, Lago de Cristal, Ponte do Prisma*, Cascata de Luz*, Colmeia de Diamante*, Portal da Luz, Bosque de Cristal, Lago Espelhado, Torre de Vidro*, Poço do Brilho, Jardim dos Raios, Arena do Prisma*
+Pântano dos Espíritos, Vale das Caveiras, Terra das Bruxas*, Estrada das Lanternas*, Rocha da Caveira*, Ponte do Pântano*, Portal dos Sussurros, Escada de Ossos*, Moita de Espinhos*, Caldeirão da Bruxa, Toca dos Morcegos*, Colina das Velas*, Arena dos Espíritos*
+Câmara do Coração*, Labirinto de Raízes, Poço do Pulso, Parede Pulsante*, Ponte de Raízes*, Passagem dos Veios*, Sala do Pulso*, Gruta das Rosas*, Cortina de Cipós*, Fonte da Vida*, Salão das Pétalas, Portal do Coração, Arena do Coração*
+Forja do Ferreiro*, Templo da Bigorna, Cidade das Fornalhas*, Colina da Bigorna*, Praça do Martelo*, Sala dos Foles*, Estrada das Faíscas*, Tanque de Fundição, Poço das Correntes, Muro das Espadas, Colina das Chaminés*, Passo da Tenaz, Arena da Bigorna*
+Vale dos Moinhos, Vila da Primavera*, Jardim dos Contos, Moinho de Vento, Colmeia*, Encosta das Flores*, Ponte de Madeira*, Pomar de Maçãs, Campina das Borboletas*, Nascente*, Campo do Espantalho, Praça da Vila*, Arena da Primavera*
+Porto da Tempestade, Baía do Naufrágio*, Ilha dos Piratas*, Ponta do Farol*, Mastro do Navio, Quebra-Mar, Torre dos Raios*, Ponte de Cordas*, Boca do Redemoinho*, Cemitério das Âncoras, Portal da Chuva, Rocha da Gaivota*, Arena da Tempestade*
+Céu dos Sonhos, Jardim da Lua, Berço das Estrelas, Balanço da Lua, Escada das Estrelas*, Ponte das Nuvens*, Colina do Sono*, Balão dos Sonhos, Estrada dos Cometas*, Jardim da Noite, Poço dos Desejos, Ninho dos Planetas, Arena da Lua*
+Núcleo do Sol, Salão das Esferas, Órbita de Fogo*, Anel de Chamas, Portal do Sol, Degrau Derretido, Esfera de Brasa*, Veio de Magma, Casca do Núcleo*, Fundo do Vulcão, Roda de Fogo*, Fenda de Luz*, Arena do Sol*
+Planície dos Mamutes*, Vale das Geleiras, Enseada dos Pinguins*, Passo do Mamute, Iglu, Cascata Congelada*, Encosta dos Pinheiros*, Colônia dos Pinguins*, Luz Polar*, Fenda da Geleira*, Túnel de Neve, Pista de Trenó*, Arena do Gelo*
+Cidade das Engrenagens*, Fortaleza das Máquinas*, Fábrica de Vapor*, Ponte das Engrenagens*, Rua dos Pistões*, Floresta de Chaminés*, Montanha de Sucata*, Torre de Vapor*, Escada de Parafusos*, Teia de Cabos*, Linha de Montagem*, Rua dos Letreiros*, Arena das Máquinas*
+Floresta dos Cogumelos*, Vale dos Sapos, Bosque das Fadas, Cabana de Cogumelo*, Nuvem de Esporos*, Ponte de Cipós*, Lagoa dos Sapos*, Roda das Fadas*, Trilha dos Vaga-Lumes*, Riacho de Gosma, Portal das Raízes, Cama de Musgo*, Arena da Floresta*
+Deserto das Pirâmides, Passo do Oásis, Vale do Faraó, Escada de Areia*, Cidade de Areia*, Portal da Esfinge, Lago da Miragem, Estrada dos Camelos*, Poço do Escorpião, Sala do Faraó*, Oásis das Palmeiras, Relógio de Sol, Arena de Areia*
+Baía dos Corais*, Cidade Submarina*, Recife das Pérolas, Ponte de Coral*, Leito de Pérolas, Passagem das Baleias*, Jardim das Águas-Vivas, Palácio Submerso, Cortina de Algas*, Portal da Concha, Poço das Bolhas, Estrada dos Cavalos-Marinhos*, Arena do Oceano*
+Castelo de Cristal, Jardim das Torres, Palácio dos Espelhos, Ponte da Torre*, Sala do Trono*, Corredor dos Espelhos, Salão de Baile, Escada de Cristal*, Jardim de Vidro, Portão do Castelo, Janela de Vitral*, Torre do Estandarte*, Arena do Palácio*
+Campo de Batalha, Fortaleza do Cerco*, Colina do Estandarte*, Colina da Catapulta*, Linha das Trincheiras*, Campo das Espadas, Passo dos Tambores, Ponte em Ruínas*, Muralha de Escudos*, Torre da Trombeta*, Torre dos Arqueiros*, Colina da Bandeira*, Arena da Guerra*
+Estação Espacial*, Cinturão de Asteroides, Porto dos Cometas, Porto dos Satélites, Rampa de Foguetes*, Poço da Gravidade, Campo de Meteoros, Ponte do Anel*, Boca do Buraco Negro*, Nave Estelar*, Sala de Teleporte*, Jardim Espacial, Arena das Estrelas*
+Templo das Máscaras, Palácio das Faces de Pedra, Terra dos Oráculos*, Máscara de Pedra*, Floresta de Colunas*, Portal do Selo, Tanque das Oferendas, Altar do Sol, Muro das Runas, Degrau do Templo, Salão da Cúpula, Sala do Oráculo*, Arena do Templo*
+@ virgul const KINDS = L(`
+Perdido/a, Ancestral, Sussurrante, Esquecido/a, Silencioso/a, Oculto/a, Reluzente, Trêmulo/a, Infinito/a, Uivante, Chamuscado/a, Pálido/a, Amaldiçoado/a, Encantado/a, Flutuante, Giratório/a, Rachado/a, Tombado/a, Enfurecido/a, Sonolento/a, Cantante, Nebuloso/a, Profundo/a, Ecoante, Acorrentado/a, Selado/a, Afundado/a, Resplandecente, Empoeirado/a, Encharcado/a, Pontiagudo/a, Torto/a, Invertido/a, Gêmeo/a, Solitário/a, Sombrio/a, Branco/a, Final, Inicial, Proibido/a, Grandioso/a, Selvagem, Enferrujado/a, Enterrado/a, Quebrado/a, Paciente, Enorme
+@ virgul const STUFF = L(`
+de Rubi, de Esmeralda, de Safira, de Ametista, de Topázio, de Opala, de Âmbar, de Jade, de Obsidiana, de Nácar, de Ouro, de Prata, de Cobre, de Bronze, de Aço, de Cristal, de Vidro, de Mármore, de Marfim, de Osso, de Pedra da Lua, de Pedra do Sol, de Poeira Estelar, de Coral, de Pérola, de Pedra de Lava, de Gelo, de Granito, de Diamante, de Sombra, de Sonho
+@ virgul const THINGS = L(`
+Bússola*, Lanterna*, Taça*, Espada*, Coroa*, Anel, Chave*, Talismã, Chifre, Máscara*, Tambor, Flauta*, Ampulheta*, Mapa, Escudo, Elmo, Cajado, Sino, Espelho, Pena*, Ovo, Orbe, Colar, Dado, Cavalo de Xadrez, Picareta*, Martelo, Engrenagem*, Coração, Olho, Livro, Semente*, Concha*, Flecha*, Luva*, Bota*, Luneta*, Caixinha de Música*, Pipa*, Estatueta*, Castiçal
+@ virgul const ELDER = L('
+Ancestral, Poderoso/a, Imortal, Eterno/a
+= Heavy Air|Your loads pay 1.4x, but the crane is 15% slower ⇒ Ar Pesado|Suas cargas pagam 1,4x, mas o guindaste fica 15% mais lento
+= Hot Stone|Your loads pay 1.4x, but the scoop heats up 35% faster ⇒ Pedra Quente|Suas cargas pagam 1,4x, mas a caçamba esquenta 35% mais rápido
+= Cool Breeze|The scoop heats up 40% slower, but your loads pay 10% less ⇒ Brisa Fresca|A caçamba esquenta 40% mais devagar, mas suas cargas pagam 10% menos
+= Busy Robots|Robots carry 1.8x, but your loads pay 10% less ⇒ Robôs Trabalhadores|Robôs levam 1,8x, mas suas cargas pagam 10% menos
+= Generous Veins|Glowing veins pay double, but the ground is 12% harder ⇒ Veios Generosos|Veios brilhantes pagam o dobro, mas o chão é 12% mais duro
+= Angry Mountain|Your loads pay 1.4x, but the volcano gets angry 1.8x faster ⇒ Montanha Brava|Suas cargas pagam 1,4x, mas o vulcão se irrita 1,8x mais rápido
+= Soft Ground|The scoop fills 35% faster, but your loads pay 10% less ⇒ Chão Macio|A caçamba enche 35% mais rápido, mas suas cargas pagam 10% menos
+= Short Breath|Your combo grows twice as fast, but fades 30% sooner ⇒ Fôlego Curto|Seu combo cresce duas vezes mais rápido, mas some 30% antes
+= Calm Mountain|The volcano gets angry half as fast, but veins pay 30% less ⇒ Montanha Calma|O vulcão demora o dobro para se irritar, mas os veios pagam 30% menos
+= Thick Steam|Your loads pay 1.35x, but the scoop cools 40% slower ⇒ Vapor Espesso|Suas cargas pagam 1,35x, mas a caçamba esfria 40% mais devagar
+= Tight Cable|The crane is 25% faster, but the scoop heats up 20% faster ⇒ Cabo Esticado|O guindaste fica 25% mais rápido, mas a caçamba esquenta 20% mais rápido
+= Long Combo|Your combo lasts 1.8x longer, but the scoop fills 10% slower ⇒ Combo Longo|Seu combo dura 1,8x mais, mas a caçamba enche 10% mais devagar
+= Robot Strike|Your loads pay 1.5x, but the robots work at half speed ⇒ Greve dos Robôs|Suas cargas pagam 1,5x, mas os robôs trabalham na metade da velocidade
+= Ember|Frost|Jade|Golden|Shadow|Sapphire|Amethyst|Ruby|Phantom|Solar|Obsidian|Prismatic ⇒ de Brasa|da Geada|de Jade|de Ouro|das Sombras|de Safira|de Ametista|de Rubi|Fantasma|Solar|de Obsidiana|do Prisma
+## src/atlas.js
+! import * as DEEP from './deep.js'; ⇒ import * as DEEP from './deep.js';\nimport { ad } from './ad.js';
+! document.documentElement?.lang === 'en' ⇒ document.documentElement?.lang !== 'tr'
+! `${t(...r.title)} ${B.name}${r.turn}` ⇒ `${ad(B.name + (r.body === 3 ? '*' : ''), r.title[1])}${r.turn}`
+Seal of the ${bossAt(i).name} ⇒ Selo: ${bossAt(i).name}
+Get 5 perfect scoops ⇒ Faça 5 cargas perfeitas
+= Gate of the Volcano|Frozen Fire|Machine City|Poison Forest|Land of Sand|Lava Ocean|Crystal Palaces|Crimson War|Under the Stars|The End of Everything ⇒ Portal do Vulcão|Fogo Congelado|Cidade das Máquinas|Floresta do Veneno|Terra da Areia|Oceano de Lava|Palácios de Cristal|Guerra Carmesim|Sob as Estrelas|O Fim de Tudo
+= Core Golem|Ice King|Iron Giant|Poison Queen|Sand Titan|Lord of the Deep|Crystal Warden|Crimson Dragon|Star Eater|Soul of the Volcano ⇒ Golem do Núcleo|Rei do Gelo|Gigante de Ferro|Rainha do Veneno|Titã da Areia|Senhor das Profundezas|Guardião de Cristal|Dragão Carmesim|Devorador de Estrelas|Espírito do Vulcão
+Golden Hour ⇒ Hora Dourada
+When the sky turns gold, loads you carry pay 4x ⇒ Quando o céu fica dourado, as cargas que você leva pagam 4x
+Unload {n} times in the golden hour ⇒ Descarregue {n} vezes na hora dourada
+Vein Chain ⇒ Corrente de Veios
+Finish a vein and the next one lights up. The longer the chain, the more it pays ⇒ Termine um veio e o próximo acende. Quanto maior a corrente, mais ela paga
+Make a chain of {n} ⇒ Faça uma corrente de {n}
+Darkness ⇒ Escuridão
+You only see around the scoop ⇒ Você só enxerga em volta da caçamba
+Find {n} veins in the dark ⇒ Ache {n} veios no escuro
+Short Temper ⇒ Pavio Curto
+The volcano gets angry fast, but every perfect scoop calms it ⇒ O vulcão se irrita rápido, mas cada carga perfeita o acalma
+Calm the volcano {n} times ⇒ Acalme o vulcão {n} vezes
+No Cooling ⇒ Sem Refresco
+The scoop does not cool in the air, only when it unloads ⇒ A caçamba não esfria no ar, só quando descarrega
+Unload {n} times in a row without melting ⇒ Descarregue {n} vezes seguidas sem derreter
+Runaway Chest ⇒ Baú Fujão
+Chests run away, chase them and dig ⇒ Os baús fogem: corra atrás e cave em cima
+Catch {n} runaway chests ⇒ Pegue {n} baús fujões
+Lightning ⇒ Raios
+Stand still and lightning strikes, keep moving while you dig ⇒ Se você parar, cai um raio. Cave sem ficar no mesmo lugar
+Dodge {n} lightning strikes ⇒ Desvie de {n} raios
+Ore Rain ⇒ Chuva de Minério
+Ore falls from the sky. Get under it and catch it in the scoop ⇒ Cai minério do céu. Fique embaixo e pegue com a caçamba
+Catch falling ore {n} times ⇒ Pegue minério no ar {n} vezes
+Icy Cable ⇒ Cabo Gelado
+The scoop slides, but heats up very slowly ⇒ A caçamba desliza, mas esquenta bem devagar
+Get {n} perfect scoops while sliding ⇒ Faça {n} cargas perfeitas deslizando
+Wind ⇒ Vento
+Gusts push the scoop aside, steer against them ⇒ As rajadas empurram a caçamba, puxe contra elas
+Unload {n} times during a gust ⇒ Descarregue {n} vezes durante uma rajada
+Cool Spring ⇒ Fonte Fresca
+The scoop stays cool inside the spring and heats fast outside ⇒ Dentro da fonte a caçamba não esquenta, fora dela esquenta rápido
+Fill {n} scoops in the spring ⇒ Encha {n} caçambas na fonte
+Unstable Ore ⇒ Minério Instável
+Loads pay double but blow up after 7 seconds ⇒ As cargas pagam o dobro, mas explodem em 7 segundos
+Unload {n} times in a row before it blows ⇒ Descarregue {n} vezes seguidas antes de explodir
+Hidden Chest ⇒ Baú Escondido
+Chests are invisible. Play hot and cold to find them ⇒ Os baús são invisíveis. Brinque de quente e frio para achar
+Find {n} hidden chests ⇒ Ache {n} baús escondidos
+Sleepy Robots ⇒ Robôs Sonolentos
+Robots doze off, a full load wakes them ⇒ Os robôs cochilam, uma carga cheia os acorda
+Wake the robots {n} times ⇒ Acorde os robôs {n} vezes
+Wandering Light ⇒ Luz Errante
+The glowing vein never stops, follow the light as you dig ⇒ O veio brilhante não para, siga a luz enquanto cava
+Gather {n} loads under the light ⇒ Junte {n} cargas debaixo da luz
+Hard Crust ⇒ Crosta Dura
+The ground is hard, a perfect scoop cracks it for 8 seconds ⇒ O chão é duro, uma carga perfeita quebra a crosta por 8 segundos
+Crack the crust {n} times ⇒ Quebre a crosta {n} vezes
+Lone Master ⇒ Por Conta Própria
+Robots don’t work here, so their share is added to your loads ⇒ Os robôs não trabalham aqui, então a parte deles vai para as suas cargas
+Carry {n} full loads alone ⇒ Leve {n} cargas cheias por conta própria
+Robot Shift ⇒ Turno dos Robôs
+Robots carry 4x, but bombs hunt them. Pick up the fallen ones ⇒ Os robôs levam 4x, mas as bombas vão atrás deles. Levante os caídos
+Pick up {n} fallen robots ⇒ Levante {n} robôs caídos
+Geyser Line ⇒ Linha de Gêiseres
+Geysers burst one after another toward you ⇒ Os gêiseres estouram um após o outro na sua direção
+Get past {n} geyser lines unhit ⇒ Passe por {n} linhas de gêiseres sem levar pancada
+Snapping Hopper ⇒ Funil com Tampa
+The hopper lid opens and shuts, unload while it is open ⇒ A tampa do funil abre e fecha, descarregue com ela aberta
+Unload {n} times right after it opens ⇒ Descarregue {n} vezes logo que ela abrir
+Roaming Magnet ⇒ Ímã Errante
+A magnet roams and pulls both your scoop and the ore ⇒ Um ímã passeia e puxa a caçamba e o minério
+Fill {n} scoops beside the magnet ⇒ Encha {n} caçambas perto do ímã
+Leaden Ore ⇒ Minério de Chumbo
+Heavy ore that pays more: the fuller the scoop, the slower the crane ⇒ Minério pesado que paga mais: quanto mais cheia a caçamba, mais lento o guindaste
+Carry {n} loads filled to the brim ⇒ Leve {n} cargas cheias até a borda
+Leaky Scoop ⇒ Caçamba Furada
+Your load leaks on the way. Dig near the hopper and be quick ⇒ A carga vaza pelo caminho. Cave perto do funil e não demore
+Unload {n} times with the scoop still over half full ⇒ Descarregue {n} vezes com mais da metade da carga
+Rush Order ⇒ Pedido Urgente
+Deliver the loads before time runs out for a big reward ⇒ Entregue as cargas antes do fim do tempo e ganhe um prêmio grande
+Complete {n} orders ⇒ Complete {n} pedidos
+Combo Fever ⇒ Febre do Combo
+Income grows with your combo, but the combo fades fast ⇒ Os ganhos crescem com o combo, mas ele some rápido
+Reach a {n} combo ⇒ Chegue a um combo de {n}
+Toxic Gas ⇒ Gás Tóxico
+Inside the gas cloud the scoop heats up very fast ⇒ Dentro da nuvem de gás a caçamba esquenta muito rápido
+Unload {n} loads without touching the gas ⇒ Descarregue {n} cargas sem encostar no gás
+Tired Ground ⇒ Chão Cansado
+Digging the same spot yields little, move for every load ⇒ Cavar no mesmo lugar rende pouco, mude a cada carga
+Fill the scoop from fresh ground {n} times ⇒ Encha a caçamba em chão novo {n} vezes
+Lava Spirit ⇒ Espírito da Lava
+A spirit hunts you and spills your load if it touches you ⇒ Um espírito persegue você e derruba a carga se encostar
+Unload {n} times in a row without being caught ⇒ Descarregue {n} vezes seguidas sem ser pego
+Lava Tide ⇒ Maré de Lava
+Lift the scoop when the lava rises or it melts ⇒ Levante a caçamba quando a lava subir, senão ela derrete
+Wait out {n} tides with the scoop in the air ⇒ Espere {n} marés com a caçamba no ar
+Meteor Shower ⇒ Chuva de Meteoros
+Meteors never stop falling and throw ore where they land ⇒ Os meteoros não param de cair e espalham minério onde batem
+Dodge {n} meteors in a row ⇒ Desvie de {n} meteoros seguidos
+Earthquake ⇒ Terremoto
+Empty the scoop when you see the warning, or the quake spills your load ⇒ Esvazie a caçamba ao ver o aviso, senão o tremor derruba a carga
+Get through {n} quakes without spilling ⇒ Passe por {n} tremores sem derrubar a carga
+Guardian ⇒ Guardião
+The guardian wakes when the pile runs low. Every load you unload hits it like a cannonball ⇒ O guardião acorda quando o monte fica baixo. Cada carga que você descarrega o atinge como uma bala de canhão
+Beat the guardian ⇒ Derrote o guardião
+@ satir const ROWS = `
+Leito de Cobre|Picareta Enferrujada
+Veio de Ouro|Relógio de Bolso
+Caverna de Diamante|Elo de Diamante
+Cratera de Obsidiana|Abajur
+Coração do Vulcão|Coração de Pedra
+Fornalha de Rubi|Tenaz de Rubi
+Jardim de Esmeralda|Sapato de Ouro
+Poço da Tempestade|Para-Raios
+Mina das Estrelas|Estrela Cadente
+Núcleo da Terra|Chave do Núcleo
+Cúpula de Gelo|Patim de Gelo
+Estreito dos Ventos|Cata-Vento
+Fonte Fresca|Copo de Cristal
+Pontes de Vidro|Ampulheta de Vidro
+Caverna de Neve|Mapa Antigo
+Engrenagens Congeladas|Despertador
+Aurora Boreal|Pote de Luz
+Fenda da Geleira|Picador de Gelo
+Pedreira da Lua|Pedra da Lua
+Trono do Rei do Gelo|Coroa de Gelo
+Fábrica Enferrujada|Mão do Primeiro Robô
+Linha do Vapor|Apito de Trem
+Pulmão de Cobre|Fole
+Torre do Ímã|Bússola
+Depósito de Chumbo|Lingote de Chumbo
+Caldeira Furada|Balde Remendado
+Hangar dos Pedidos|Caixa Lacrada
+Bancada do Martelo|Martelo do Ritmo
+Torre do Relógio|Sino da Torre
+Garagem do Gigante de Ferro|Punho de Ferro
+Floresta dos Cogumelos|Máscara de Gás
+Campo Cansado|Semente de Prata
+Pântano Fantasma|Lanterna dos Espíritos
+Túnel dos Cipós|Corda de Cipó
+Vale dos Vaga-Lumes|Vaga-Lume
+Lago Venenoso|Estátua de Sapo
+Labirinto de Raízes|Chave de Raiz
+Favo de Mel|Pote de Mel
+Bosque dos Sussurros|Flauta da Floresta
+Ninho da Rainha do Veneno|Ferrão Venenoso
+Deserto dos Meteoros|Lasca de Meteoro
+Planalto dos Tremores|Balança Antiga
+Tempestade de Areia|Óculos do Deserto
+Oásis da Miragem|Espelho da Miragem
+Passo do Escorpião|Escorpião de Ouro
+Cofre do Faraó|Máscara do Faraó
+Relógio de Sol|Disco do Sol
+Rota das Caravanas|Sino de Camelo
+Chuva de Estrelas|Pó de Estrela
+Fosso do Titã da Areia|Dente do Titã
+Recife de Coral|Colar de Coral
+Leito de Pérolas|Pérola Negra
+Navio Naufragado|Luneta do Capitão
+Fosso do Redemoinho|Redemoinho na Garrafa
+Escuridão Profunda|Peixe-Pescador
+Portão das Marés|Calendário da Lua
+Jardim das Águas-Vivas|Água-Viva de Vidro
+Cemitério das Baleias|Osso de Baleia
+Cristal de Sal|Globo de Sal
+Boca das Profundezas|Tentáculo Gigante
+Salão de Ametista|Piano de Ametista
+Palácio dos Espelhos|Espelho Quebrado
+Poço do Prisma|Prisma
+Tempestade de Vidro|Pássaro de Vidro
+Escadaria de Opala|Degrau de Opala
+Câmara do Eco|Diapasão
+Veios de Neon|Tubo de Neon
+Ponte Frágil|Parafuso de Vidro
+Cúpula de Safira|Olho de Safira
+Salão do Guardião de Cristal|Escudo de Cristal
+Planície das Cinzas|Vaso de Cinzas
+Forja do Ferreiro|Bigorna do Mestre
+Paiol de Pólvora|Barril com Pavio
+Masmorra das Correntes|Grilhão
+Arena Carmesim|Elmo da Arena
+Cachoeira de Lava|Barco de Pedra
+Túnel da Revolta|Estandarte Rasgado
+Pedra de Sangue|Anel de Pedra de Sangue
+Covil do Dragão|Ovo de Dragão
+O Dragão Carmesim|Escama de Dragão
+Vazio sem Gravidade|Bota Espacial
+Buraco Negro|Horizonte de Eventos
+Cometa|Gelo de Cometa
+Fábrica de Satélites|Antena de Satélite
+Jardim da Nebulosa|Flor da Nebulosa
+Pulsar|Núcleo de Pulsar
+Cinturão de Asteroides|Fivela de Asteroide
+Buraco de Minhoca|Pedra do Portal
+Supernova|Cinza de Supernova
+O Devorador de Estrelas|Sol Engolido
+Aurora do Tempo|O Primeiro Segundo
+Deuses Esquecidos|Máscara de um Deus
+Roda do Destino|Dado do Destino
+Escada sem Fim|Último Degrau
+Reino das Sombras|Manto das Sombras
+Lareira dos Espíritos|Fogo dos Espíritos
+Inferno Dourado|Chifre de Ouro
+Tempestade do Caos|Orbe do Caos
+A Última Porta|A Última Chave
+Espírito do Vulcão|Alma do Vulcão
+## src/adlar.js
+! import { EN } from './atlas.js'; ⇒ import { EN } from './atlas.js';\nimport { ad } from './ad.js';
+! FIRST[(n * 17 + k * 5) % FIRST.length] + ' ' + T[n % T.length] ⇒ ad(T[n % T.length], FIRST[(n * 17 + k * 5) % FIRST.length])
+! RING_A[m % RING_A.length] + ' ' + RING_B[m % RING_B.length] ⇒ ad(RING_B[m % RING_B.length], RING_A[m % RING_A.length])
+! w + t(' Halkası', ' Ring') ⇒ 'Anel ' + w
+! FORM_A[m % FORM_A.length] + ' ' + B[Math.floor(m / 10) % B.length] ⇒ ad(B[Math.floor(m / 10) % B.length], FORM_A[m % FORM_A.length])
+! UNI_A[m % A] + ' ' + UNI_B[Math.floor(m / A) % UNI_B.length] ⇒ ad(UNI_B[Math.floor(m / A) % UNI_B.length], UNI_A[m % A])
+First Universe ⇒ Primeiro Universo
+@ nokta const FIRST = list(`
+Sorridente; Insone; Maluco/a; Gigante; Valente; Teimoso/a; Generoso/a; Sortudo/a; Travesso/a; Faminto/a
+Misterioso/a; Cintilante; Dançante; Lendário/a; Estrelado/a; Dourado/a; Carmesim; Gelado/a; Espumante; Estrondoso/a
+Sussurrante; Voador/a; Rodopiante; Saltitante; Borbulhante; com Pimenta; Açucarado/a; Turbo; Cósmico/a; Antigo/a
+Incansável; Inoxidável; Invisível; Ninja; Famoso/a; Descolado/a; Rebelde; de Mestre; na Brasa; Rechonchudo/a
+Elétrico/a; a Jato; de Magma; Alegre; Esperto/a; Impaciente; Veloz como a Luz; em Dobro; Azul-Noite
+Arco-Íris; Polido/a; de Veludo; Campeão/Campeã
+@ nokta income: list('
+Cofre; Torneira de Dinheiro*; Lingote; Cofrinho; Chuva de Dinheiro*; Carteira*; Bolsa*; Dia de Pagamento; Caixa Registradora*; Árvore de Dinheiro*; Moeda*
+@ nokta hand: list('
+Pá*; Luva*; Bíceps; Balde; Punho; Gancho; Carrinho de Mão; Picareta*; Macacão; Calo; Capacete
+@ nokta robots: list('
+Engrenagem*; Parafuso; Circuito; Pilha*; Antena*; Porca*; Almotolia*; Motor; Lata*; Fusível; Bip Bip
+@ nokta tornado: list('
+Tornado; Redemoinho; Tempestade*; Vento; Furacão; Brisa*; Ventilador; Pião; Vento Norte; Hélice*; Cata-Vento
+@ nokta phoenix: list('
+Asa*; Pena*; Cauda*; Ninho; Ovo; Garra*; Bico; Chama*; Faísca*; Alpiste; Pio
+@ nokta veins: list('
+Pepita*; Cristal; Rubi; Lupa*; Lanterna*; Bússola*; Brilho; Broto; Seixo; Joia*; Detector
+@ nokta offline: list('
+Travesseiro; Sonho; Cobertor; Rede*; Soneca*; Plantão da Noite; Cantiga de Ninar*; Chinelo; Bocejo; Pijama; Ronco
+@ nokta combo: list('
+Corrente*; Nó; Ritmo; Tambor; Sequência*; Refrão; Aplauso; Prato de Bateria; Assobio; Dominó; Compasso
+@ nokta chest: list('
+Baú; Cadeado; Chave*; Tampa*; Saco; Trouxa*; Surpresa*; Mapa; Pirata; Pacote; Dobradiça*
+@ nokta milestone: list('
+Cume; Escada*; Bandeira*; Troféu; Coroa*; Medalha*; Recorde; Torre*; Degrau; Pódio; Fogo de Artifício
+@ nokta const RINGS = list('
+de Brasa; da Faísca; do Raio; de Obsidiana; do Dragão; do Trovão; do Luar; do Cometa; do Sol; do Buraco Negro
+@ nokta const RING_A = list('
+Adormecido/a; Perdido/a; Dourado/a; Ardente; Carmesim; Congelado/a; Prateado/a; Giratório/a; Ancestral; Oculto/a; Brilhante; em Dobro; Infinito/a
+@ nokta const RING_B = list('
+do Vulcão; do Tigre; do Planeta; da Águia*; da Estrela*; do Lobo; da Tempestade*; do Dragão; do Gigante; do Rio; do Sol; do Leão; da Coroa*; da Baleia*; da Bigorna*; da Brasa*; da Lua*
+@ nokta const FORM_A = list(`
+Galáctico/a; do Quasar; da Nebulosa; de Plasma; do Raio; do Tempo; da Meia-Noite; do Eclipse; do Cosmos; do Infinito
+do Asteroide; de Magma; Arco-Íris; de Obsidiana; Neon; do Átomo; de Safira; da Órbita; da Via Láctea; do Pulsar
+do Meteoro; de Laser; de Âmbar; de Cromo; Fantasma; do Foguete; da Alvorada; de Diamante; de Fótons; de Cobalto; da Aurora
+@ form const FORM_B = [
+Caçamba*; Pá*; Colher*; Fornalha*; Forja*; Churrasqueira*; Caldeirão; Taça*; Tigela*; Garra*; Gancho; Punho; Dragão; Fera*; Crocodilo; Motor; Reator; Turbina*; Rainha*; Princesa*; Chefona*; Coroa*; Elmo; Fortaleza*; Vórtice; Aspirador; Poço; Coração; Sol; Farol
+@ cizgi const LINES = `
+Mexe galáxias inteiras como quem mexe o café.
+Não esquenta. Faz o resto esquentar.
+Tem uma nebulosa cozinhando lá dentro. Falta sal.
+As montanhas saem da frente quando veem esta máquina.
+Não é trovão. É a barriga dela roncando.
+Cavou este minério ontem. E amanhã também.
+Trabalha à noite, porque a noite é dela.
+Não foi eclipse. Foi ela passando na frente do Sol.
+Muita gravidade, nenhuma desculpa.
+Contou até o infinito. Duas vezes.
+O vulcão a chama de “chefia”.
+Toma café com lava.
+Não tem garantia. Nunca quebra.
+O manual tem 900 páginas. Ninguém leu.
+Estacionar é meio complicado.
+Come um monte numa mordida e depois pede sobremesa.
+O mundo gira porque ela empurra.
+Os robôs fazem fila para tirar uma selfie com ela.
+Estala os dedos antes de cavar.
+Não quer óleo. Quer poeira estelar.
+A tinta ainda está fresca. Não encoste!
+Dá para ouvir o sussurro dela a três cidades daqui.
+Agora o minério pula para dentro sozinho.
+Não coube no catálogo. Ganhou duas páginas.
+Os terremotos pedem licença a ela.
+A buzina continua uma fofura.
+Tem freio. Nunca testamos.
+Até a sombra dela tem sombra.
+A conta de luz vai para outro planeta.
+Sua primeira caçamba viu e chorou de orgulho.
+Cava até dormindo. Isso explica o ronco.
+Pedimos um pouco mais de brilho. Ela ouviu.
+Faz um planeta por hora. Na cidade, dois.
+Saiu da caixa cavando a própria caixa.
+A lava treme quando ouve o nome dela.
+Quem construiu disse: “Acho que exagerei.”
+Foi para o museu. Cavou o museu.
+Tem modo silencioso. Esse só quebra as janelas.
+Não tem peça de reposição. É fúria maciça.
+Detetives ainda investigam todos esses buracos.
+Entrou na lava e disse: “Meio friazinha.”
+Gira devagar para mostrar os músculos.
+Não é máquina. É fenômeno da natureza.
+Espirrou uma vez e abriu três túneis.
+De óculos, ninguém reconhece.
+Entrou numa corrida. A pista desistiu.
+Disseram que não dava para fazer maior. Rimos.
+@ nokta const UNI_A = list(`
+de Âmbar; do Espelho; do Avesso; de Açúcar; Neon; Sonolento/a; Tempestuoso/a; de Cristal; Peludo/a; de Corda; de Prata
+Barulhento/a; Azul-Profundo; Pateta; de Coral; Pixelado/a; Apimentado/a; Magnético/a; Borbulhante; de Papel; das Sombras; Elétrico/a
+de Dois Sóis; de Jade; Minúsculo/a; Arco-Íris; de Veludo; Rugidor/a; Esquecido/a; de Gelo; Resplandecente
+@ nokta const UNI_B = list('
+Universo; Galáxia*; Dimensão*; Cosmos
+Slow Motion ⇒ Câmera Lenta
+Loads you carry pay x3 ⇒ Cargas que você leva pagam x3
+The crane is 35% slower ⇒ O guindaste fica 35% mais lento
+Robot Republic ⇒ República dos Robôs
+Robots carry x4 ⇒ Robôs levam x4
+Next to them, your scoop does a third of the work ⇒ Ao lado deles, sua caçamba faz um terço do trabalho
+One-Miner Show ⇒ Show Solo
+Your scoop carries x3 ore ⇒ Sua caçamba leva x3 minério
+Robots work at half speed ⇒ Os robôs trabalham na metade da velocidade
+Wind Farm ⇒ Parque Eólico
+The Lava Tornado charges twice as fast ⇒ O Tornado de Lava carrega duas vezes mais rápido
+-25% income while no tornado is on ⇒ -25% nos ganhos sem tornado ligado
+Phoenix Season ⇒ Temporada da Fênix
+The phoenix comes twice as often ⇒ A fênix vem duas vezes mais
+It takes five hits to bring it down ⇒ São precisos cinco golpes para derrubá-la
+Below Zero ⇒ Abaixo de Zero
+The scoop heats up half as fast ⇒ A caçamba esquenta na metade da velocidade
+Frozen ore digs 25% slower ⇒ Minério congelado: cava 25% mais devagar
+Powder Keg ⇒ Barril de Pólvora
+All income x3 ⇒ Todos os ganhos x3
+Twice as many lava bombs ⇒ O dobro de bombas de lava
+Grumpy Volcano ⇒ Vulcão Rabugento
+Reward for a clean dodge x5 ⇒ Prêmio por sair ileso x5
+The volcano gets angry twice as fast ⇒ O vulcão se irrita duas vezes mais rápido
+Web of Veins ⇒ Teia de Veios
+Vein income x5 ⇒ Ganhos dos veios x5
+Ore outside the veins pays 30% less ⇒ Minério fora dos veios paga 30% menos
+The Great Escape ⇒ A Grande Fuga
+Chests appear much more often ⇒ Aparecem muito mais baús
+Every chest runs away and pays 40% less ⇒ Todo baú foge e paga 40% menos
+Keep the Beat ⇒ Não Perca o Ritmo
+Combo income is doubled ⇒ Os ganhos do combo dobram
+The combo fades twice as fast ⇒ O combo some duas vezes mais rápido
+Like a Mountain ⇒ Uma Montanha
+Ore is worth x3 and the next Supernova leaves 50% more stardust ⇒ O minério vale x3 e a próxima Supernova deixa 50% mais poeira estelar
+The piles are twice as big ⇒ Os montes têm o dobro do tamanho
+Power Cut ⇒ Apagão
+All income x2.5 ⇒ Todos os ganhos x2,5
+Every layer is dark ⇒ Todas as camadas são escuras
+Sleepwalker ⇒ Sonambulismo
+Income while you are away x3 ⇒ Ganhos na sua ausência x3
+-20% income while you play ⇒ -20% nos ganhos enquanto você joga
+New layers take ${p}% less time ⇒ Novas camadas levam ${p}% menos tempo
+New layers take ${p}% more time ⇒ Novas camadas levam ${p}% mais tempo

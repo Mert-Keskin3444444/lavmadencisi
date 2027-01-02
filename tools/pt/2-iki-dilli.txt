@@ -1,0 +1,471 @@
+## src/ui.js
+! root.lang = 'tr' ⇒ root.lang = 'pt-BR'
+## src/stats.js
+! document.documentElement.lang === 'en' ? 'en' : 'tr' ⇒ 'pt'
+## src/ach.js
+Deliver ${n} load${s} ⇒ Entregue ${n} carga${s}
+Get ${n} perfect scoop${s} ⇒ Faça ${n} carga${s} perfeita${s}
+Get ${n} perfect scoops in a row ⇒ Faça ${n} cargas perfeitas seguidas
+Dig ${n} glowing veins ⇒ Cave ${n} veios brilhantes
+Dig ${n} royal vein${s} ⇒ Cave ${n} veio${s} ${s ? 'reais' : 'real'}
+Open ${n} treasure chest${s} ⇒ Abra ${n} baú${s} do tesouro
+Survive ${n} eruption${s} without a hit ⇒ Passe por ${n} ${s ? 'erupções' : 'erupção'} sem levar pancada
+Use the Lava Tornado ${n} time${s} ⇒ Use o Tornado de Lava ${n} ${s ? 'vezes' : 'vez'}
+Catch ${n} phoenix${s && 'es'} ⇒ Capture ${n} fênix
+Defeat ${n} guardian${s} ⇒ Derrote ${n} ${s ? 'guardiões' : 'guardião'}
+Reach Layer ${n} ⇒ Chegue à Camada ${n}
+Earn a total with ${n} zeros ⇒ Ganhe um total de ${n} zeros
+Reach evolution ${n} ⇒ Chegue à evolução ${n}
+Find ${n} relic${s} ⇒ Encontre ${n} relíquia${s}
+Erupt the volcano ${n} time${s} ⇒ Exploda o vulcão ${n} ${s ? 'vezes' : 'vez'}
+Set off ${n} Supernova${s} ⇒ Cause ${n} Supernova${s}
+Stardust ⇒ Poeira Estelar
+Clear the Heart of the Volcano ${n} time${s} ⇒ Limpe o Coração do Vulcão ${n} ${s ? 'vezes' : 'vez'}
+Fix ${n} robots ⇒ Conserte ${n} robôs
+Set off ${n} dynamites ⇒ Exploda ${n} dinamites
+Use Frost Wave ${n} times ⇒ Use a Onda Gélida ${n} vezes
+Use the Magnet ${n} times ⇒ Use o Ímã ${n} vezes
+Irresistible ⇒ Irresistível
+Finish the tasks of ${n} day${s} ⇒ Complete as missões de ${n} dia${s}
+Finish the tasks ${n} days in a row ⇒ Complete as missões por ${n} dias seguidos
+Run the autopilot for ${n} hour${s} ⇒ Use o piloto automático por ${n} hora${s}
+Buy ${n} upgrades ⇒ Compre ${n} melhorias
+Shopping List ⇒ Lista de Compras
+Play for ${n} hour${s} ⇒ Jogue por ${n} hora${s}
+One More Scoop ⇒ Só Mais uma Carga
+Collect ${n} Magma Essence in total ⇒ Junte ${n} de Essência de Magma no total
+Down to the Essence ⇒ Pura Essência
+Bronze ⇒ =
+Silver ⇒ Prata
+Gold ⇒ Ouro
+Emerald ⇒ Esmeralda
+Diamond ⇒ Diamante
+Ruby ⇒ Rubi
+Magma ⇒ =
+The next stars are ${metal(w.star + 1).name}, +${1 + w.star / 5}% income each ⇒ As próximas estrelas são de ${metal(w.star + 1).name}, cada uma +${1 + w.star / 5}% nos ganhos
+${title}: star ${star} (+${gain}% income) ⇒ ${title}: estrela ${star} (+${gain}% nos ganhos)
+## src/daily.js
+Get ${n} perfect scoops ⇒ Faça ${n} cargas perfeitas
+Deliver ${n} loads ⇒ Entregue ${n} cargas
+Dig ${n} glowing veins ⇒ Cave ${n} veios brilhantes
+Survive ${n} eruption${n > 1 ? 's' : ''} without a hit ⇒ Passe por ${n} ${n > 1 ? 'erupções' : 'erupção'} sem levar pancada
+Open ${n} treasure chests ⇒ Abra ${n} baús do tesouro
+Buy ${n} upgrades ⇒ Compre ${n} melhorias
+Use Frost Wave ${n} times ⇒ Use a Onda Gélida ${n} vezes
+Use the Lava Tornado ${n} times ⇒ Use o Tornado de Lava ${n} vezes
+Use the Magnet ${n} times ⇒ Use o Ímã ${n} vezes
+Set off ${n} dynamites ⇒ Exploda ${n} dinamites
+Fix ${n} robots ⇒ Conserte ${n} robôs
+Extra task done:  ⇒ Missão extra completa: 
+Daily task done:  ⇒ Missão do dia completa: 
+Daily tasks complete! ⇒ Missões do dia completas!
++${e} Magma Essence. ${row} days in a row ⇒ +${e} de Essência de Magma. ${row} dias seguidos
++${e} Magma Essence. Come back tomorrow for more ⇒ +${e} de Essência de Magma. Amanhã tem mais
+Extra tasks complete! ⇒ Missões extras completas!
++${e} Magma Essence. Three more are ready ⇒ +${e} de Essência de Magma. Já tem mais três
+## src/events.js
+Cable frozen! ⇒ Cabo congelado!
+THE GUARDIAN IS BACK! ⇒ O GUARDIÃO VOLTOU!
+THE GUARDIAN WAKES! ⇒ O GUARDIÃO ACORDOU!
+${B.name}, ${B.star} star${B.star > 1 ? 's' : ''}. It has learned new attacks! ⇒ ${B.name}, ${B.star} estrela${B.star > 1 ? 's' : ''}. Aprendeu ataques novos!
+${B.name} is here! Every load you unload hits it ⇒ ${B.name} chegou! Cada carga que você descarrega é um golpe
+GOLDEN HOUR! ⇒ HORA DOURADA!
+Loads you carry pay 4x for 12 seconds ⇒ Cargas que você leva pagam 4x por 12 segundos
+Golden hour: loads pay 4x ⇒ Hora dourada: cargas pagam 4x
+Golden hour in ${Math.ceil(s.t)}s ⇒ Hora dourada em ${Math.ceil(s.t)}s
+Chain ${n}: rush to the next vein ⇒ Corrente ${n}: corra para o próximo veio
+Find a vein to start a chain ⇒ Ache um veio para começar a corrente
+Unload to cool down ⇒ Descarregue para esfriar
+Runaway chest! Chase it ⇒ Baú fujão! Corra atrás
+Move! Lightning is hunting you ⇒ Mexa-se! O raio está atrás de você
+Icy cable, slow down early ⇒ Cabo gelado, freie antes
+In the spring, the scoop cools ⇒ Na fonte a caçamba esfria
+Load blows up in ${Math.max(0, lim - s.t).toFixed(1)}s ⇒ A carga explode em ${Math.max(0, lim - s.t).toFixed(1).replace('.', ',')}s
+The load blew up! ⇒ A carga explodiu!
+Burning! Dig right here ⇒ Pegando fogo! Cave bem aqui
+Hot, very close ⇒ Quente, bem perto
+Warm ⇒ Morno
+Cold, far away ⇒ Frio, está longe
+Robots are asleep, wake them with a full load ⇒ Os robôs dormem, acorde-os com uma carga cheia
+Robots stay awake for ${Math.ceil(s.t)}s ⇒ Robôs acordados por ${Math.ceil(s.t)}s
+Dig under the light ⇒ Cave debaixo da luz
+Crust cracked, dig fast ⇒ Crosta quebrada, cave rápido
+Hard crust: crack it with a perfect scoop ⇒ Crosta dura: quebre com uma carga perfeita
+The robots are off, their share is yours ⇒ Robôs de folga, a parte deles é sua
+Robots down: ${d}. Pick them up ⇒ Robôs caídos: ${d}. Levante-os
+Lid open, unload ⇒ Tampa aberta, descarregue
+Lid opens in ${Math.ceil(s.t)}s ⇒ A tampa abre em ${Math.ceil(s.t)}s
+The magnet pulls the ore in ⇒ O ímã puxa o minério
+Your load is leaking, hurry to the hopper ⇒ A carga está vazando, corra para o funil
+Order: ${s.left} to go, ${Math.ceil(s.t)}s ⇒ Pedido: faltam ${s.left}, ${Math.ceil(s.t)}s
+Order missed, a new one is coming ⇒ Pedido perdido, já vem outro
+Rush order: deliver 3 full loads ⇒ Pedido urgente: entregue 3 cargas cheias
+Waiting for a new order ⇒ Esperando um novo pedido
+This ground is tired, move on ⇒ Este chão cansou, mude de lugar
+The quake exposed rich ore: loads pay 1.8x ⇒ O tremor revelou minério rico: cargas pagam 1,8x
+Wind is blowing, steer against it ⇒ Está ventando, puxe contra o vento
+Lava is rising, lift the scoop ⇒ A lava sobe, levante a caçamba
+Lava is high, stay up ⇒ A lava está alta, fique no ar
+Quake coming, empty the scoop ⇒ Vem tremor, esvazie a caçamba
+The ground is shaking ⇒ O chão está tremendo
+The load shook loose ⇒ O tremor derrubou a carga
+You are in the gas, get out ⇒ Você está no gás, saia daí
+The spirit is close, run ⇒ O espírito está perto, fuja
+The spirit spilled your load ⇒ O espírito derrubou sua carga
+CAUGHT! ⇒ PEGOU!
+Order complete ⇒ Pedido completo
+## src/evrim.js
+Steel Scoop ⇒ Caçamba de Aço
+Every great miner started with this one. ⇒ Toda grande carreira na mineração começou com esta.
+Ember Scoop ⇒ Caçamba de Brasa
+Lava glows in every crack. ⇒ A lava brilha em cada rachadura.
+Golden Scoop ⇒ Caçamba de Ouro
+Solid gold and gems. You earned the right to show off. ⇒ Ouro maciço e joias. Pode se exibir, você merece.
+Volcano Claw ⇒ Garra do Vulcão
+Not a scoop any more. A claw. ⇒ Não é mais caçamba. É garra.
+Emerald Dragon ⇒ Dragão de Esmeralda
+It doesn’t dig the ore. It bites. ⇒ Ele não cava o minério. Ele morde.
+Core Engine ⇒ Motor do Núcleo
+Runs on the same fire as the core of the Earth. ⇒ Funciona com o mesmo fogo do núcleo da Terra.
+Ice Queen ⇒ Rainha do Gelo
+Ice cold in the middle of the lava. ⇒ Fria como gelo no meio da lava.
+Storm Crown ⇒ Coroa da Tempestade
+The lightning is on your side now. ⇒ Agora os raios estão do seu lado.
+Black Hole Scoop ⇒ Caçamba Buraco Negro
+Not even light gets away. What chance does ore have? ⇒ Nem a luz escapa. Imagine o minério.
+Heart of the Sun ⇒ Coração do Sol
+You brought your own sun to the volcano. ⇒ Você trouxe seu próprio sol para o vulcão.
+It has its own moons now. It even named one. ⇒ Agora tem luas próprias. Até deu nome a uma.
+Rings spin around it now. Saturn is jealous. ⇒ Tem anéis girando em volta. Saturno ficou com inveja.
+It put on a crown. We await its orders. ⇒ Colocou uma coroa. Aguardamos as ordens.
+Spinning blades underneath. Not for making salad. ⇒ Lâminas giratórias embaixo. Não são para salada.
+It grew crystal wings. It can’t fly. It just shows off. ⇒ Ganhou asas de cristal. Não voa, só se exibe.
+It opened up like a giant flower. Do not sniff it. ⇒ Abriu como uma flor gigante. Não cheire.
+Crystals float around it. Keep your hands to yourself. ⇒ Há cristais flutuando em volta. Não ponha a mão.
+It grew horns. Doors are a problem now. ⇒ Ganhou chifres. Agora portas são um problema.
+It wears a giant gear around its waist. Suits it, too. ⇒ Usa uma engrenagem gigante na cintura. E caiu bem.
+Lightning runs all over it. Do not touch it in socks. ⇒ Raios correm por todo lado. Não toque de meia.
+A nebula gathered around it. Impossible to dust. ⇒ Uma nebulosa se juntou em volta. Impossível tirar o pó.
+Its rim caught fire. Relax, it’s on purpose. ⇒ A borda pegou fogo. Calma, é de propósito.
+## src/kurallar.js
+! import { EN } from './atlas.js'; ⇒ import { EN } from './atlas.js';\nimport { ad } from './ad.js';
+! `${B.how[1]} ${G.who[1]}` ⇒ ad(G.who[1], B.how[1])
+, your own loads pay ${times(r * LG)} ⇒ , suas cargas pagam ${times(r * LG)}
+Income ${times(lg(1.8) + r * LG)} ⇒ Ganhos ${times(lg(1.8) + r * LG)}
+Capacity x${num(up(1.7, 2.6, r))} ⇒ Capacidade x${num(up(1.7, 2.6, r))}
+Vein income ${times(lg(4) + r * LG)} ⇒ Ganhos dos veios ${times(lg(4) + r * LG)}
+Robots carry ${times(lg(2.5) + r * LG)} ⇒ Robôs levam ${times(lg(2.5) + r * LG)}
+Perfect bonus ${times(lg(7) + r * LG)} ⇒ Bônus de carga perfeita ${times(lg(7) + r * LG)}
+Untouched eruption bonus ${times(lg(4) + r * LG)} ⇒ Bônus por sair ileso da erupção ${times(lg(4) + r * LG)}
+Tornado charges ${more(up(1.4, 1.8, r))} faster ⇒ Tornado carrega ${more(up(1.4, 1.8, r))} mais rápido
+ and pays ${times(r * LG)} ⇒  e paga ${times(r * LG)}
+Chests pay ${times(lg(2) + r * LG)} ⇒ Baús pagam ${times(lg(2) + r * LG)}
+The phoenix comes ${more(up(1.6, 2.4, r))} more often ⇒ A fênix vem ${more(up(1.6, 2.4, r))} mais vezes
+Ability cooldowns -${off(up(0.7, 0.5, r))} ⇒ Recarga das habilidades -${off(up(0.7, 0.5, r))}
+, and they pay ${times(r * LG)} ⇒ , e elas pagam ${times(r * LG)}
+Scoop heats ${off(up(0.6, 0.45, r))} less, your own loads pay ${times(lg(1.3) + r * LG)} ⇒ Caçamba esquenta ${off(up(0.6, 0.45, r))} menos, suas cargas pagam ${times(lg(1.3) + r * LG)}
+Scoop fills ${more(up(1.3, 1.5, r))} faster, your own loads pay ${times(lg(1.3) + r * LG)} ⇒ Caçamba enche ${more(up(1.3, 1.5, r))} mais rápido, suas cargas pagam ${times(lg(1.3) + r * LG)}
+The volcano gets angry ${num(up(2, 2.6, r))} times as fast ⇒ O vulcão se irrita ${num(up(2, 2.6, r))} vezes mais rápido
+The volcano gets angry twice as fast ⇒ O vulcão se irrita duas vezes mais rápido
+Crane ${off(up(0.7, 0.6, r))} slower ⇒ Guindaste ${off(up(0.7, 0.6, r))} mais lento
+Scoop heats ${more(up(1.4, 1.7, r))} faster ⇒ Caçamba esquenta ${more(up(1.4, 1.7, r))} mais rápido
+Your own loads -${off(up(0.65, 0.5, r))} ⇒ Suas cargas -${off(up(0.65, 0.5, r))}
+One hit costs you the combo and the load ⇒ Uma pancada leva o combo e a carga
+${more(up(1.6, 2, r))} more lava bombs ⇒ ${more(up(1.6, 2, r))} mais bombas de lava
+Robots ${off(up(0.6, 0.45, r))} slower ⇒ Robôs ${off(up(0.6, 0.45, r))} mais lentos
+Chests pay ${off(up(0.5, 0.35, r))} less ⇒ Baús pagam ${off(up(0.5, 0.35, r))} menos
+Combo time -${off(up(0.6, 0.45, r))} ⇒ Tempo do combo -${off(up(0.6, 0.45, r))}
+Tornado charges ${off(up(0.65, 0.5, r))} slower ⇒ Tornado carrega ${off(up(0.65, 0.5, r))} mais devagar
+An overheated scoop is out ${more(up(1.7, 2.4, r))} longer ⇒ Caçamba superaquecida para por ${more(up(1.7, 2.4, r))} mais tempo
+Ability cooldowns +${more(up(1.4, 1.7, r))} ⇒ Recarga das habilidades +${more(up(1.4, 1.7, r))}
+Fortune ⇒ Fortuna*
+Giant ⇒ Gigante
+Jewel ⇒ Joia*
+Army ⇒ Exército
+Master ⇒ Mestre
+Hero ⇒ Herói
+Cyclone ⇒ Ciclone
+Pirate ⇒ Pirata
+Phoenix ⇒ Fênix*
+Wizard ⇒ Mago
+Glacier ⇒ Geleira*
+Mole ⇒ Toupeira*
+Furious ⇒ Furioso/a
+Sluggish ⇒ Lerdo/a
+Feverish ⇒ Febril
+Skinny ⇒ Magrelo/a
+Fragile ⇒ Frágil
+Stormy ⇒ Tempestuoso/a
+Sleepy ⇒ Sonolento/a
+Stingy ⇒ Pão-Duro
+Hasty ⇒ Apressado/a
+Shy ⇒ Tímido/a
+Dizzy ⇒ Tonto/a
+Forgetful ⇒ Esquecido/a
+Gold Rush ⇒ Corrida do Ouro
+Giant Scoop ⇒ Caçamba Gigante
+Red Hot ⇒ Em Brasa
+Robot Party ⇒ Festa dos Robôs
+Glass Scoop ⇒ Caçamba de Vidro
+Storm Chaser ⇒ Caça à Tempestade
+Golden Touch ⇒ Toque de Ouro
+Every load you carry pays ${times(lg(2) + p)} ⇒ Cada carga que você leva paga ${times(lg(2) + p)}
+Cool Breeze ⇒ Brisa Fresca
+The scoop barely heats up ⇒ A caçamba quase não esquenta
+Turbo Crew ⇒ Equipe Turbo
+Robots are 3 times faster ⇒ Robôs 3 vezes mais rápidos
+, their loads pay ${times(p)} ⇒ , as cargas deles pagam ${times(p)}
+Phoenix Fire ⇒ Fogo da Fênix
+All your income ${times(lg(3) + p)} ⇒ Todos os seus ganhos ${times(lg(3) + p)}
+## src/magma.js
+All your income grows ⇒ Todos os seus ganhos crescem
+Loads by hand pay more ⇒ Cargas à mão pagam mais
+Robots carry more ⇒ Os robôs levam mais
+The Lava Tornado earns more ⇒ O Tornado de Lava rende mais
+Glowing veins are worth more ⇒ Veios brilhantes valem mais
+The phoenix drops more treasure ⇒ A fênix deixa mais tesouro
+Chests hold more money ⇒ Os baús trazem mais dinheiro
+Perfect loads pay a bigger bonus ⇒ Cargas perfeitas dão um bônus maior
+You earn more while away ⇒ Você ganha mais quando está fora
+The crane gets faster, and past top speed all income grows ⇒ O guindaste acelera e, depois do máximo, todos os ganhos crescem
+The scoop heats up later, then all income grows ⇒ A caçamba demora a esquentar, depois todos os ganhos crescem
+Start new volcanoes with robots, then robots carry more ⇒ Comece cada vulcão com robôs, depois eles levam mais
+Combos last and grow, then loads by hand pay more ⇒ O combo dura e cresce, depois as cargas à mão pagam mais
+Skills recharge faster, then all income grows ⇒ Habilidades recarregam mais rápido, depois todos os ganhos crescem
+## src/power.js
+Release the Tornado ⇒ Soltem o Tornado
+Use your first Lava Tornado ⇒ Use seu primeiro Tornado de Lava
+Cloudy with a Chance of Lava ⇒ Tá Chovendo Lava
+Use the Lava Tornado 25 times ⇒ Use o Tornado de Lava 25 vezes
+My Crane Has a Dragon ⇒ Meu Guindaste Tem um Dragão
+Reach the Emerald Dragon form ⇒ Chegue à forma Dragão de Esmeralda
+Sun in a Cage ⇒ Sol na Gaiola
+Reach the Heart of the Sun form ⇒ Chegue à forma Coração do Sol
+Not a Bird, a Blaze ⇒ Não É Pássaro, É Fogo
+Catch your first phoenix ⇒ Capture sua primeira fênix
+Bird Watcher ⇒ De Olho nos Pássaros
+Catch 25 phoenixes ⇒ Capture 25 fênix
+Your tornado got stronger too. Next surprise at Layer ${N.at} ⇒ Seu tornado também ficou mais forte. Próxima surpresa na Camada ${N.at}
+Your tornado got stronger too. Next evolution at Layer ${N.at} ⇒ Seu tornado também ficou mais forte. Próxima evolução na Camada ${N.at}
+Welcome back to your mine ⇒ Que bom ver você de volta na mina
+The volcano has never been this angry ⇒ O vulcão nunca esteve tão bravo
+LAVA TORNADO! ⇒ TORNADO DE LAVA!
+Steer the tornado over the pile ⇒ Guie o tornado pelo monte
+A NEW TORNADO! ⇒ UM NOVO TORNADO!
+The new star gave it a brand-new look ⇒ A nova estrela mudou todo o visual dele
+A PHOENIX! ⇒ UMA FÊNIX!
+Hit it three times and it drops its treasure ⇒ Acerte três vezes e ela deixa o tesouro cair
+Hit it ${mark.need} times and it drops its treasure ⇒ Acerte ${mark.need} vezes e ela deixa o tesouro cair
+A NEW PHOENIX! ⇒ UMA NOVA FÊNIX!
+Ten more caught, and this one is like no other ⇒ Mais dez capturadas, e esta é diferente de todas
+PHOENIX FIRE! ⇒ FOGO DA FÊNIX!
+For ${Math.round(g.B.fire.time)} seconds: ${g.B.fire.desc.toLowerCase()} ⇒ Por ${Math.round(g.B.fire.time)} segundos: ${g.B.fire.desc.toLowerCase()}
+## src/ustalik.js
+! return EN ? s : s.replace('.', ','); ⇒ return s.replace('.', ',');
+Lava Tornado ⇒ Tornado de Lava
+time ⇒ duração
+blast ⇒ explosão
+force ⇒ força
+Lasts ${dec(sec * k)}s. Loads you drop off while the lava is frozen pay ${x} ⇒ Dura ${dec(sec * k)}s. Cargas entregues com a lava congelada pagam ${x}
+Lasts ${dec(sec * k)}s. Ore it pulls in pays ${x} ⇒ Dura ${dec(sec * k)}s. O minério puxado paga ${x}
+Blasts loose ${big} more ore. That ore pays ${x} ⇒ Solta ${big} mais minério. Esse minério paga ${x}
+Tears off ${big} more ore. That ore pays ${x} ⇒ Arranca ${big} mais minério. Esse minério paga ${x}
+its pay +${pct((PAY - 1) * 100)} ⇒ rendimento +${pct((PAY - 1) * 100)}
+${WORD[id]} +${pct(round(g))}, ${pay} ⇒ =
+## src/news.js
+! (document.documentElement.lang === 'en' ? 'en' : 'tr') ⇒ 'en'
+Every eruption of the volcano is a different one: ice, gold, starry night, rainbow and more, without an end ⇒ Cada erupção do vulcão é diferente: gelo, ouro, noite estrelada, arco-íris e muito mais, sem fim
+132 new volcano rules join the first six, three more open with every eruption. A rule grows each time you pick it ⇒ 132 novas regras de vulcão se juntam às seis primeiras, e cada erupção abre mais três. A regra cresce sempre que você a escolhe
+Every 25 chests you open, a brand-new one turns up: with a crown, horns, wings or teeth. The powers inside grow too ⇒ A cada 25 baús abertos aparece um nunca visto: com coroa, chifres, asas ou dentes. Os poderes lá dentro também crescem
+The Lava Tornado is reborn at every star: ice, gold, lightning, side funnels and more, without an end ⇒ O Tornado de Lava renasce a cada estrela: gelo, ouro, raios, tornados laterais e muito mais, sem fim
+Every 10 phoenixes you catch, a completely different one arrives: new colors, 4 or 6 wings, young ones at its side ⇒ A cada 10 fênix capturadas chega uma completamente diferente: novas cores, 4 ou 6 asas, filhotes ao lado
+Abilities grow with use, without an end: Frost Wave, Magnet, Dynamite and the Lava Tornado now collect stars ⇒ As habilidades crescem com o uso, sem fim: Onda Gélida, Ímã, Dinamite e Tornado de Lava agora juntam estrelas
+From level 50 on, your robots and refinery get a new look at every star: starry night, neon circuit, flowing lava and more ⇒ A partir do nível 50, seus robôs e a refinaria mudam de visual a cada estrela: noite estrelada, circuito neon, lava corrente e mais
+A new Abilities window in the pause menu shows what the stars give you and what comes next ⇒ A nova janela Habilidades, no menu de pausa, mostra o que as estrelas dão e o que vem depois
+On phones the choice of universe fits the screen, and a stray tap no longer picks one for you ⇒ No celular a escolha de universo cabe na tela, e um toque sem querer não escolhe mais por você
+Supernova: reach Layer 50, blow up the universe itself and multiply your income for good ⇒ Supernova: chegue à Camada 50, exploda o próprio universo e multiplique seus ganhos para sempre
+Three new universes after every Supernova, each with its own name, sky, lava and laws. Pick one and be born again there ⇒ Três novos universos depois de cada Supernova, cada um com nome, céu, lava e leis próprias. Escolha um e renasça nele
+Universes never run out: you start stronger every time, and new layers take less and less time ⇒ Os universos não acabam: você sempre recomeça mais forte, e as novas camadas levam cada vez menos tempo
+14 laws: Robot Republic, Powder Keg, The Great Escape and more. Two of them rule every universe ⇒ 14 leis: República dos Robôs, Barril de Pólvora, A Grande Fuga e mais. Duas delas valem em cada universo
+Your museum, achievements, machine form, daily streak and leaderboard record come with you to every universe ⇒ Seu museu, conquistas, forma da máquina, sequência de dias e recorde no ranking vão com você a todo universo
+After an eruption, the way back down now takes minutes, not hours ⇒ Depois de uma erupção, a volta às profundezas agora leva minutos, não horas
+No end below layer 100 either: every ten layers a new region with its own name, sky, weather and rule ⇒ Abaixo da camada 100 também não há fim: a cada dez camadas, uma nova região com nome, céu, clima e regra próprios
+Guardians return: one more star, new armour and a new attack every hundred layers ⇒ Os guardiões voltam: mais uma estrela, nova armadura e um novo ataque a cada cem camadas
+The museum never ends: a new relic on every layer, and every relic raises your income for good ⇒ O museu não tem fim: uma nova relíquia em cada camada, e cada uma aumenta seus ganhos para sempre
+Giant wonders turn above the deep: rings inside rings, a broken moon, whales of the sky and more ⇒ Maravilhas gigantes giram sobre as profundezas: anéis dentro de anéis, uma lua partida, baleias no céu e mais
+Star and zero celebrations no longer overlap ⇒ As comemorações de estrelas e zeros não se sobrepõem mais
+Nothing ever runs out: upgrades, the Magma Essence tree, numbers and the leaderboard are endless ⇒ Nada acaba: melhorias, a árvore de Essência de Magma, os números e o ranking são infinitos
+Your machine never stops evolving: new parts and brand-new forms as you go down, each with a scene of its own ⇒ Sua máquina nunca para de evoluir: novas peças e formas inéditas conforme você desce, cada uma com sua cena
+A star every 25 levels: it doubles that upgrade or all your income, and a different show bursts over the mine each time ⇒ Uma estrela a cada 25 níveis: ela dobra a melhoria ou todos os seus ganhos, com um show diferente sobre a mina
+A new Magma Essence tree: it reaches from the lava to the stars, and new rings open as you upgrade ⇒ Uma nova árvore de Essência de Magma: vai da lava às estrelas, e novos anéis se abrem conforme você melhora
+4 new upgrades: Tornado Power, Vein Power, Perfect Load and Chest Luck. They unlock as you go deeper ⇒ 4 novas melhorias: Força do Tornado, Força dos Veios, Carga Perfeita e Sorte nos Baús. Elas abrem conforme você desce
+Buy x1, x10, x100, up to the next star, or as many as you can afford ⇒ Compre x1, x10, x100, até a próxima estrela ou o quanto o dinheiro der
+Pressure builds up in the deep: an eruption lets it out, and layers you know go by fast ⇒ A pressão aumenta nas profundezas: uma erupção alivia, e as camadas que você já conhece passam rápido
+Achievements and daily tasks never run out: goals and rewards grow as you play ⇒ Conquistas e missões do dia não acabam: metas e recompensas crescem enquanto você joga
+All your progress is still there, right where you left off ⇒ Todo o seu progresso continua lá, do ponto em que parou
+Lava Tornado: charges as you dig well. You steer it, it throws the ore into the hopper ⇒ Tornado de Lava: carrega quando você cava bem. Você guia e ele joga o minério no funil
+Your machine evolves: 10 forms that unlock as you go deeper, each one stronger ⇒ Sua máquina evolui: 10 formas que abrem conforme você desce, cada uma mais forte
+A phoenix flies over the mine: hit it three times and earn triple for 20 seconds ⇒ Uma fênix voa sobre a mina: acerte três vezes e ganhe o triplo por 20 segundos
+All ten guardians rebuilt, each with its own entrance, attacks and ending ⇒ Os dez guardiões foram refeitos, cada um com entrada, ataques e final próprios
+19 different places, each with its own sky, weather and scenery ⇒ 19 lugares diferentes, cada um com céu, clima e paisagem próprios
+New music and sounds, and film scenes for the big moments ⇒ Novas músicas e sons, e cenas de cinema nos grandes momentos
+Your robots and refinery change their look as they grow, too ⇒ Seus robôs e a refinaria também mudam de visual ao crescer
+6 new achievements. All your progress is still there ⇒ 6 novas conquistas. Todo o seu progresso continua lá
+Two fingers on phones: one digs while the other presses skills and upgrades ⇒ Dois dedos no celular: um cava enquanto o outro aperta habilidades e melhorias
+Easier first minutes for new players: tips that answer your mistake, a cleaner screen ⇒ Primeiros minutos mais fáceis para quem começa: dicas para cada erro e uma tela mais limpa
+The game updates itself: a new version loads inside the game and you carry on where you were ⇒ O jogo se atualiza sozinho: a nova versão carrega dentro dele e você continua de onde estava
+A tidy screen on phones and tablets: buttons and texts no longer overlap ⇒ Tela organizada em celulares e tablets: botões e textos não se sobrepõem mais
+On the website, press Play once and you are in. Exit game is in the pause menu ⇒ No site, aperte Jogar uma vez e pronto. Sair do jogo fica no menu de pausa
+Layers 4 and 5 now take less time, and the game no longer freezes when the picture quality goes up ⇒ As camadas 4 e 5 agora levam menos tempo, e o jogo não trava mais quando a qualidade da imagem sobe
+100 different layers: each has its own name, look, rule and difficulty. No two play the same ⇒ 100 camadas diferentes: cada uma tem nome, visual, regra e dificuldade próprios. Nenhuma se joga igual à outra
+31 rules: golden hour, darkness, lightning, lava tide, meteor shower, earthquake, toxic gas, lava spirit, runaway chest, icy cable and more ⇒ 31 regras: hora dourada, escuridão, raios, maré de lava, chuva de meteoros, terremoto, gás tóxico, espírito da lava, baú fujão, cabo gelado e mais
+A guardian wakes on every tenth layer. Every load you unload hits it, and a perfect scoop hits twice as hard ⇒ Um guardião acorda a cada dez camadas. Cada carga que você descarrega o atinge, e uma carga perfeita bate com o dobro da força
+Museum: do the task of a layer and take its relic. Every relic adds 2% for good, every finished region 15% ⇒ Museu: cumpra a missão da camada e leve a relíquia. Cada relíquia dá 2% para sempre, cada região completa dá 15%
+Deep down, a load carried by hand is now worth as much as the work of the robots ⇒ Nas profundezas, uma carga levada à mão agora vale tanto quanto o trabalho dos robôs
+New hill shapes: crater, ridge, twin peaks, terraces, islands and spiral ⇒ Novos formatos de monte: cratera, crista, picos gêmeos, degraus, ilhotas e espiral
+8 new achievements ⇒ 8 novas conquistas
+Numbers now climb to 100 zeros: trillion, quadrillion, quintillion and beyond. Tap the money box to see your road ⇒ Os números agora vão até 100 zeros: trilhão, quatrilhão, quintilhão e além. Toque na caixa de dinheiro para ver seu caminho
+When your total earnings reach 10 zeros, and every 5 zeros after that, all your income doubles for good ⇒ Quando seu total ganho chega a 10 zeros, e depois a cada 5 zeros, todos os seus ganhos dobram para sempre
+Autopilot: unlocks after your first robot. Take your hands off and the crane digs, buys upgrades and goes down by itself ⇒ Piloto automático: abre depois do primeiro robô. Solte e o guindaste cava, compra melhorias e desce sozinho
+Robots move up a model: once the platform is full, every purchase makes the whole crew stronger ⇒ Robôs mudam de modelo: com a plataforma cheia, cada compra fortalece a equipe toda
+The crane upgrade no longer ends ⇒ A melhoria do guindaste não acaba mais
+Deep layers pay far more ⇒ As camadas profundas pagam muito mais
+Your country on the leaderboard: pick one or leave it empty. You can also list only your own country ⇒ Seu país no ranking: escolha um ou deixe vazio. Também dá para listar só o seu país
+The game no longer ends: 5 new layers under the Heart of the Volcano, and endless depths below them ⇒ O jogo não acaba mais: 5 novas camadas sob o Coração do Vulcão e, abaixo delas, profundezas sem fim
+Treasure chests: 4 in every pile, each with money and a short power-up ⇒ Baús do tesouro: 4 em cada monte, com dinheiro e um poder que dura pouco
+Daily tasks: 3 new ones every day, with Magma Essence for finishing them ⇒ Missões do dia: 3 novas todo dia, com Essência de Magma para quem completa
+A new leaderboard: Deepest ⇒ Novo ranking: Mais fundo
+Save code: move your progress to another browser or site ⇒ Código de progresso: leve seu jogo para outro navegador ou site
+Send feedback: write to us from the pause menu ⇒ Enviar opinião: escreva para nós pelo menu de pausa
+Shortcuts work on every keyboard layout, and error screens explain more ⇒ Os atalhos funcionam em todo tipo de teclado, e as telas de erro explicam melhor
+First release: five layers, robots, three skills and the Magma Essence tree ⇒ Primeira versão: cinco camadas, robôs, três habilidades e a árvore de Essência de Magma
+## src/ui/atlas.js
+Layer ⇒ Camada
+You have its relic:  ⇒ Você tem a relíquia: 
+Layers and museum ⇒ Camadas e museu
+! t('hazine', have.size === 1 ? 'relic' : 'relics') ⇒ (have.size === 1 ? 'relíquia' : 'relíquias')
+Income ⇒ Ganhos
+Every layer has a task and a relic, and the layers never end. Finish the task without the autopilot, take the relic and earn 2% more from then on. All ten relics of a region add another 15%. You keep the museum when you erupt the volcano. ⇒ Cada camada tem uma missão e uma relíquia, e as camadas não acabam. Cumpra a missão sem o piloto automático, leve a relíquia e ganhe 2% a mais para sempre. As dez relíquias de uma região dão mais 15%. O museu continua seu quando você explode o vulcão.
+Opens when you get here ⇒ Abre quando você chegar aqui
++15% ⇒ =
+Its guardian:  ⇒ Guardião: 
+Regions further up ⇒ Regiões mais acima
+The mine never ends: a new region starts every ten layers. Below layer 100 every region has a law of its own, three rules at once and a guardian that wears stars. ⇒ A mina não acaba: uma nova região começa a cada dez camadas. Abaixo da camada 100, cada região tem sua própria lei, três regras de uma vez e um guardião com estrelas.
+## src/ui/boss.js
+ENRAGED ⇒ FURIOSO
+Layer ${s.layer + 1} ⇒ Camada ${s.layer + 1}
+Every load you unload hits it ⇒ Cada carga descarregada é um golpe
+## src/ui/cards.js
+! EN ? ',' : '.' ⇒ '.'
+Buy one at a time ⇒ Comprar de um em um
+Buy ten at a time ⇒ Comprar de dez em dez
+Buy a hundred at a time ⇒ Comprar de cem em cem
+Buy up to the next star ⇒ Comprar até a próxima estrela
+Buy as many as you can afford ⇒ Comprar o quanto o dinheiro der
+Armor ⇒ Armadura
+Volcano ⇒ Vulcão
+Motor ⇒ =
+Tornado ⇒ =
+Veins ⇒ Veios
+Perfect ⇒ Perfeita
+Chests ⇒ Baús
+Purchase amount ⇒ Quantidade por compra
+${l} owned ⇒ você tem ${l}
+Lv. ${l} ⇒ Nv. ${l}
+Need Lv. ${level(s.armorNeed)} ⇒ Pede Nv. ${level(s.armorNeed)}
+level ⇒ nível
+! t('yıldız', star > 1 ? 'stars' : 'star') ⇒ (star > 1 ? 'estrelas' : 'estrela')
+cost ⇒ custa
+Next star at level ${level(st.goal)} ⇒ Próxima estrela no nível ${level(st.goal)}
+, it doubles the power ⇒ , ela dobra a força
+## src/ui/cinema.js
+Next evolution at Layer ${next} ⇒ Próxima evolução na Camada ${next}
+Next evolution at Layer ${next.at} ⇒ Próxima evolução na Camada ${next.at}
+EVOLUTION ⇒ EVOLUÇÃO
+ income ⇒  nos ganhos
+Lava Miner ⇒ =
+Star ${n}:  ⇒ Estrela ${n}: 
+Star ${n}: all your income doubled ⇒ Estrela ${n}: todos os seus ganhos dobraram
+Star ${n}: its power doubled ⇒ Estrela ${n}: a força dobrou
+CATCH IT! ⇒ PEGUE!
+## src/ui/forms.js
+Machine evolution ⇒ Evolução da máquina
+Layer ${deep} / ${to} ⇒ Camada ${deep} / ${to}
+${r} of ${n} stars ⇒ ${r} de ${n} estrelas
+Your current form ⇒ Sua forma atual
+Unlocked ⇒ Liberada
+Locked ⇒ Fechada
+Evolution ${f.n + 1} ⇒ Evolução ${f.n + 1}
+income ⇒ nos ganhos
+Next surprise ⇒ Próxima surpresa
+Next evolution ⇒ Próxima evolução
+In use ⇒ Em uso
+Layer ${f.at} ⇒ Camada ${f.at}
+Locked form, unlocks at Layer ${f.at} ⇒ Forma fechada, abre na Camada ${f.at}
+Evolution never ends. After Layer 10 your machine puts on something new every 5 layers, and from Layer 110 every new form doubles your income. It keeps its form even after you erupt the volcano. ⇒ A evolução não acaba. Depois da Camada 10, sua máquina ganha algo novo a cada 5 camadas e, a partir da Camada 110, cada nova forma dobra seus ganhos. Ela mantém a forma mesmo depois que você explode o vulcão.
+## src/ui/goals.js
++${fmt(n)}% ⇒ =
+Achievements ⇒ Conquistas
+stars ⇒ estrelas
+to all your income ⇒ em todos os seus ganhos
+${r.star} stars ⇒ ${r.star} estrelas
+You have them all for now ⇒ Por enquanto você tem todas
+One-time achievements ⇒ Conquistas únicas
+${d.streak} days in a row. Finish all three to keep it going ⇒ ${d.streak} dias seguidos. Complete as três para continuar
+Finish all three to start a streak ⇒ Complete as três para começar uma sequência
+All done for today, your streak is ${d.streak} day${d.streak > 1 ? 's' : ''}. Extra tasks are here if you want more ⇒ Tudo feito por hoje, sua sequência é de ${d.streak} dia${d.streak > 1 ? 's' : ''}. Se quiser mais, há missões extras
+For these three: +${essence(d.reward)} Magma Essence ⇒ Por estas três: +${essence(d.reward)} de Essência de Magma
+For all three: +${essence(d.reward)} Magma Essence ⇒ Pelas três: +${essence(d.reward)} de Essência de Magma
+Day ${n.day} ⇒ Dia ${n.day}
+Today ⇒ Hoje
+Daily tasks ⇒ Missões do dia
+The longer the streak, the bigger the reward ⇒ Quanto maior a sequência, maior o prêmio
+Every task pays money too. Miss a day and the streak starts over. ⇒ Cada missão também paga dinheiro. Se faltar um dia, a sequência recomeça.
+## src/ui/mastery.js
+Lava Tornado ⇒ Tornado de Lava
+Abilities ⇒ Habilidades
+They grow stronger with use, without an end. ⇒ Ficam mais fortes com o uso, sem fim.
+${n} stars ⇒ ${n} estrelas
+Unlocks at Layer ${a.lay + 1} ⇒ Abre na Camada ${a.lay + 1}
+Next star ⇒ Próxima estrela
+## src/ui/nova.js
+Supernova ⇒ =
+When the volcano erupts, the universe stays. In a supernova the universe itself blows up, and a new one is born from its ashes. It opens at Layer\u00a0${at}. ⇒ Quando o vulcão explode, o universo fica. Na supernova é o próprio universo que explode, e outro nasce das cinzas. Ela abre na Camada\u00a0${at}.
+Keep digging ⇒ Continuar cavando
+income for good ⇒ nos ganhos, para sempre
+Burns with the universe ⇒ Queima com o universo
+Your money, upgrades, Magma Essence, its tree and your layer in this universe ⇒ Seu dinheiro, melhorias, Essência de Magma, a árvore dela e sua camada neste universo
+Comes with you ⇒ Vai com você
+Your museum, achievements, machine form, daily streak and leaderboard record ⇒ Seu museu, conquistas, forma da máquina, sequência de dias e recorde no ranking
+New layers also take ${quick ? `${quick}% ` : ''}less time from now on. Then you pick one of three universes, each with its own sky, lava and laws. ⇒ Além disso, novas camadas passam a levar ${quick ? `${quick}% ` : ''}menos tempo. Depois você escolhe um de três universos, cada um com céu, lava e leis próprias.
+Let me dig a little more ⇒ Cavar mais um pouco
+Supernova! ⇒ =
+Choose your new universe ⇒ Escolha seu novo universo
+Start here ⇒ Começar aqui
+## src/ui/orb.js
+Lava Tornado ⇒ Tornado de Lava
+The Lava Tornado is not charged yet. Get perfect scoops, dig glowing veins, fill the scoop to the top ⇒ O Tornado de Lava ainda não carregou. Faça cargas perfeitas, cave veios brilhantes, encha a caçamba até o topo
+LOADS ⇒ CARGAS
+READY! ⇒ PRONTO!
+on ⇒ ligado
+ready, key R ⇒ pronto, tecla R
+${Math.round((u.k || 0) * 20) * 5} percent charged ⇒ ${Math.round((u.k || 0) * 20) * 5} por cento carregado
+## src/ui/tree.js
+Magma Essence Tree ⇒ Árvore de Essência de Magma
+Buy max ⇒ Comprar tudo
+DOUBLED! ⇒ DOBROU!
+Erupt now for +${essence(s.essenceGain || 0)} ⇒ Exploda agora: +${essence(s.essenceGain || 0)}
+Reach Layer 3 to erupt ⇒ Chegue à Camada 3 para explodir
+Buy ${level(Math.max(0, q.need - q.have))} more level${q.need - q.have === 1 ? '' : 's'} to open it ⇒ Compre mais ${level(Math.max(0, q.need - q.have))} ${q.need - q.have === 1 ? 'nível' : 'níveis'} para abrir
+${lv}, maxed ⇒ ${lv}, no máximo
+Lv. ${fmt(lv)} ⇒ Nv. ${fmt(lv)}
+New ⇒ Novo
+Level ⇒ Nível
+At its last level ⇒ No último nível
+Lv. ${level(lv)} · ${side ? 'all income' : 'its power'} doubles at ${level(a.goal)} ⇒ Nv. ${level(lv)} · dobra ${side ? 'todos os ganhos' : 'a força'} no ${level(a.goal)}
+Lv. ${level(lv)} ⇒ Nv. ${level(lv)}
+Done ⇒ Completo
+Magma Essence ⇒ Essência de Magma
+Erupt the volcano ⇒ Explodir o vulcão
+You can buy powers further up ⇒ Há poderes à venda mais acima
+You can buy powers further down ⇒ Há poderes à venda mais abaixo

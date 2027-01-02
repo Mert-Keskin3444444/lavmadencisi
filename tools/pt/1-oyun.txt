@@ -1,0 +1,546 @@
+## src/config.js
+Tornado Power ⇒ Força do Tornado
+Vein Power ⇒ Força dos Veios
+Perfect Load ⇒ Carga Perfeita
+Chest Luck ⇒ Sorte nos Baús
+Copper Bed ⇒ Leito de Cobre
+Golden Vein ⇒ Veio de Ouro
+Diamond Cave ⇒ Caverna de Diamante
+Obsidian Crater ⇒ Cratera de Obsidiana
+Heart of the Volcano ⇒ Coração do Vulcão
+Ruby Furnace ⇒ Fornalha de Rubi
+Emerald Garden ⇒ Jardim de Esmeralda
+Storm Well ⇒ Poço da Tempestade
+Star Mine ⇒ Mina das Estrelas
+Core of the Earth ⇒ Núcleo da Terra
+name: 'Scoop' ⇒ name: 'Caçamba'
+name: 'Crane' ⇒ name: 'Guindaste'
+Heat Armor ⇒ Armadura Térmica
+Robots ⇒ Robôs
+Robot Motor ⇒ Motor dos Robôs
+Refinery ⇒ Refinaria
+Frost Wave ⇒ Onda Gélida
+Freezes the lava. No heat, no hits ⇒ Congela a lava. Sem calor, sem pancada
+Magnet ⇒ Ímã
+Ore flies into the scoop by itself ⇒ O minério voa sozinho para a caçamba
+Dynamite ⇒ Dinamite
+Blasts the pile straight into the refinery ⇒ Explode o monte e manda tudo para a refinaria
+Magma Might ⇒ Força do Magma
+All income +40% per level ⇒ Todos os ganhos +40% por nível
+Steel Cable ⇒ Cabo de Aço
+Crane speed +8% per level ⇒ Velocidade do guindaste +8% por nível
+Cool Head ⇒ Sangue Frio
+Heating -7% per level ⇒ Aquecimento -7% por nível
+Loyal Crew ⇒ Equipe Leal
+Start every new volcano with +1 robot ⇒ Comece cada novo vulcão com +1 robô
+Prospector’s Eye ⇒ Olho de Garimpeiro
+Glowing vein income +50% ⇒ Ganhos dos veios brilhantes +50%
+Long Combo ⇒ Combo Longo
+Combo time +1 s, combo cap +2 ⇒ Tempo do combo +1 s, limite +2
+Quick Hands ⇒ Mãos Rápidas
+Skill cooldowns -8% ⇒ Recarga das habilidades -8%
+Sleep Income ⇒ Ganhos no Sono
+Income while away +25% ⇒ Ganhos na sua ausência +25%
+## src/numbers.js
+['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion', 'nonillion'] ⇒ ['', 'mil', 'milhões', 'bilhões', 'trilhões', 'quatrilhões', 'quintilhões', 'sextilhões', 'septilhões', 'octilhões', 'nonilhões']
+['ni', 'mi', 'bi', 'tri', 'quadri', 'quinti', 'sexti', 'septi', 'octi', 'noni'] ⇒ ['ni', 'mi', 'bi', 'tri', 'quatri', 'quinti', 'sexti', 'septi', 'octi', 'noni']
+['', 'un', 'duo', 'tre', 'quattuor', 'quin', 'sex', 'septen', 'octo', 'novem'] ⇒ ['', 'un', 'duo', 'tre', 'quatuor', 'quin', 'sex', 'septen', 'octo', 'novem']
+['', 'deci', 'viginti', 'triginta', 'quadraginta', 'quinquaginta', 'sexaginta', 'septuaginta', 'octoginta', 'nonaginta'] ⇒ =
+['', 'centi', 'ducenti', 'trecenti', 'quadringenti', 'quingenti', 'sescenti', 'septingenti', 'octingenti', 'nongenti'] ⇒ =
+LINK = 'lli', END = 'llion' ⇒ LINK = 'li', END = 'lhões'
+POINT = '.', GROUP = ',' ⇒ POINT = ',', GROUP = '.'
+// 1234567 -> "1,234,567" ⇒ // 1234567 -> "1.234.567"
+! export function zeroName(z) { ⇒ const sing = (one, s) => (one ? s.replace(/lhões$/, 'lhão') : s); // 1 milhão, 10 milhões\nexport function zeroName(z) {
+! `${10 ** (z % 3)} ${thousandName(e)}` ⇒ `${10 ** (z % 3)} ${sing(z % 3 < 1, thousandName(e))}`
+! `${cut(Math.max(1, 10 ** (l - e * 3)), true)} ${thousandName(e)}` ⇒ `${cut(Math.max(1, 10 ** (l - e * 3)), true)} ${sing(10 ** (l - e * 3) < 2, thousandName(e))}`
+## src/game.js
+might: 'income', scoop: 'by hand', robots: 'robot load', tornado: 'tornado', eye: 'veins', phoenix: 'phoenix', luck: 'chests', focus: 'perfect', dream: 'away', swift: 'speed', cool: 'cooling', crew: 'robots', chain: 'combo', arcane: 'cooldown' ⇒ might: 'ganhos', scoop: 'à mão', robots: 'carga robô', tornado: 'tornado', eye: 'veios', phoenix: 'fênix', luck: 'baús', focus: 'perfeito', dream: 'ausente', swift: 'velocidade', cool: 'frescor', crew: 'robôs', chain: 'combo', arcane: 'recarga'
+soft('storm', 'tornado', 'The Lava Tornado earns more. Every 25 levels double all your income') ⇒ soft('storm', 'tornado', 'O Tornado de Lava rende mais. A cada 25 níveis, todos os seus ganhos dobram')
+soft('vein', 'veins', 'Glowing veins are worth more. Every 25 levels double all your income') ⇒ soft('vein', 'veios', 'Veios brilhantes valem mais. A cada 25 níveis, todos os seus ganhos dobram')
+soft('focus', 'perfect', 'Perfect loads pay more. Every 25 levels double all your income') ⇒ soft('focus', 'perfeito', 'Cargas perfeitas pagam mais. A cada 25 níveis, todos os seus ganhos dobram')
+soft('luck', 'chests', 'Chests hold more money. Every 25 levels double all your income') ⇒ soft('luck', 'baús', 'Os baús trazem mais dinheiro. A cada 25 níveis, todos os seus ganhos dobram')
+Halfway There ⇒ Metade do Caminho
+Reach Layer 50 ⇒ Chegue à Camada 50
+Meet the Soul of the Volcano ⇒ Conheça o Espírito do Vulcão
+Reach Layer 100 ⇒ Chegue à Camada 100
+Who Woke That Up? ⇒ Quem Acordou Isso Aí?
+Beat your first guardian ⇒ Derrote seu primeiro guardião
+Guardian Tamer ⇒ Domador de Guardiões
+Beat 10 guardians ⇒ Derrote 10 guardiões
+First Piece of the Museum ⇒ Primeira Peça do Museu
+Find your first relic ⇒ Encontre sua primeira relíquia
+Filling the Shelves ⇒ Enchendo a Vitrine
+Find 10 relics ⇒ Encontre 10 relíquias
+Museum Director ⇒ Diretoria do Museu
+Find 50 relics ⇒ Encontre 50 relíquias
+Complete Collection ⇒ Coleção Completa
+Find all 100 relics ⇒ Encontre todas as 100 relíquias
+${name} defeated! ⇒ Derrotado: ${name}!
+The rest of the pile is yours, all of it flies to the hopper ⇒ O resto do monte é seu e voa todo para o funil
+Relic: ${a.relic} ⇒ Relíquia: ${a.relic}
+You found all ten relics of this region! You earn 15% more from now on ⇒ Você achou as dez relíquias desta região! Agora ganha 15% a mais para sempre
+That makes ${ev.relics.size} in your museum. You earn 2% more from now on ⇒ Seu museu já tem ${ev.relics.size}. Agora você ganha 2% a mais para sempre
+An invisible chest is buried somewhere ⇒ Há um baú invisível enterrado em algum lugar
+The guardian spat out new ore, keep firing! ⇒ O guardião cuspiu mais minério, continue atirando!
+Relics found ⇒ Relíquias encontradas
+Guardians beaten ⇒ Guardiões derrotados
+Still waiting for you, keep digging ⇒ Ainda à sua espera, continue cavando
+Armchair Manager ⇒ Chefia de Poltrona
+Let the autopilot run for 1 hour ⇒ Deixe o piloto automático trabalhar por 1 hora
+Master Mechanic ⇒ Mestre da Mecânica
+Bring your robots up to Model 5 ⇒ Leve seus robôs ao Modelo 5
+Twenty Zeros ⇒ Vinte Zeros
+Earn a total with 20 zeros ⇒ Ganhe um total de 20 zeros
+The Calculator Gave Up ⇒ A Calculadora Desistiu
+Earn a total with 50 zeros ⇒ Ganhe um total de 50 zeros
+Googol Miner ⇒ Mineração Googol
+Earn a total with 100 zeros ⇒ Ganhe um total de 100 zeros
+'pay' ⇒ 'valor'
+The crane is at top speed. From now on each level makes your own loads worth more ⇒ O guindaste chegou à velocidade máxima. Agora cada nível valoriza as cargas que você leva
+'power' ⇒ 'força'
+The platform is full. From now on each purchase upgrades the whole crew by one model ⇒ A plataforma está cheia. Agora cada compra melhora a equipe toda em um modelo
+You earned a googol. All your income doubled once more ⇒ Você ganhou um googol. Todos os seus ganhos dobraram de novo
+You have earned ${zeroName(z)} in total. Everything pays double from now on ⇒ Você já ganhou ${zeroName(z)} no total. Agora tudo paga o dobro para sempre
+${z} ZEROS! ⇒ =
+Autopilot unlocked! Press its button and the crane digs by itself when you let go ⇒ Piloto automático liberado! Aperte o botão dele e o guindaste cava sozinho quando você solta
+What Was Inside? ⇒ O Que Tinha Dentro?
+Open your first treasure chest ⇒ Abra seu primeiro baú do tesouro
+Chest Hunter ⇒ Caça aos Baús
+Open 50 treasure chests ⇒ Abra 50 baús do tesouro
+Daily Shift ⇒ Expediente do Dia
+Finish all three tasks of a day ⇒ Complete as três missões de um dia
+Seven Days, Seven Nights ⇒ Sete Dias, Sete Noites
+Finish the daily tasks 7 days in a row ⇒ Complete as missões por 7 dias seguidos
+Below the Heart ⇒ Abaixo do Coração
+Reach the Ruby Furnace ⇒ Chegue à Fornalha de Rubi
+Center of the Earth ⇒ Centro da Terra
+Reach the Core of the Earth ⇒ Chegue ao Núcleo da Terra
+Off the Map ⇒ Fora do Mapa
+Reach Layer 15 ⇒ Chegue à Camada 15
+There Is No Bottom ⇒ Isso Não Tem Fundo
+Reach Layer 25 ⇒ Chegue à Camada 25
+A treasure chest! Dig it up ⇒ Um baú do tesouro! Cave em cima dele
+A brand-new kind of chest! Dig it up ⇒ Um baú nunca visto! Cave em cima dele
+Deepest layer ⇒ Camada mais funda
+Chests opened ⇒ Baús abertos
+Days completed ⇒ Dias completados
+Longest daily streak ⇒ Maior sequência de dias
+First Scoop ⇒ Primeira Carga
+Deliver your first load ⇒ Entregue sua primeira carga
+Bull’s-eye ⇒ Na Mosca
+Get your first perfect scoop ⇒ Faça sua primeira carga perfeita
+Sharp Eye ⇒ Olho Clínico
+Get 50 perfect scoops ⇒ Faça 50 cargas perfeitas
+Jeweler’s Hand ⇒ Mão de Joalheiro
+Get 500 perfect scoops ⇒ Faça 500 cargas perfeitas
+Like Clockwork ⇒ Como um Relógio
+Get 5 perfect scoops in a row ⇒ Faça 5 cargas perfeitas seguidas
+Metronome ⇒ Metrônomo
+Get 12 perfect scoops in a row ⇒ Faça 12 cargas perfeitas seguidas
+Warming Up ⇒ Aquecendo as Mãos
+Reach a 5 combo ⇒ Chegue a um combo de 5
+Unstoppable Operator ⇒ Ninguém Te Segura
+Reach a 10 combo ⇒ Chegue a um combo de 10
+Crane Symphony ⇒ Sinfonia do Guindaste
+Reach an 18 combo ⇒ Chegue a um combo de 18
+Follow the Light ⇒ Siga a Luz
+Dig 10 glowing veins ⇒ Cave 10 veios brilhantes
+Vein Detective ⇒ Detetive de Veios
+Dig 150 glowing veins ⇒ Cave 150 veios brilhantes
+Royal Spoon ⇒ Colher Real
+Dig a royal vein ⇒ Cave um veio real
+Whoops, Soup ⇒ Ops, Virou Sopa
+Melt the scoop for the first time ⇒ Derreta a caçamba pela primeira vez
+A Rock Fell on My Head ⇒ Caiu uma Pedra na Minha Cabeça
+Get hit for the first time ⇒ Leve sua primeira pancada
+Not a Scratch ⇒ Nem um Arranhão
+Survive an eruption without a hit ⇒ Passe por uma erupção sem levar pancada
+Lava Dancer ⇒ Dança na Lava
+Survive 20 eruptions without a hit ⇒ Passe por 20 erupções sem levar pancada
+All in a Day’s Work ⇒ Só Mais um Dia de Trabalho
+Make 3 deliveries during one eruption ⇒ Faça 3 entregas durante uma erupção
+Hello, Tin Can ⇒ Oi, Lata Velha
+Buy your first robot ⇒ Compre seu primeiro robô
+Robot Doctor ⇒ Hospital de Robôs
+Repair 10 robots ⇒ Conserte 10 robôs
+The Art of Boom ⇒ A Arte do Bum
+Set off 10 dynamites ⇒ Exploda 10 dinamites
+Ice Skating in a Volcano ⇒ Patinação no Vulcão
+Use Frost Wave 10 times ⇒ Use a Onda Gélida 10 vezes
+Diamonds Ahead ⇒ Diamantes à Vista
+Reach the Diamond Cave ⇒ Chegue à Caverna de Diamante
+Journey to the Heart ⇒ Viagem ao Coração
+Reach the Heart of the Volcano ⇒ Chegue ao Coração do Vulcão
+Lord of the Lava ⇒ A Lava Obedece
+Clear the Heart of the Volcano ⇒ Limpe o Coração do Vulcão
+Rebirth ⇒ Renascimento
+Erupt the volcano for the first time ⇒ Exploda o vulcão pela primeira vez
+Eruption Addict ⇒ Vício em Erupções
+Erupt the volcano 10 times ⇒ Exploda o vulcão 10 vezes
+replace('.', '.') ⇒ replace('.', ',')
+} h$ ⇒ =
+} min ⇒ =
+} s ⇒ =
+pct = (v, d = 0) => (v * 100).toFixed(d) + '%' ⇒ pct = (v, d = 0) => (v * 100).toFixed(d).replace('.', ',') + '%'
+'load' ⇒ 'carga'
+More ore every trip ⇒ Mais minério por viagem
+'speed' ⇒ 'velocidade'
+Moves faster, digs faster ⇒ Anda e cava mais rápido
+'cooling' ⇒ 'frescor'
+'resist' ⇒ 'resistência'
+Next layer needs Lv.  ⇒ A próxima camada pede Nv. 
+Scoop heats up slower ⇒ A caçamba demora mais a esquentar
+'robots', 'Hauls ore on its own' ⇒ 'robôs', 'Carrega minério por conta própria'
+Robots carry more, faster ⇒ Os robôs levam mais, e mais rápido
+Buy a robot first ⇒ Compre um robô primeiro
+'value' ⇒ 'valor'
+All ore sells for more ⇒ Todo minério vende por mais
+Combo lost ⇒ Combo perdido
+`Combo x$ ⇒ =
+PERFECT ⇒ PERFEITO
+Robot down! ⇒ Robô caído!
+Load melted! ⇒ A carga derreteu!
+Overheated! ⇒ Superaqueceu!
+Load lost! ⇒ Carga perdida!
+Load spilled! ⇒ A carga caiu!
+Overflow! ⇒ Transbordou!
+ROYAL VEIN! ⇒ VEIO REAL!
+'VEIN!' ⇒ 'VEIO!'
+The volcano is getting angry, brace yourself! ⇒ O vulcão está ficando bravo, prepare-se!
+THE VOLCANO ERUPTS! ⇒ O VULCÃO EXPLODIU!
+Avoid the rings, stay untouched for a bonus ⇒ Fuja dos círculos: sem levar pancada, o bônus é seu
+UNTOUCHED! ⇒ ILESO!
+Bravery bonus + ⇒ Bônus de coragem +
+Eruption over. Stay untouched next time for a big bonus! ⇒ A erupção acabou. Na próxima, não leve nenhuma pancada e ganhe um bônus enorme!
+Thank you! ⇒ Valeu!
+Lava frozen! Dig freely ⇒ Lava congelada! Cave à vontade
+Magnet on, stay above the pile ⇒ Ímã ligado, fique em cima do monte
+The last crumbs fly in on their own! ⇒ As últimas migalhas voam sozinhas!
+The volcano spat out fresh ore! ⇒ O vulcão cuspiu minério novo!
+SUPERNOVA READY! ⇒ SUPERNOVA PRONTA!
+NEW UNIVERSE ⇒ NOVO UNIVERSO
+income`, colors ⇒ nos ganhos`, colors
+Blow up this universe and start stronger in a brand new one ⇒ Exploda este universo e recomece com mais força em outro novinho
+s['Supernovas'] ⇒ =
+s['Stardust'] = `x${fmtLg(lgAdd(0, nova.dust))} income` ⇒ s['Poeira estelar'] = `x${fmtLg(lgAdd(0, nova.dust))} nos ganhos`
+Pressure is up, new layers are getting tougher. Erupt the volcano to release it ⇒ A pressão subiu e as novas camadas estão mais duras. Exploda o vulcão para aliviar
+Too hot below: Heat Armor Lv. ${below().armor} needed ⇒ Quente demais lá embaixo: precisa de Armadura Térmica Nv. ${below().armor}
+meters deep ⇒ metros de profundidade
+New skill:  ⇒ Nova habilidade: 
+Your armor is ready! ⇒ Sua armadura está pronta!
+ awaits, use the button above to descend ⇒  espera por você, desça pelo botão lá em cima
+Total earned ⇒ Total ganho
+Earned this run ⇒ Ganhos nesta rodada
+Play time ⇒ Tempo de jogo
+'Deliveries' ⇒ 'Entregas'
+Perfect scoops ⇒ Cargas perfeitas
+Longest perfect streak ⇒ Maior sequência perfeita
+Highest combo ⇒ Maior combo
+Biggest delivery ⇒ Maior entrega
+Veins dug ⇒ Veios cavados
+Untouched eruptions ⇒ Erupções sem pancada
+Robots repaired ⇒ Robôs consertados
+Hits taken ⇒ Pancadas levadas
+Scoops melted ⇒ Caçambas derretidas
+Volcano resets ⇒ Vulcões explodidos
+Fastest finish ⇒ Final mais rápido
+none yet ⇒ ainda nenhum
+Achievement bonus ⇒ Bônus de conquistas
+`+${fmt(achCount())}% income` ⇒ `+${fmt(achCount())}% nos ganhos`
+Achievement:  ⇒ Conquista: 
+(+1% income) ⇒ (+1% nos ganhos)
+## src/main.js
+Want to join the leaderboard? Press the podium above and pick a name ⇒ Quer entrar no ranking? Aperte o pódio lá em cima e escolha um nome
+`The game was updated: ${NEWS ⇒ `O jogo foi atualizado: ${NEWS
+GAME UPDATED! ⇒ JOGO ATUALIZADO!
+Carry on where you left off ⇒ Continue de onde parou
+The graphics crashed. Your progress is saved, just reopen the game. ⇒ A parte gráfica travou. Seu progresso está salvo, é só reabrir o jogo.
+Reopen ⇒ Reabrir
+## src/rank.js
+Use at least 2 letters. ⇒ Use pelo menos 2 letras.
+That name is not allowed, try another. ⇒ Esse nome não é permitido, tente outro.
+Hidden Miner ⇒ Mineração Secreta
+Your browser does not support the leaderboard. ⇒ Seu navegador não é compatível com o ranking.
+Could not connect. Your name is saved, we will retry soon. ⇒ Sem conexão. Seu nome está salvo, vamos tentar de novo em breve.
+## src/update.js
+NEW VERSION! ⇒ NOVA VERSÃO!
+## src/ui/ring.js
+RELEASE! ⇒ SOLTE!
+TOO FULL! ⇒ CHEIA DEMAIS!
+HOT! ⇒ QUENTE!
+RUN! ⇒ FUJA!
+MELTED! ⇒ DERRETEU!
+## src/ui/dom.js
+toLocaleUpperCase('en') ⇒ toLocaleUpperCase('pt')
+## src/ui/logo.js
+* ⇒ =
+## src/ui/title.js
+`Layer $ ⇒ `Camada $
+Fill the scoop, let go at the perfect moment. ⇒ Encha a caçamba e solte na hora certa.
+Version  ⇒ Versão 
+What’s new ⇒ Novidades
+Tasks ⇒ Missões
+Continue ⇒ Continuar
+'Play' ⇒ 'Jogar'
+Settings ⇒ Ajustes
+Leaderboard ⇒ Ranking
+Achievements ⇒ Conquistas
+## src/ui/format.js
+Math.max(0, Math.min(100, Math.floor(f * 100 + 1e-6))) + '%' ⇒ =
+'') ⇒ '').replace('.', ',')
+ h  ⇒ =
+ h` ⇒ =
+ min  ⇒ =
+ min` ⇒ =
+ s` ⇒ =
+## src/ui/tutorial.js
+A star is coming ⇒ Vem aí uma estrela
+Every star makes this upgrade twice as strong. Nearly there! ⇒ Cada estrela dobra a força desta melhoria. Falta pouco!
+A new ring on the tree ⇒ Um novo anel na árvore
+Fill a ring and the next one opens above it, without an end. Look here. ⇒ Complete um anel e outro se abre acima dele, sem fim. Olhe aqui.
+Your achievement stars add up ⇒ Suas estrelas de conquista se somam
+Every one raises all your income, and there is always another. Find them in Achievements. ⇒ Cada uma aumenta todos os seus ganhos, e sempre há mais uma. Elas ficam em Conquistas.
+Lava Tornado ready! ⇒ Tornado de Lava pronto!
+Click the glowing orb or press R. Sweep the tornado over the pile and it throws the ore into the hopper. ⇒ Clique na esfera brilhante ou aperte R. Passe o tornado pelo monte e ele joga o minério no funil.
+Tap the glowing orb. Sweep the tornado over the pile with your finger and it throws the ore into the hopper. ⇒ Toque na esfera brilhante. Passe o tornado pelo monte com o dedo e ele joga o minério no funil.
+Treasure chest ⇒ Baú do tesouro
+Dig it up. It holds money and a short power-up. ⇒ Cave em cima dele. Dentro há dinheiro e um poder que dura pouco.
+Don’t click, hold ⇒ Não clique, segure
+Keep the mouse button down, the scoop digs until it is full. ⇒ Mantenha o botão do mouse apertado: a caçamba cava até encher.
+Keep your finger down, the scoop digs until it is full. ⇒ Mantenha o dedo na tela: a caçamba cava até encher.
+Wait a little longer ⇒ Espere mais um pouco
+You let go before it was full. Hold until the ring reaches the green. ⇒ Você soltou antes de encher. Segure até o anel chegar ao verde.
+Let go a little sooner ⇒ Solte um pouco antes
+Release as soon as the ring reaches the green. Too late and the load spills, then melts. ⇒ Solte assim que o anel chegar ao verde. Se demorar, a carga transborda e depois derrete.
+Dig higher up ⇒ Cave mais no alto
+Near the bottom the lava is close and the scoop overheats before it is full. ⇒ Lá embaixo a lava está perto e a caçamba superaquece antes de encher.
+Move the scoop ⇒ Mova a caçamba
+Move your mouse, the scoop follows you. ⇒ Mexa o mouse e a caçamba segue você.
+Drag your finger, the scoop follows you. ⇒ Arraste o dedo e a caçamba segue você.
+Hold to dig ⇒ Segure para cavar
+Hold the mouse button over the pile to lower the scoop. ⇒ Segure o botão do mouse sobre o monte para descer a caçamba.
+Hold your finger over the pile to lower the scoop. ⇒ Segure o dedo sobre o monte para descer a caçamba.
+Let go on green ⇒ Solte no verde
+Let go when the ring reaches the green at the top. A perfect load pays more. ⇒ Solte quando o anel chegar ao verde, lá no topo. Uma carga perfeita paga mais.
+Take it to the hopper ⇒ Leve até o funil
+Move the scoop over the hopper on the right, it unloads by itself. ⇒ Leve a caçamba até o funil, à direita, e ela descarrega sozinha.
+Now tap the hopper, the scoop goes and unloads. ⇒ Agora toque no funil e a caçamba vai lá descarregar.
+Mind the heat ⇒ Cuidado com o calor
+If the bottom of the ring fills up red, your load melts. Don’t wait too long, the scoop cools in the air. ⇒ Se a parte de baixo do anel ficar toda vermelha, a carga derrete. Não demore: a caçamba esfria no ar.
+Your first upgrade ⇒ Sua primeira melhoria
+You can afford it! Click the glowing card, hold to keep buying. ⇒ O dinheiro já dá! Clique no cartão brilhante e segure para continuar comprando.
+You can afford it! Tap the glowing card, hold to keep buying. ⇒ O dinheiro já dá! Toque no cartão brilhante e segure para continuar comprando.
+The volcano is getting angry ⇒ O vulcão está ficando bravo
+When this bar fills, lava bombs rain down. Stay away from the rings on the ground! ⇒ Quando esta barra encher, vai chover bomba de lava. Fique longe dos círculos no chão!
+Glowing vein ⇒ Veio brilhante
+Dig under the light: that ore is worth five times more. ⇒ Cave debaixo da luz: esse minério vale cinco vezes mais.
+Avoid the rings! ⇒ Fuja dos círculos!
+Bombs land in the middle of a ring. In trouble? Press Q and Frost Wave freezes everything. ⇒ As bombas caem no meio do círculo. Apertou? Use a tecla Q e a Onda Gélida congela tudo.
+Bombs land in the middle of a ring. In trouble? Tap Frost Wave to freeze everything. ⇒ As bombas caem no meio do círculo. Apertou? Toque na Onda Gélida e congele tudo.
+'Robot down' ⇒ 'Robô caído'
+Click it to get it back on its feet. ⇒ Clique nele para levantá-lo.
+Tap it to get it back on its feet. ⇒ Toque nele para levantá-lo.
+## src/ui/hud.js
+Supernova is ready ⇒ A Supernova está pronta
+Supernova ⇒ =
+`Drop ${s.drop} layers at once` ⇒ `Descer ${s.drop} camadas de uma vez`
+Layers and museum ⇒ Camadas e museu
+Machine evolution ⇒ Evolução da máquina
+The road to 100 zeros ⇒ Rumo aos 100 zeros
+`${count(z)} zeros` ⇒ =
+<span>Autopilot</span> ⇒ <span>Automático</span>
+'Autopilot') ⇒ 'Piloto automático')
+Autopilot on. Hands off and the crane digs, touch the game to take over ⇒ Piloto automático ligado. Solte e o guindaste cava, toque no jogo para assumir
+Autopilot off ⇒ Piloto automático desligado
+aria-label="Money" ⇒ aria-label="Dinheiro"
+Daily tasks ⇒ Missões do dia
+' Essence' ⇒ ' Ess.'
+Magma Essence ⇒ Essência de Magma
+COMBO ⇒ =
+'Leaderboard' ⇒ 'Ranking'
+Achievements ⇒ Conquistas
+Pause ⇒ Pausar
+unlocks at Layer ${sk[id].d.layer + 1} ⇒ abre na Camada ${sk[id].d.layer + 1}
+unlocks at Layer ${k.d.layer + 1} ⇒ abre na Camada ${k.d.layer + 1}
+Erupt Volcano ⇒ Explodir Vulcão
+toLocaleLowerCase('en') ⇒ toLocaleLowerCase('pt')
+ / s` ⇒ =
+Dig and earn ⇒ Cave e ganhe
+`Layer $ ⇒ `Camada $
+Cleared! ⇒ Tudo limpo!
+ cleared` ⇒  limpo`
+Heat Armor Lv. ${s.armorNeed} needed ⇒ Pede Armadura Térmica Nv. ${s.armorNeed}
+Descend to the next layer ⇒ Descer para a próxima camada
+Erupt the volcano, unlocks at Layer 3 ⇒ Explodir o vulcão, abre na Camada 3
+Unlocks at Layer 3 ⇒ Abre na Camada 3
+Restart stronger ⇒ Recomece forte
+Go deeper, get stronger ⇒ Desça e fique mais forte
+'ERUPT' ⇒ 'EXPLODIR'
+>ERUPT< ⇒ >EXPLODIR<
+LOCKED ⇒ FECHADO
+`Erupt the volcano, gain ${essence(s.essenceGain || 0)} Magma Essence` ⇒ `Explodir o vulcão e ganhar ${essence(s.essenceGain || 0)} de Essência de Magma`
+`ready in ${Math.ceil(st.cd)} seconds` ⇒ `volta em ${Math.ceil(st.cd)} segundos`
+'ready' ⇒ 'disponível'
+ERUPTION! Avoid the rings ⇒ ERUPÇÃO! Fuja dos círculos
+About to erupt! ⇒ Vai explodir!
+The volcano is furious! ⇒ O vulcão está furioso!
+The volcano grumbles ⇒ O vulcão resmunga
+The volcano is dozing ⇒ O vulcão cochila
+Max! +${p}% ⇒ Máximo! +${p}%
++${p}% income ⇒ +${p}% nos ganhos
+## src/ui/panels.js
+['arcane', 'Abilities' ⇒ ['arcane', 'Habilidades'
+['nova', 'Supernova' ⇒ =
+Exit game ⇒ Sair do jogo
+'Evolution' ⇒ 'Evolução'
+'Museum' ⇒ 'Museu'
+['Relic', info ⇒ ['Relíquia', info
+Autopilot buys upgrades ⇒ Automático compra melhorias
+Spends your money on the best upgrade while the autopilot is on ⇒ Gasta seu dinheiro na melhor opção enquanto o piloto automático está ligado
+The endless road ⇒ O caminho sem fim
+No end ⇒ Sem fim
+more digits ⇒ algarismos a mais
+The road to 100 zeros ⇒ Rumo aos 100 zeros
+Your total earnings ⇒ Seu total ganho
+Every step doubles all your income for good, even after you erupt the volcano. ⇒ Cada etapa dobra todos os seus ganhos para sempre, mesmo depois de explodir o vulcão.
+Move your save ⇒ Levar seu progresso
+All your progress is in this code. Open this screen in another browser or on another site and paste it there. ⇒ Todo o seu progresso está neste código. Abra esta tela em outro navegador ou site e cole o código lá.
+Your code ⇒ Seu código
+Copy code ⇒ Copiar código
+Select and copy it by hand ⇒ Selecione e copie à mão
+Code you copied elsewhere ⇒ Código copiado de outro lugar
+Load code ⇒ Carregar código
+This code is incomplete or damaged. Make sure you copied all of it. ⇒ Este código está incompleto ou com defeito. Confira se copiou tudo.
+Load this save? ⇒ Carregar este progresso?
+The save in the code: Layer ${s.layer + 1}, ${theirs} money, ${s.runs} volcano resets. It replaces your save here (Layer ${(st.layer || 0) + 1}, ${coin(st.money || 0)} money), which is deleted. ⇒ No código: Camada ${s.layer + 1}, ${theirs} de dinheiro, ${s.runs} vulcões explodidos. Ele substitui o progresso daqui (Camada ${(st.layer || 0) + 1}, ${coin(st.money || 0)} de dinheiro), que será apagado.
+Yes, load it ⇒ Sim, carregar
+Your save is loaded ⇒ Progresso carregado
+'Tasks' ⇒ 'Missões'
+'What’s new' ⇒ 'Novidades'
+'Version ' ⇒ 'Versão '
+Send feedback ⇒ Enviar opinião
+What did you like, what is missing, where did you get stuck? ⇒ Do que você gostou, o que falta, onde você travou?
+'Send' ⇒ 'Enviar'
+'Sending' ⇒ 'Enviando'
+Your feedback was sent, thank you! ⇒ Sua opinião foi enviada, obrigado!
+Write a few words. ⇒ Escreva algumas palavras.
+You just wrote to us. You can send again in a minute. ⇒ Você acabou de escrever. Dá para enviar de novo em um minuto.
+It could not be sent. Check your connection and try again, your text is still here. ⇒ Não foi possível enviar. Confira sua conexão e tente de novo, seu texto continua aqui.
+It is encrypted and only the maker of the game can read it. The game version, your deepest layer, the language and whether you use a touch screen are added. We cannot reply, so do not include personal details. ⇒ A mensagem vai criptografada e só quem fez o jogo pode ler. Vão junto a versão do jogo, sua camada mais funda, o idioma e se a tela é de toque. Não temos como responder, então não escreva dados pessoais.
+You cleared all five layers, well done! But the mine does not end here: ${N.name} and endless depths lie below.${need ? ` You need Heat Armor Lv. ${need} to descend.` : ''} ⇒ Você limpou as cinco camadas, parabéns! Mas a mina não acaba aqui: lá embaixo há ${N.name} e profundezas sem fim.${need ? ` Para descer, precisa de Armadura Térmica Nv. ${need}.` : ''}
+https://lavaminer.com.tr/en/ ⇒ https://lavaminer.com.tr/pt/
+Share your score ⇒ Compartilhar resultado
+Copied ⇒ Copiado
+Could not copy ⇒ Não deu para copiar
+Lava Miner: ${L.name} cleared in  ⇒ Lava Miner: limpei ${L.name} em 
+Lava Miner: ${L.name} cleared. ⇒ Lava Miner: limpei ${L.name}.
+Lava Miner: the Heart of the Volcano is mine! My finish time:  ⇒ Lava Miner: o Coração do Vulcão é meu! Meu tempo: 
+Lava Miner: the Heart of the Volcano is mine! ⇒ Lava Miner: o Coração do Vulcão é meu!
+Can you beat it? ⇒ Consegue me superar?
+Can you do it? ⇒ E você, consegue?
+'Close' ⇒ 'Fechar'
+'Cancel' ⇒ 'Cancelar'
+Settings ⇒ Ajustes
+Graphics quality ⇒ Qualidade gráfica
+Auto ⇒ =
+Low ⇒ Baixa
+'Medium' ⇒ 'Média'
+High ⇒ Alta
+Go one step lower if the game lags ⇒ Se o jogo travar, baixe um nível
+i.value + '%' ⇒ =
+Off ⇒ Desligado
+'Music' ⇒ 'Música'
+Sound effects ⇒ Efeitos sonoros
+Camera shake ⇒ Tremor da câmera
+Reduce motion ⇒ Reduzir movimento
+Makes the animations calmer ⇒ Deixa as animações mais calmas
+Reset progress ⇒ Apagar progresso
+Delete everything? ⇒ Apagar tudo?
+Your money, upgrades, Magma Essence tree, museum and achievements will be erased. This cannot be undone. ⇒ Seu dinheiro, melhorias, árvore de Essência de Magma, museu e conquistas serão apagados. Não dá para desfazer.
+Yes, delete ⇒ Sim, apagar
+Achievements ⇒ Conquistas
+Statistics ⇒ Estatísticas
+'Paused' ⇒ 'Pausa'
+`The volcano is waiting. ${esc(L.name)} is ${Math.floor((s.progress || 0) * 100)}% cleared.` ⇒ `O vulcão espera por você. ${esc(L.name)}: ${Math.floor((s.progress || 0) * 100)}% limpo.`
+Keep digging ⇒ Continuar cavando
+Continue ⇒ Continuar
+Erupt the volcano? ⇒ Explodir o vulcão?
+Lost to the lava ⇒ Fica na lava
+Your money, upgrades and current layer ⇒ Seu dinheiro, suas melhorias e a camada atual
+Comes with you ⇒ Vai com você
+Your Magma Essence tree, museum, achievements and statistics ⇒ Sua árvore de Essência de Magma, museu, conquistas e estatísticas
+Then you pick one of three traits for your new volcano. ⇒ Depois você escolhe uma de três regras para o novo vulcão.
+Dig a bit more ⇒ Cavar mais um pouco
+Erupt the volcano ⇒ Explodir o vulcão
+New volcano, new rules ⇒ Novo vulcão, nova regra
+Pick one. It lasts for this whole volcano. ⇒ Escolha uma. Ela vale durante todo este vulcão.
+Choose ⇒ Escolher
+NEW< ⇒ NOVO<
+Clear bonus ⇒ Bônus de limpeza
+Earned this run ⇒ Ganhos nesta rodada
+'Time' ⇒ 'Tempo'
+Your fastest finish ⇒ Seu final mais rápido
+Perfect scoops ⇒ Cargas perfeitas
+Highest combo ⇒ Maior combo
+If you erupt now ⇒ Se explodir agora
+Magma Essence ⇒ Essência de Magma
+${N.name} is far hotter: we need Heat Armor Lv. ${need} to descend. Yours is Lv. ${st.upgrades?.armor?.level ?? 0}. ⇒ ${N.name} é muito mais quente: sem Armadura Térmica Nv. ${need} não dá para descer. A sua é Nv. ${st.upgrades?.armor?.level ?? 0}.
+Next up: ${N.name}, ${N.depth} meters deep. ⇒ A seguir: ${N.name}, a ${N.depth} metros de profundidade.
+Upgrade first ⇒ Melhorar antes
+${L.name} cleared! ⇒ Camada limpa: ${L.name}!
+Descend ⇒ Descer
+The robots kept busy ⇒ Os robôs não pararam
+They dug for ${clock(a.seconds ?? a.time)} while you were away. ⇒ Eles cavaram por ${clock(a.seconds ?? a.time)} enquanto você estava fora.
+They kept digging while you were away. ⇒ Eles continuaram cavando enquanto você estava fora.
+'Collect' ⇒ 'Coletar'
+The Heart of the Volcano is yours! ⇒ O Coração do Vulcão é seu!
+! lang === 'en' ? 'en-GB' : 'tr-TR' ⇒ 'pt-BR'
+## src/ui/rankpanel.js
+const LANG = 'en' ⇒ const LANG = 'pt-BR'
+Don’t show my country ⇒ Não mostrar meu país
+'Your country' ⇒ 'Seu país'
+`${count(zerosLg(r.lg))} zeros, Layer ${count(r.deep + 1)}` ⇒ `${count(zerosLg(r.lg))} zeros, Camada ${count(r.deep + 1)}`
+Show the whole world ⇒ Mostrar o mundo todo
+`Only ${landName(s.land)}` ⇒ `Só ${landName(s.land)}`
+Total earned ⇒ Total ganho
+Fastest finish ⇒ Final mais rápido
+Deepest ⇒ Mais fundo
+`Layer ${count(r.deep + 1)}` ⇒ `Camada ${count(r.deep + 1)}`
+Your leaderboard name ⇒ Seu nome no ranking
+No sign-up, change it any time. Everyone can see it, so do not use your real name. ⇒ Sem cadastro, mude quando quiser. Todo mundo vê, então não use seu nome verdadeiro.
+Example: Lava Master ⇒ Exemplo: Rei da Lava
+Sending ⇒ Enviando
+'Change' ⇒ 'Mudar'
+Join the leaderboard ⇒ Entrar no ranking
+Cancel ⇒ Cancelar
+/letters|not allowed|not support/ ⇒ /letras|permitido|compatível/
+Your score could not be sent, we will retry ⇒ Sua pontuação não foi enviada, vamos tentar de novo
+Sending your score ⇒ Enviando sua pontuação
+Your score updates as you play ⇒ Sua pontuação se atualiza enquanto você joga
+`${fmtLg(r.lg)} earned` ⇒ `${fmtLg(r.lg)} ganhos`
+Could not connect. This is the last list we have. ⇒ Sem conexão. Esta é a última lista que temos.
+Could not reach the leaderboard. Check your connection and try again. ⇒ Não foi possível abrir o ranking. Confira sua conexão e tente de novo.
+'Try again' ⇒ 'Tentar de novo'
+Nobody has cleared the Heart of the Volcano yet. Be the first! ⇒ Ninguém limpou o Coração do Vulcão ainda. Seja a primeira pessoa!
+The list is still empty. First place is waiting for you! ⇒ A lista ainda está vazia. O primeiro lugar espera por você!
+Loading leaderboard ⇒ Carregando o ranking
+World leaderboard ⇒ Ranking mundial
+Leaderboard type ⇒ Tipo de ranking
+Leave the leaderboard ⇒ Sair do ranking
+Could not leave, try again. ⇒ Não deu para sair, tente de novo.
+## style.css
+" (you)" ⇒ " (você)"
+## index.html
+Your progress is saved, back in a moment ⇒ Seu progresso está salvo, já voltamos
+<link rel="canonical" href="https://lavaminer.com.tr/en/"> ⇒ <link rel="canonical" href="https://lavaminer.com.tr/pt/">
+Lava Miner 3D: dig ore inside a volcano with a crane, dodge lava bombs, build a robot crew and go down through endless layers. Free in your browser, no download. ⇒ Lava Miner 3D: cave minério dentro de um vulcão com um guindaste, fuja das bombas de lava, monte uma equipe de robôs e desça por camadas sem fim. Grátis no navegador, sem baixar nada.
+lang="en" ⇒ lang="pt-BR"
+<title>Lava Miner 3D ⇒ =
+Lava Miner 3D is an English browser game ⇒ Lava Miner 3D is a browser game in Brazilian Portuguese
+Volcano mine ⇒ Mina do vulcão
+The volcano is heating up ⇒ O vulcão está esquentando
+Try again</button> ⇒ Tentar de novo</button>
+Your browser has no 3D (WebGL 2) support, or it is turned off. Update your browser, turn on hardware acceleration, or try the game in another browser. ⇒ Seu navegador não tem suporte a 3D (WebGL 2) ou ele está desligado. Atualize o navegador, ligue a aceleração de hardware ou tente o jogo em outro navegador.
+The game files could not be loaded. Check your connection and try again. ⇒ Não foi possível carregar os arquivos do jogo. Confira sua conexão e tente de novo.
+Something went wrong while opening the game. Your progress is safe, try again. ⇒ Algo deu errado ao abrir o jogo. Seu progresso está a salvo, tente de novo.
+This is taking long, your connection may be slow ⇒ Está demorando, sua conexão pode estar lenta
