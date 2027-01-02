@@ -69,7 +69,7 @@ export function pt(D, bilingual, { DIR = PT, out = 'pt/oyun', ad = true, site = 
 function sayfa() {
   let bad = 0; const T = new Map(fs.readFileSync(`${PT}/site.sayfa`, 'utf8').split(/\r?\n/).filter(Boolean).map(l => { const [a, b] = l.split(' ⇒ '); return [a, b === '=' ? a : b]; })), used = new Set();
   const KURAL = [[/^Layer (\d+)$/, 'Camada $1'], [/^Layers ([\d-]+)$/, 'Camadas $1'], [/^Lv\. (\d+)$/, 'Nv. $1'], [/^Star (\d+)$/, 'Estrela $1'], [/^(\d+) phoenixes$/, '$1 fênix'], [/^(\d+) chests$/, '$1 baús']];
-  const AYNI = /^(#[0-9a-f]+|https:.*|[a-z]+=.*|max-.*|ca-pub-.*|adg_.*|website|summary_large_image|Lava Miner 3D|Türkçe|Português|[\w&#;]+gmail\.com|[A-Z]|[^A-Za-z]*(m|PT29S)?)$/;
+  const AYNI = /^(#[0-9a-f]+|https:.*|[a-z]+=.*|max-.*|ca-pub-.*|adg_.*|website|summary_large_image|Lava Miner 3D|Türkçe|Português|[\w&#;]+gmail\.com|[A-Z]|[^A-Za-z]*(m|PT31S)?)$/;
   const cevir = x => { const k = x.trim(); if (T.has(k)) { used.add(k); return x.replace(k, () => T.get(k)); } for (const [r, y] of KURAL) if (r.test(k)) return x.replace(k, k.replace(r, y)); if (!AYNI.test(k)) { console.error(`Portekizce: ${PT}/site.sayfa, en/index.html: çevirisi yok: ${k}`); bad++; } return x; };
   const duz = o => (Array.isArray(o) ? o.map(duz) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === 'inLanguage' && v === 'en' ? 'pt-BR' : ['text', 'url', '@id'].includes(k) || (k === 'name' && v !== 'Lava Miner 3D') ? (k === '@id' || k === 'url' ? v.replace('/en/', '/pt/') : LD[v] ?? cevir(v)) : k === 'description' ? LD[v] : typeof v === 'object' ? duz(v) : v])) : o);
   const LD = { 'A free 3D mining game played in the browser. Dig treasure out of a live volcano with a crane, upgrade your gear and build a robot crew.': 'Um jogo grátis de mineração em 3D para jogar no navegador. Cave tesouros em um vulcão ativo com um guindaste, melhore o equipamento e monte uma equipe de robôs.', 'Lava Miner 3D gameplay video': 'Vídeo de Lava Miner 3D', 'Perfect scoops, an evolving crane, the Lava Tornado, the phoenix and one of the giant guardians.': 'Cargas perfeitas, um guindaste que evolui, o Tornado de Lava, a fênix e um dos guardiões gigantes.' };
@@ -83,6 +83,7 @@ function sayfa() {
     .replace(/href="((?:guide|layers|press|privacy)\.html[^"]*)"/g, 'href="../en/$1" hreflang="en"').replace('subject=Partnership%20for%20', 'subject=Parceria%20com%20')
     .replaceAll('<a class="dil" href="../" hreflang="tr" lang="tr">Türkçe</a>', '<a class="dil" href="../en/" hreflang="en" lang="en">English</a>').replace(/<a class="dil genisDil"[^]*?<\/a>/, '<a class="dil genisDil" href="../" hreflang="tr" lang="tr">Türkçe</a>')
     .replaceAll('<a href="../pt/" hreflang="pt-BR" lang="pt-BR">Português</a>', '<a href="../en/" hreflang="en" lang="en">English</a>').replace('9100-10,000 m', '9100-10.000 m')
+    .replaceAll('img/basin/oynanis-720p.mp4', 'img/site/oynanis-pt.mp4')
     .replace('<body>', '<body>\n<!-- tools/pt.mjs üretir, elle düzenleme: en/index.html ve tools/pt/site.sayfa -->');
   for (const k of T.keys()) if (!used.has(k)) { console.error(`Portekizce: ${PT}/site.sayfa: sayfada artık yok: ${k}`); bad++; }
   fs.writeFileSync('pt/index.html', s);

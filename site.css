@@ -222,6 +222,9 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
 .guc .in>*{justify-self:end;width:min(100%,500px)}.guc .in>div p{font-size:clamp(18px,1.7vw,22px);font-weight:600;margin-top:16px}
 .guc figure{margin:0;display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;align-items:center}
 .guc figcaption h3{font-size:28px;color:#ff9a5c}
+.ses{position:absolute;z-index:3;min-height:44px;padding:0 16px 0 12px;font-size:16px;gap:7px}.ses svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ses svg path:first-child{stroke:none}.ses .acik,.ses.acildi .kapali{display:none}.ses.acildi .acik{display:inline}
+.guc>.ses{left:max(16px,calc(50vw - 590px));bottom:clamp(70px,9vw,130px)}.nova>.ses{right:max(16px,calc(50vw - 590px));top:clamp(90px,10vw,150px)}
+.sesli{position:relative}.sesli .ses{left:10px;bottom:14px;padding:0 10px}.sesli .ses span{display:none}
 .nova{position:relative;background:#050309;overflow:hidden;padding-bottom:clamp(90px,10vw,150px)}
 .nova>video{width:100%;height:min(56.25vw,860px);object-fit:cover;border:0;border-radius:0}
 .nova::before{content:'';position:absolute;inset:0 0 auto;height:min(56.25vw,860px);z-index:1;background:linear-gradient(var(--bg),#1a0a1e00 14%),linear-gradient(0deg,#050309 2%,#05030900 34%)}
@@ -312,6 +315,7 @@ dialog form{display:flex;justify-content:end;margin-bottom:14px}
  .evrim ol,.derin ol{display:flex;overflow-x:auto;gap:12px;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 calc(max(10vw,32px)/-2);padding:4px calc(max(10vw,32px)/2);scroll-padding-inline:16px}.evrim li,.derin li{flex:none;width:68vw;max-width:300px;scroll-snap-align:start}.derin li{width:82vw;max-width:420px}
  .yeniden ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.yeniden b{font-size:16px;left:10px;bottom:10px;padding:7px 10px 5px}
  .nova>video,.nova::before{height:100vw}.nova>.in{margin-top:-64px}.nova ol{grid-template-columns:minmax(0,1fr);gap:22px}
+ .guc>.ses,.nova>.ses{left:auto;right:16px;top:56px;bottom:auto}.sesli .ses{padding:0 16px 0 12px}.sesli .ses span{display:inline}
  .guc>video{height:auto;aspect-ratio:1;object-position:40% 50%;inset:0 0 auto}.guc::before{background:linear-gradient(var(--bg),#1a0a1e00 60px)}.guc>.in{min-height:0;padding:calc(100vw - 40px) 0 60px;gap:34px}.guc .in>*{width:auto;justify-self:stretch}.guc figure{grid-template-columns:minmax(0,1fr)}
  .bekciler ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.bekciler b{font-size:19px}
  .haber .in{gap:56px}
