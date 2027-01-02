@@ -24,12 +24,14 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           S=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | $S/sdkmanager emulator platform-tools "$I" > /dev/null
           echo no | $S/avdmanager create avd -n t -k "$I" -d pixel_6
-          printf 'hw.ramSize=4096\nhw.keyboard=yes\n' >> "$(find ~ -path '*t.avd/config.ini' | head -1)"
+          printf 'hw.ramSize=4096\nhw.keyboard=yes\n' >> $ANDROID_AVD_HOME/t.avd/config.ini
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emu.log 2>&1 &
-          timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          for i in $(seq 100); do sleep 3; [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0; done
+          tail -40 emu.log; exit 1
       - run: PATH=$ANDROID_HOME/platform-tools:$PATH node android/deneme/telefon.mjs android/app/build/outputs/apk/debug/app-debug.apk cikti
       - if: always()
         uses: actions/upload-artifact@v4
