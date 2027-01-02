@@ -18,7 +18,7 @@ async function js(code) {
     return await new Promise(r => { const c = setTimeout(() => { w.close(); r(null); }, 20000); w.onerror = () => r(null); w.onopen = () => w.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: code, awaitPromise: true, returnByValue: true, userGesture: true } })); w.onmessage = m => { const d = JSON.parse(m.data); if (d.id !== 1) return; clearTimeout(c); w.close(); r(d.result?.result?.value ?? null); }; });
   } catch { return null; }
 }
-const until = async (f, s = 90) => { for (const e = Date.now() + s * 1000; Date.now() < e;) { const v = await f(); if (v) return v; await wait(1.5); } return null; };
+const until = async (f, s = 180) => { for (const e = Date.now() + s * 1000; Date.now() < e;) { const v = await f(); if (v) return v; await wait(1.5); } return null; };
 const start = () => sh(`am start -W -n ${P}/tr.com.lavaminer.MainActivity`), opened = () => until(() => js(`!!window.__lmStarted && !document.getElementById('boot') && location.href`));
 const front = () => new RegExp(P).test(soft('dumpsys activity activities').split('\n').filter(l => /ResumedActivity/.test(l)).join());
 const modal = () => js(`[...document.querySelectorAll('.modal h2')].map(e=>e.textContent).join('|')`), save = () => js(`localStorage['lav-madencisi-3d'] || ''`);
@@ -26,6 +26,7 @@ const net = on => { soft(`svc wifi ${on ? 'enable' : 'disable'}`); soft(`svc dat
 
 const api = +sh('getprop ro.build.version.sdk'); console.log('API', api);
 soft('settings put global window_animation_scale 0'); soft('settings put secure immersive_mode_confirmations confirmed'); adb('install', '-r', apk); net(false); await wait(4); sh('logcat -c');
+if (/ranchu|goldfish/.test(sh('getprop ro.hardware'))) { sh('wm size 540x1200'); sh('wm density 210'); await wait(2); } // a software graphics card needs a minute for a full screen
 start();
 const old = await until(async () => { const u = soft('dumpsys package com.google.android.webview | grep versionName') || soft('dumpsys package com.android.webview | grep versionName') || '999'; return +(/versionName=(\d+)/.exec(u)?.[1] ?? 999); }, 30);
 console.log('WebView', old);
@@ -33,10 +34,10 @@ if (old < 89) {
   await wait(6); shot('eski'); soft('uiautomator dump /sdcard/u.xml'); want('eski WebView uyarısı', /too old/.test(soft('cat /sdcard/u.xml'))); end();
 }
 want('internetsiz açılıyor', await opened() === 'https://lavaminer.com.tr/en/oyun/', await js(`JSON.stringify([location.href, document.getElementById('bootText')?.textContent, document.getElementById('bootBar')?.style.transform, performance.now() | 0])`)); await wait(3); shot('1-acilis'); if (bad) end();
-want('ekranın tamamı oyunun', await js('innerWidth*innerHeight*devicePixelRatio**2') > .97 * sh('wm size').match(/(\d+)x(\d+)/).slice(1).reduce((a, b) => a * b), await js('[innerWidth,innerHeight,devicePixelRatio,getComputedStyle(document.documentElement).getPropertyValue("--st")].join()'));
+want('ekranın tamamı oyunun', await js('innerWidth*innerHeight*devicePixelRatio**2') > .97 * sh('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).reduce((a, b) => a * b), await js('[innerWidth,innerHeight,devicePixelRatio,getComputedStyle(document.documentElement).getPropertyValue("--st")].join()'));
 const tap = async q => { const r = await js(`(()=>{const r=document.querySelector(${JSON.stringify(q)})?.getBoundingClientRect();return r&&[(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].map(Math.round).join(' ')})()`); if (r) sh('input tap ' + r); return !!r; };
 want('Oyna düğmesi', await tap('.play')); want('oyun başladı', await until(() => js(`!document.querySelector('.title')`), 20));
-await until(() => js(`!document.querySelector('.cine') && !!document.querySelector('.lm .card')`), 90); await wait(8); const [W, H] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
+await until(() => js(`!document.querySelector('.cine') && !!document.querySelector('.lm .card')`), 90); await wait(8); const [W, H] = sh('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
 sh(`input swipe ${W * .4 | 0} ${H * .5 | 0} ${W * .42 | 0} ${H * .5 | 0} 1500`); await wait(1); shot('2-oyun');
 // back: break menu, then out; the progress survives a killed app
 sh('input keyevent 4'); const m = await until(modal, 8); want('geri tuşu mola menüsünü açıyor', !!m, m); await wait(.5); shot('3-geri'); await wait(2.5);
