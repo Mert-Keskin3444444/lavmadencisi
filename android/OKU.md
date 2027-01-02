@@ -17,3 +17,7 @@ Gereken: JDK 17 ya da üstü, Gradle 8.13+, Android SDK 36 (`ANDROID_HOME`).
 Mağazaya giden dosya: `app/build/outputs/bundle/release/app-release.aab`. Her gönderişte `app/build.gradle` içindeki `versionCode` bir artar.
 
 İmza anahtarı ve şifresi depoda durmaz, `.gitignore` bunları dışarıda tutar.
+
+## Deneme
+
+`android/` değişen her PR'da GitHub uygulamayı üç sanal telefonda dener (`.github/workflows/android.yml`): internetsiz açılış, geri tuşu, kayıt, paylaşma, siteden güncelleme, dil ve yan tutuş. Resimler işin çıktılarındadır. Bağlı bir telefonda: `node android/deneme/telefon.mjs <apk> <klasör>`. Güncelleme denemesi, apk'nın sitedekinden farklı bir sürümle derlenmiş olmasını ister.

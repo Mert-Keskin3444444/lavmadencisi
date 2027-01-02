@@ -5,4 +5,6 @@
     <string name="paylas">Share your score</string>
     <string name="eski_webview">This phone\'s web component is too old for the game. Update “Android System WebView” and “Chrome” in the Play Store, then open the game again.</string>
     <string name="guncelle">Update</string>
+    <string name="acilamadi">The game could not open. Your progress is safe. Close other apps, or restart your phone, and try again.</string>
+    <string name="yeniden">Try again</string>
 </resources>

@@ -64,6 +64,7 @@ public final class MainActivity extends ComponentActivity {
     private volatile boolean onde;
     private Thread bakan;
     private long geriZamani;
+    private volatile int cokme; // times the page's process died since the game last opened
 
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
@@ -76,7 +77,7 @@ public final class MainActivity extends ComponentActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { geri(); }
         });
-        if (webviewEskiMi()) { eskiUyarisi(); return; }
+        if (webviewEskiMi()) { uyari(R.string.eski_webview, R.string.guncelle, v -> disari(Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview"))); return; }
 
         File kok = new File(getNoBackupFilesDir(), "oyun");
         // a newly installed version of the app brings its own, newer copy of the game
@@ -146,7 +147,10 @@ public final class MainActivity extends ComponentActivity {
             // low memory or a crash: the progress is stored, open the game again
             cerceve.removeView(v);
             v.destroy();
-            if (v == web) { web = null; if (onde) ac(); }
+            if (v != web) return true;
+            web = null;
+            if (++cokme >= 3) uyari(R.string.acilamadi, R.string.yeniden, x -> { cokme = 0; cerceve.removeAllViews(); ac(); });
+            else if (onde) ac();
             return true;
         }
     }
@@ -174,7 +178,7 @@ public final class MainActivity extends ComponentActivity {
             + "var n=setInterval(function(){if(window.__lmStarted&&!document.getElementById('boot')){clearInterval(n);LavaMinerApp.acildi()}},500)})()";
 
     private final class Kopru {
-        @JavascriptInterface public void acildi() { ayar.edit().putInt("deneme", 0).apply(); }
+        @JavascriptInterface public void acildi() { cokme = 0; ayar.edit().putInt("deneme", 0).apply(); }
 
         @JavascriptInterface public void paylas(String yazi) {
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, yazi), getString(R.string.paylas))));
@@ -248,7 +252,8 @@ public final class MainActivity extends ComponentActivity {
         super.onStart();
         onde = true;
         if (paketler.isEmpty()) return;
-        if (web == null) ac();
+        if (web == null && cokme < 3) ac();
+        if (web == null) return;
         web.onResume();
         bak();
     }
@@ -279,21 +284,21 @@ public final class MainActivity extends ComponentActivity {
         try { return Integer.parseInt(p.versionName.split("\\.")[0]) < EN_ESKI_WEBVIEW; } catch (NumberFormatException e) { return false; }
     }
 
-    private void eskiUyarisi() {
+    private void uyari(int yazi, int dugme, View.OnClickListener is) {
         LinearLayout k = new LinearLayout(this);
         k.setOrientation(LinearLayout.VERTICAL);
         k.setGravity(Gravity.CENTER);
         int b = (int) (28 * getResources().getDisplayMetrics().density);
         k.setPadding(b, b, b, b);
         TextView t = new TextView(this);
-        t.setText(R.string.eski_webview);
+        t.setText(yazi);
         t.setTextColor(Color.WHITE);
         t.setTextSize(18);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, 0, 0, b);
         Button g = new Button(this);
-        g.setText(R.string.guncelle);
-        g.setOnClickListener(v -> disari(Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview")));
+        g.setText(dugme);
+        g.setOnClickListener(is);
         k.addView(t);
         k.addView(g, new LinearLayout.LayoutParams(-2, -2));
         cerceve.addView(k, new FrameLayout.LayoutParams(-1, -1));

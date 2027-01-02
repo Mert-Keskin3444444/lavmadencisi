@@ -5,4 +5,6 @@
     <string name="paylas">Skorunu paylaş</string>
     <string name="eski_webview">Telefonundaki web bileşeni oyun için çok eski. Play Store\'dan “Android System WebView” ve “Chrome” uygulamalarını güncelle, sonra oyunu yeniden aç.</string>
     <string name="guncelle">Güncelle</string>
+    <string name="acilamadi">Oyun açılamadı. İlerlemen duruyor. Öteki uygulamaları kapat ya da telefonu yeniden başlat, sonra tekrar dene.</string>
+    <string name="yeniden">Tekrar dene</string>
 </resources>
