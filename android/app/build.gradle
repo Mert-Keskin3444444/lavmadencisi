@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' }
+
+// İmza bilgisi depoda durmaz: LM_IMZA, içinde storeFile, storePassword, keyAlias, keyPassword olan dosyanın yoludur
+def imza = new Properties()
+if (System.getenv('LM_IMZA')) file(System.getenv('LM_IMZA')).withInputStream { imza.load(it) }
+
+// Oyun uygulamanın içine depodaki oyun klasörlerinden gelir; bu kopya elle düzenlenmez
+def depo = rootProject.file('..')
+abstract class OyunuKopyala extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getKaynak()
+    @Internal abstract DirectoryProperty getDepo()
+    @OutputDirectory abstract DirectoryProperty getCikti()
+    @Inject abstract FileSystemOperations getFs()
+    @TaskAction void kopyala() {
+        def d = depo.get()
+        fs.sync { into cikti; ['oyun', 'en/oyun', 'pt/oyun'].each { k -> from(d.dir(k)) { into "site/$k" } } }
+    }
+}
+def oyunuKopyala = tasks.register('oyunuKopyala', OyunuKopyala) {
+    it.depo.set(depo)
+    ['oyun', 'en/oyun', 'pt/oyun'].each { k -> kaynak.from(new File(depo, k)) }
+}
+androidComponents { onVariants(selector().all()) { it.sources.assets.addGeneratedSourceDirectory(oyunuKopyala) { t -> t.cikti } } }
+
+android {
+    namespace 'tr.com.lavaminer'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'tr.com.lavaminer' // mağazaya girdikten sonra değiştirilemez
+        minSdk 24
+        targetSdk 36
+        versionCode 1   // mağazaya her gönderişte bir artmalı
+        versionName '1.0'
+    }
+    signingConfigs { if (imza.storeFile) { yayin { storeFile file(imza.storeFile); storePassword imza.storePassword; keyAlias imza.keyAlias; keyPassword imza.keyPassword } } }
+    buildTypes {
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'; signingConfig signingConfigs.findByName('yayin') }
+        debug { applicationIdSuffix '.deneme' }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.12.4'
+    implementation 'androidx.webkit:webkit:1.15.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

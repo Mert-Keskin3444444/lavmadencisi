@@ -23,4 +23,5 @@ You are welcome to record, stream and monetize videos of the game.
 - `site.css` ya da `site.js` değişince sayfalardaki `?v=` sayısını bir artır, yoksa tarayıcılar eskisini gösterebilir.
 - `img/basin/` içindeki adresler oyun sitelerinde kullanılıyor, dosya adlarını değiştirme.
 - `reklam.js`: reklam ayarları
+- `android/`: telefon uygulaması, bkz. [android/OKU.md](android/OKU.md)
 - Yayın: `main` güncellenir, sonra `git push origin main:gh-pages`

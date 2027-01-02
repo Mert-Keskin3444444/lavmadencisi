@@ -1,0 +1,10 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="ad">Lava Miner 3D</string>
+    <string name="yol" translatable="false" tools:ignore="Untranslatable">pt/oyun/</string>
+    <string name="cikis">Toque em voltar de novo para sair</string>
+    <string name="paylas">Compartilhe sua pontuação</string>
+    <string name="eski_webview">O componente web deste celular é antigo demais para o jogo. Atualize o “Android System WebView” e o “Chrome” na Play Store e abra o jogo de novo.</string>
+    <string name="guncelle">Atualizar</string>
+    <string name="acilamadi">Não foi possível abrir o jogo. Seu progresso está salvo. Feche outros apps ou reinicie o celular e tente de novo.</string>
+    <string name="yeniden">Tentar de novo</string>
+</resources>

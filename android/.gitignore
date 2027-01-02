@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+# imza anahtarı ve şifresi depoya girmez
+*.jks
+*.keystore
+*.aab
+*.apk
+imza.properties
