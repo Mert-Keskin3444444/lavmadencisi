@@ -43,7 +43,7 @@ sh(`input swipe ${W * .4 | 0} ${H * .5 | 0} ${W * .42 | 0} ${H * .5 | 0} 1500`);
 // back: break menu, then out; the progress survives a killed app
 sh('input keyevent 4'); const m = await until(modal, 15); want('geri tuşu mola menüsünü açıyor', !!m, m); await wait(.5); shot('3-geri'); await wait(2.5);
 sh('input keyevent 4'); await wait(1.5); want('geri tuşu menüyü kapatıyor', await modal() === '' && front());
-sh('input keyevent 4'); await wait(.4); sh('input keyevent 4'); await wait(2.5); want('iki kez geri çıkarıyor', !front());
+sh('input keyevent 4 4'); await until(() => !front(), 10); want('iki kez geri çıkarıyor', !front());
 const was = await save(); want('çıkarken kaydediyor', was?.length > 50); await wait(6); soft(`am kill ${P}`); await wait(1); if (soft(`pidof ${P}`)) sh(`am force-stop ${P}`); start(); await opened();
 const now = JSON.parse(await save() || '{}'); want('kapatılınca kayıt duruyor', now.runTime >= JSON.parse(was).runTime && now.runTime > 0, now.runTime); want('kaldığı yerden devam', await js(`!!document.querySelector('.ti-now')`) === now.runTime > 5);
 await js(`navigator.share({text:'deneme',url:'https://lavaminer.com.tr/'})`); want('paylaşma penceresi', await until(() => /Chooser|Resolver/i.test(soft('dumpsys activity activities | grep ResumedActivity')), 10)); sh('input keyevent 4'); await wait(1);

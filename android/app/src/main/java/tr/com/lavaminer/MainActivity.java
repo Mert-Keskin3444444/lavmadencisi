@@ -214,10 +214,10 @@ public final class MainActivity extends ComponentActivity {
     // ---------- the phone
     private void geri() {
         if (web == null) { finish(); return; }
+        long simdi = SystemClock.elapsedRealtime(); // when it was pressed: a busy page may answer late
         // closes the open window, or opens the break menu, or on the title screen leaves
         web.evaluateJavascript("(function(){var u=document.querySelector('.lm');if(!u||document.querySelector('.fault')||u.classList.contains('titled')&&!u.classList.contains('modal-on'))return 1;"
                 + "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true}));return 0})()", r -> {
-            long simdi = SystemClock.elapsedRealtime();
             if ("1".equals(r) || simdi - geriZamani < 2000) { geriZamani = 0; moveTaskToBack(true); return; }
             geriZamani = simdi;
             Toast.makeText(this, R.string.cikis, Toast.LENGTH_SHORT).show();
