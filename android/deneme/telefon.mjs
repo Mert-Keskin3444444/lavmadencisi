@@ -26,7 +26,6 @@ const net = async on => { soft(`cmd connectivity airplane-mode ${on ? 'disable' 
 
 const api = +sh('getprop ro.build.version.sdk'); console.log('API', api);
 soft('settings put global window_animation_scale 0'); soft('settings put secure immersive_mode_confirmations confirmed'); adb('install', '-r', apk); want('uçak modu', await net(false)); sh('logcat -c');
-if (/ranchu|goldfish/.test(sh('getprop ro.hardware'))) { sh('wm size 540x1200'); sh('wm density 210'); await wait(2); } // a software graphics card needs a minute for a full screen
 start();
 const old = await until(async () => { const u = soft('dumpsys package com.google.android.webview | grep versionName') || soft('dumpsys package com.android.webview | grep versionName') || '999'; return +(/versionName=(\d+)/.exec(u)?.[1] ?? 999); }, 30);
 console.log('WebView', old);

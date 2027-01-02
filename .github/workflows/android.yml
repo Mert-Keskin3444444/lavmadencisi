@@ -28,7 +28,8 @@ jobs:
           S=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | $S/sdkmanager emulator platform-tools "$I" > /dev/null
           echo no | $S/avdmanager create avd -n t -k "$I" -d pixel_6
-          printf 'hw.ramSize=4096\nhw.keyboard=yes\n' >> $ANDROID_AVD_HOME/t.avd/config.ini
+          sed -i -E '/^(hw.lcd|skin|showDeviceFrame|hw.ramSize|hw.keyboard=)/d' $ANDROID_AVD_HOME/t.avd/config.ini # a small screen: the graphics card is software
+          printf 'hw.ramSize=4096\nhw.keyboard=yes\nhw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=210\n' >> $ANDROID_AVD_HOME/t.avd/config.ini
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 > emu.log 2>&1 &
           for i in $(seq 100); do sleep 3; [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0; done
           tail -40 emu.log; exit 1
