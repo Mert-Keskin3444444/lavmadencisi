@@ -1,0 +1,8 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="ad">Lav Madencisi 3D</string>
+    <string name="yol" translatable="false" tools:ignore="Untranslatable">oyun/</string>
+    <string name="cikis">Çıkmak için bir daha geri bas</string>
+    <string name="paylas">Skorunu paylaş</string>
+    <string name="eski_webview">Telefonundaki web bileşeni oyun için çok eski. Play Store\'dan “Android System WebView” ve “Chrome” uygulamalarını güncelle, sonra oyunu yeniden aç.</string>
+    <string name="guncelle">Güncelle</string>
+</resources>

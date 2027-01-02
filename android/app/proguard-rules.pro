@@ -1,0 +1,1 @@
+-keepclassmembers class tr.com.lavaminer.** { @android.webkit.JavascriptInterface <methods>; }

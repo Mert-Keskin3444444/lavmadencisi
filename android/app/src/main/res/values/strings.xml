@@ -1,0 +1,8 @@
+<resources>
+    <string name="ad">Lava Miner 3D</string>
+    <string name="yol" translatable="false">en/oyun/</string>
+    <string name="cikis">Press back again to leave</string>
+    <string name="paylas">Share your score</string>
+    <string name="eski_webview">This phone\'s web component is too old for the game. Update “Android System WebView” and “Chrome” in the Play Store, then open the game again.</string>
+    <string name="guncelle">Update</string>
+</resources>
