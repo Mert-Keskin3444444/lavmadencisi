@@ -19,7 +19,7 @@ jobs:
       - run: |
           echo '/* deneme */' >> en/oyun/style.css
           node -e "import('./tools/surum.mjs').then(m=>m.yaz())"
-      - run: cd android && gradle :app:testDebugUnitTest :app:assembleDebug
+      - run: cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug
       - name: Emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules

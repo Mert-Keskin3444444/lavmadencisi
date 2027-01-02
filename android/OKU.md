@@ -8,11 +8,11 @@ Oyunun kendisi uygulamanın içindedir: derlerken `oyun/`, `en/oyun/` ve `pt/oyu
 
 ## Derleme
 
-Gereken: JDK 17 ya da üstü, Gradle 8.13+, Android SDK 36 (`ANDROID_HOME`).
+Gereken: JDK 17 ya da üstü, Android SDK 36 (`ANDROID_HOME`).
 
     cd android
-    gradle :app:testDebugUnitTest :app:assembleDebug            # deneme
-    LM_IMZA=<imza.properties> gradle :app:lintRelease :app:bundleRelease :app:assembleRelease
+    ./gradlew :app:testDebugUnitTest :app:assembleDebug            # deneme
+    LM_IMZA=<imza.properties> ./gradlew :app:lintRelease :app:bundleRelease :app:assembleRelease
 
 Mağazaya giden dosya: `app/build/outputs/bundle/release/app-release.aab`. Her gönderişte `app/build.gradle` içindeki `versionCode` bir artar.
 
