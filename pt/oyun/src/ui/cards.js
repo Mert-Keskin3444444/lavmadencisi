@@ -103,7 +103,7 @@ export function createCards(ctx, juice, { shake, pop }) {
         c.model = s.model;
         if (c.level >= 0 && st.level > c.level) { pop(c.b, 1.045); pop(c.ic, 1.3); }
         c.level = st.level; const l = tight && st.level >= 1e4 ? fmt(st.level) : level(st.level);
-        txt(c.lv, tight > 1 && !(id === 'robots' && s.model > 0) ? l : id === 'robots' ? (s.model > 0 ? `${tight > 1 || (tight && s.model > 8) ? 'M' : 'Model '}${s.model < (tight ? 999 : 9999) ? level(s.model + 1) : fmt(s.model + 1)}` : t(`${l} adet`, `você tem ${l}`)) : st.level < (tight ? 1e3 : 1e4) ? t(`Sv. ${l}`, `Nv. ${l}`) : l);
+        txt(c.lv, tight > 1 && !(id === 'robots' && s.model > 0) ? l : id === 'robots' ? (s.model > 0 ? `${tight > 1 || (tight && s.model > 8) ? 'M' : 'Modelo '}${s.model < (tight ? 999 : 9999) ? level(s.model + 1) : fmt(s.model + 1)}` : t(`${l} adet`, `você tem ${l}`)) : st.level < (tight ? 1e3 : 1e4) ? t(`Sv. ${l}`, `Nv. ${l}`) : l);
       }
       bar(c.f, (st.level - st.from) / Math.max(1, st.goal - st.from), 60); if (c.goal !== st.goal) txt(c.gn, level(c.goal = st.goal));
       const star = st.star;

@@ -357,6 +357,7 @@ Layer ${s.layer + 1} ⇒ Camada ${s.layer + 1}
 Every load you unload hits it ⇒ Cada carga descarregada é um golpe
 ## src/ui/cards.js
 ! EN ? ',' : '.' ⇒ '.'
+! 'Model ' ⇒ 'Modelo '
 Buy one at a time ⇒ Comprar de um em um
 Buy ten at a time ⇒ Comprar de dez em dez
 Buy a hundred at a time ⇒ Comprar de cem em cem
